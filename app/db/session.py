@@ -1,21 +1,19 @@
-import logging
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from typing import AsyncGenerator
 
 from app.core.config import settings
+
+import logging
 
 logging.basicConfig()
 logger = logging.getLogger("poupaja.db")
 
 
-engine = create_engine(settings.DATABASE_URL, future=True)
+engine = create_async_engine(settings.DATABASE_URL, future=True, echo=False)
 
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, future=True)
+AsyncSessionLocal = async_sessionmaker(bind=engine, expire_on_commit=False, class_=AsyncSession)
 
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    async with AsyncSessionLocal() as session:
+        yield session

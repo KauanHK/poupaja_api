@@ -1,13 +1,13 @@
-from sqlalchemy.orm import Session
-from datetime import datetime
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.user_service import get_user_by_email_or_phone
 from app.utils.hashing import verify_password
 from app.core.security import create_access_token
+from app.models.user import User
 
 
-def authenticate_user(db: Session, username: str, password: str):
-    user = get_user_by_email_or_phone(db, username)
+async def authenticate_user(db: AsyncSession, username: str, password: str) -> User | None:
+    user = await get_user_by_email_or_phone(db, username)
     if not user:
         return None
     if not verify_password(password, user.password_hash):
@@ -15,8 +15,8 @@ def authenticate_user(db: Session, username: str, password: str):
     return user
 
 
-def login_user(db: Session, username: str, password: str):
-    user = authenticate_user(db, username, password)
+async def login_user(db: AsyncSession, username: str, password: str):
+    user = await authenticate_user(db, username, password)
     if not user:
         return None
 

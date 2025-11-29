@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import List
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
 from app.schemas.categories import CategoryCreate, CategoryRead
 from app.db.session import get_db
@@ -10,35 +11,39 @@ router = APIRouter()
 
 
 @router.post("/", response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
-def create_category(payload: CategoryCreate, db: Session = Depends(get_db)):
-    existing = db.query(TransactionCategory).filter(TransactionCategory.descricao == payload.descricao).first()
+async def create_category(payload: CategoryCreate, db: AsyncSession = Depends(get_db)):
+    stmt = select(TransactionCategory).where(TransactionCategory.descricao == payload.descricao)
+    res = await db.execute(stmt)
+    existing = res.scalars().first()
     if existing:
         raise HTTPException(status_code=400, detail="Category already exists")
     cat = TransactionCategory(descricao=payload.descricao, cor_hexa=payload.cor_hexa)
     db.add(cat)
-    db.commit()
-    db.refresh(cat)
+    await db.commit()
+    await db.refresh(cat)
     return cat
 
 
 @router.get("/", response_model=List[CategoryRead])
-def list_categories(db: Session = Depends(get_db)):
-    return db.query(TransactionCategory).order_by(TransactionCategory.descricao).all()
+async def list_categories(db: AsyncSession = Depends(get_db)):
+    stmt = select(TransactionCategory).order_by(TransactionCategory.descricao)
+    res = await db.execute(stmt)
+    return res.scalars().all()
 
 
 @router.get("/{cat_id}", response_model=CategoryRead)
-def get_category(cat_id: int, db: Session = Depends(get_db)):
-    cat = db.get(TransactionCategory, cat_id)
+async def get_category(cat_id: int, db: AsyncSession = Depends(get_db)):
+    cat = await db.get(TransactionCategory, cat_id)
     if not cat:
         raise HTTPException(status_code=404, detail="Category not found")
     return cat
 
 
 @router.delete("/{cat_id}")
-def delete_category(cat_id: int, db: Session = Depends(get_db)):
-    cat = db.get(TransactionCategory, cat_id)
+async def delete_category(cat_id: int, db: AsyncSession = Depends(get_db)):
+    cat = await db.get(TransactionCategory, cat_id)
     if not cat:
         raise HTTPException(status_code=404, detail="Category not found")
-    db.delete(cat)
-    db.commit()
+    await db.delete(cat)
+    await db.commit()
     return {"detail": "deleted"}

@@ -1,11 +1,12 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from typing import List
 
 from app.models.transactions import Transaction
 from app.schemas.transactions import TransactionCreate
 
 
-def create_transaction(db: Session, user_id: int, tx_in: TransactionCreate) -> Transaction:
+async def create_transaction(db: AsyncSession, user_id: int, tx_in: TransactionCreate) -> Transaction:
     tx = Transaction(
         user_id=user_id,
         type=tx_in.type,
@@ -14,23 +15,27 @@ def create_transaction(db: Session, user_id: int, tx_in: TransactionCreate) -> T
         transaction_date=tx_in.transaction_date,
     )
     db.add(tx)
-    db.commit()
-    db.refresh(tx)
+    await db.commit()
+    await db.refresh(tx)
     return tx
 
 
-def get_transactions_for_user(db: Session, user_id: int) -> List[Transaction]:
-    return db.query(Transaction).filter(Transaction.user_id == user_id).order_by(Transaction.transaction_date.desc()).all()
+async def get_transactions_for_user(db: AsyncSession, user_id: int) -> List[Transaction]:
+    stmt = select(Transaction).where(Transaction.user_id == user_id).order_by(Transaction.transaction_date.desc())
+    res = await db.execute(stmt)
+    return res.scalars().all()
 
 
-def get_transaction(db: Session, user_id: int, tx_id: int) -> Transaction | None:
-    return db.query(Transaction).filter(Transaction.user_id == user_id, Transaction.id == tx_id).first()
+async def get_transaction(db: AsyncSession, user_id: int, tx_id: int) -> Transaction | None:
+    stmt = select(Transaction).where(Transaction.user_id == user_id, Transaction.id == tx_id)
+    res = await db.execute(stmt)
+    return res.scalars().first()
 
 
-def delete_transaction(db: Session, user_id: int, tx_id: int) -> bool:
-    tx = get_transaction(db, user_id, tx_id)
+async def delete_transaction(db: AsyncSession, user_id: int, tx_id: int) -> bool:
+    tx = await get_transaction(db, user_id, tx_id)
     if not tx:
         return False
-    db.delete(tx)
-    db.commit()
+    await db.delete(tx)
+    await db.commit()
     return True

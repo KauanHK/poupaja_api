@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from typing import List
 
 from app.schemas.scheduled_payments import ScheduledPaymentCreate, ScheduledPaymentRead
@@ -11,7 +12,7 @@ router = APIRouter()
 
 
 @router.post("/", response_model=ScheduledPaymentRead, status_code=status.HTTP_201_CREATED)
-def create(sp_in: ScheduledPaymentCreate, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)):
+async def create(sp_in: ScheduledPaymentCreate, db: AsyncSession = Depends(get_db), user_id: int = Depends(get_current_user_id)):
     sp = ScheduledPayment(
         user_id=user_id,
         amount=sp_in.amount,
@@ -19,29 +20,35 @@ def create(sp_in: ScheduledPaymentCreate, db: Session = Depends(get_db), user_id
         due_date=sp_in.due_date,
     )
     db.add(sp)
-    db.commit()
-    db.refresh(sp)
+    await db.commit()
+    await db.refresh(sp)
     return sp
 
 
 @router.get("/", response_model=List[ScheduledPaymentRead])
-def list_sp(db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)):
-    return db.query(ScheduledPayment).filter(ScheduledPayment.user_id == user_id).all()
+async def list_sp(db: AsyncSession = Depends(get_db), user_id: int = Depends(get_current_user_id)):
+    stmt = select(ScheduledPayment).where(ScheduledPayment.user_id == user_id)
+    res = await db.execute(stmt)
+    return res.scalars().all()
 
 
 @router.get("/{sp_id}", response_model=ScheduledPaymentRead)
-def get_sp(sp_id: int, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)):
-    sp = db.query(ScheduledPayment).filter(ScheduledPayment.user_id == user_id, ScheduledPayment.id == sp_id).first()
+async def get_sp(sp_id: int, db: AsyncSession = Depends(get_db), user_id: int = Depends(get_current_user_id)):
+    stmt = select(ScheduledPayment).where(ScheduledPayment.user_id == user_id, ScheduledPayment.id == sp_id)
+    res = await db.execute(stmt)
+    sp = res.scalars().first()
     if not sp:
         raise HTTPException(status_code=404, detail="Scheduled payment not found")
     return sp
 
 
 @router.delete("/{sp_id}")
-def delete_sp(sp_id: int, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)):
-    sp = db.query(ScheduledPayment).filter(ScheduledPayment.user_id == user_id, ScheduledPayment.id == sp_id).first()
+async def delete_sp(sp_id: int, db: AsyncSession = Depends(get_db), user_id: int = Depends(get_current_user_id)):
+    stmt = select(ScheduledPayment).where(ScheduledPayment.user_id == user_id, ScheduledPayment.id == sp_id)
+    res = await db.execute(stmt)
+    sp = res.scalars().first()
     if not sp:
         raise HTTPException(status_code=404, detail="Scheduled payment not found")
-    db.delete(sp)
-    db.commit()
+    await db.delete(sp)
+    await db.commit()
     return {"detail": "deleted"}

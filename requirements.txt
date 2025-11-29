@@ -11,3 +11,5 @@ pydantic-settings
 python-dotenv>=1.0
 fastapi
 uvicorn[standard]
+asyncpg>=0.27
+aiosqlite>=0.19

@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from jose.exceptions import JWTError
 
 from app.schemas.user import UserRead
@@ -12,6 +12,7 @@ from app.services.user_service import get_user_by_id
 router = APIRouter()
 
 auth_scheme = HTTPBearer()
+
 
 def get_current_user_id(token: HTTPAuthorizationCredentials = Depends(auth_scheme)) -> int:
     authorization = token.credentials
@@ -28,6 +29,6 @@ def get_current_user_id(token: HTTPAuthorizationCredentials = Depends(auth_schem
 
 
 @router.get("/me", response_model=UserRead)
-def read_me(user_id: int = Depends(get_current_user_id), db: Session = Depends(get_db)):
-    user = get_user_by_id(db, user_id)
+async def read_me(user_id: int = Depends(get_current_user_id), db: AsyncSession = Depends(get_db)):
+    user = await get_user_by_id(db, user_id)
     return user
