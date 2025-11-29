@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers import auth, users, transactions, scheduled_payments, categories
 from app.db.session import engine
-from app.db import base  # import models so metadata exists
+from app.db import base
 
 
 def create_app() -> FastAPI:

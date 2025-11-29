@@ -5,7 +5,7 @@ from pydantic import ConfigDict
 
 
 class TransactionCreate(BaseModel):
-    type: str = Field(..., regex="^(income|expense)$")
+    type: str = Field(..., pattern="^(income|expense)$")
     amount: Decimal
     description: str | None = None
     transaction_date: datetime

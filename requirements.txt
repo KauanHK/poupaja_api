@@ -6,6 +6,8 @@ alembic>=1.10
 python-jose>=3.3.0
 passlib[bcrypt]>=1.7
 pydantic>=2.0
+pydantic[email]
+pydantic-settings
 python-dotenv>=1.0
 fastapi
 uvicorn[standard]

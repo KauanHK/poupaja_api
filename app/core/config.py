@@ -1,12 +1,16 @@
 import os
-from pydantic import BaseSettings
+from dotenv import load_dotenv
+
+from pydantic_settings import BaseSettings
+
+load_dotenv()
 
 
 class Settings(BaseSettings):
-    DATABASE_URL: str
-    JWT_SECRET_KEY: str
-    JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    DATABASE_URL: str = os.environ['DATABASE_URL']
+    JWT_SECRET_KEY: str = os.environ['JWT_SECRET_KEY']
+    JWT_ALGORITHM: str = os.environ['JWT_ALGORITHM']
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = os.environ['ACCESS_TOKEN_EXPIRE_MINUTES']
 
     class Config:
         env_file = ".env"

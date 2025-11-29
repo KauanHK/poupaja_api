@@ -15,7 +15,11 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     existing = get_user_by_email_or_phone(db, user_in.email or user_in.phone)
     if existing:
         raise HTTPException(status_code=400, detail="User already exists")
-    user = create_user(db, user_in)
+    try:
+        user = create_user(db, user_in)
+    except ValueError as ve:
+        # return a clear client error when hashing/validation fails
+        raise HTTPException(status_code=400, detail=str(ve))
     return user
 
 

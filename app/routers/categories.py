@@ -28,7 +28,7 @@ def list_categories(db: Session = Depends(get_db)):
 
 @router.get("/{cat_id}", response_model=CategoryRead)
 def get_category(cat_id: int, db: Session = Depends(get_db)):
-    cat = db.query(TransactionCategory).get(cat_id)
+    cat = db.get(TransactionCategory, cat_id)
     if not cat:
         raise HTTPException(status_code=404, detail="Category not found")
     return cat
@@ -36,7 +36,7 @@ def get_category(cat_id: int, db: Session = Depends(get_db)):
 
 @router.delete("/{cat_id}")
 def delete_category(cat_id: int, db: Session = Depends(get_db)):
-    cat = db.query(TransactionCategory).get(cat_id)
+    cat = db.get(TransactionCategory, cat_id)
     if not cat:
         raise HTTPException(status_code=404, detail="Category not found")
     db.delete(cat)
