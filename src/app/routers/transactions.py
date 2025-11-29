@@ -84,7 +84,7 @@ async def remove_tx(
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
         user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
     """
-    
+
     success = await delete_transaction(db, user_id, tx_id)
     if not success:
         raise HTTPException(status_code=404, detail="Transaction not found")

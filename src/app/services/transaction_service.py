@@ -80,7 +80,7 @@ async def delete_transaction(
         user_id (int): ID do usuário dono da transação.
         tx_id (int): ID da transação a ser deletada.
     """
-    
+
     tx = await get_transaction(db, user_id, tx_id)
     if not tx:
         return False

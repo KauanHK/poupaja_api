@@ -93,7 +93,7 @@ async def delete_sp(
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
         user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
     """
-    
+
     stmt = select(ScheduledPayment).where(ScheduledPayment.user_id == user_id, ScheduledPayment.id == sp_id)
     res = await db.execute(stmt)
     sp = res.scalars().first()

@@ -24,6 +24,3 @@ def create_app() -> FastAPI:
     app.include_router(categories.router, prefix="/categories", tags=["categories"])
 
     return app
-
-
-app = create_app()
