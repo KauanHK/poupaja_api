@@ -1,13 +1,12 @@
 import os
 import sys
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 import pytest
-from httpx import AsyncClient, ASGITransport # Adicionado ASGITransport
+from httpx import AsyncClient, ASGITransport
 
 from app.db.base import Base
-from app.db.session import get_engine, get_session_factory, get_db
-from app.core.config import settings
+from app.db.session import engine, SessionLocal, get_db
 from app import create_app
 
 
@@ -27,7 +26,6 @@ async def prepare_db():
     import app.models.scheduled_payments  # noqa: F401
     import app.models.categories  # noqa: F401
 
-    engine = get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     
@@ -46,10 +44,9 @@ async def client():
     app = create_app()
 
     # Sobrescreve a dependência get_db para usar uma sessão de teste
-    SessionFactory = get_session_factory()
 
     async def _get_test_db():
-        async with SessionFactory() as session:
+        async with SessionLocal() as session:
             yield session
 
     app.dependency_overrides[get_db] = _get_test_db

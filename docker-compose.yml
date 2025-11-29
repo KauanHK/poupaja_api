@@ -1,37 +1,12 @@
 services:
-  db:
-    image: postgres:15
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: poupaja
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
-
   api:
     build: .
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-    volumes:
-      - .:/app
     ports:
-      - "8000:8000"
+      - "8888:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/poupaja
-      JWT_SECRET_KEY: supersecretkey
-      ACCESS_TOKEN_EXPIRE_MINUTES: '60'
-    depends_on:
-      - db
-
-volumes:
-  pgdata:
-version: "3.8"
-
-services:
-  api:
-    build: .
-    container_name: fastapi_hello
-    ports:
-      - "8000:8000"
-    restart: unless-stopped
+      DATABASE_URL: postgresql+asyncpg://PoupaJa:Evo/bep/2025@n8n_chatbot_ia_postgres:5432/PoupeJaBancodeDados?sslmode=disable
+      JWT_SECRET_KEY: BXxy1LtxP7ZmvsLhhqqPaL400np4g5wcHXbtwvRwGSg
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      JWT_ALGORITHM: HS256
