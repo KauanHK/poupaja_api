@@ -5,6 +5,8 @@ from pydantic import ConfigDict
 
 
 class TransactionCreate(BaseModel):
+    """Representa os dados necessários para criar uma transação financeira."""
+
     type: str = Field(..., pattern="^(income|expense)$")
     amount: Decimal
     description: str | None = None
@@ -12,6 +14,8 @@ class TransactionCreate(BaseModel):
 
 
 class TransactionRead(BaseModel):
+    """Representa os dados de uma transação financeira."""
+    
     id: int
     user_id: int
     type: str

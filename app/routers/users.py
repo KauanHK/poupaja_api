@@ -14,7 +14,16 @@ router = APIRouter()
 auth_scheme = HTTPBearer()
 
 
-def get_current_user_id(token: HTTPAuthorizationCredentials = Depends(auth_scheme)) -> int:
+def get_current_user_id(
+    token: HTTPAuthorizationCredentials = Depends(auth_scheme)
+) -> int:
+    """
+    Obtém o ID do usuário atual a partir do token de autorização.
+
+    Args:
+        token (HTTPAuthorizationCredentials, optional): Credenciais de autorização HTTP. Padrão é Depends(auth_scheme).
+    """
+
     authorization = token.credentials
     if not authorization:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing authorization header")
@@ -29,6 +38,17 @@ def get_current_user_id(token: HTTPAuthorizationCredentials = Depends(auth_schem
 
 
 @router.get("/me", response_model=UserRead)
-async def read_me(user_id: int = Depends(get_current_user_id), db: AsyncSession = Depends(get_db)):
+async def read_me(
+    user_id: int = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Obtém os dados do usuário atual.
+
+    Args:
+        user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
+        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+    """
+
     user = await get_user_by_id(db, user_id)
     return user

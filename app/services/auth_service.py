@@ -6,7 +6,20 @@ from app.core.security import create_access_token
 from app.models.user import User
 
 
-async def authenticate_user(db: AsyncSession, username: str, password: str) -> User | None:
+async def authenticate_user(
+    db: AsyncSession, 
+    username: str, 
+    password: str
+) -> User | None:
+    """
+    Autentica um usuário.
+
+    Args:
+        db (AsyncSession): Sessão do banco de dados.
+        username (str): Nome de usuário (email ou telefone).
+        password (str): Senha do usuário.
+    """
+
     user = await get_user_by_email_or_phone(db, username)
     if not user:
         return None
@@ -15,7 +28,20 @@ async def authenticate_user(db: AsyncSession, username: str, password: str) -> U
     return user
 
 
-async def login_user(db: AsyncSession, username: str, password: str):
+async def login_user(
+    db: AsyncSession, 
+    username: str, 
+    password: str
+) -> dict | None:
+    """
+    Realiza o login de um usuário.
+
+    Args:
+        db (AsyncSession): Sessão do banco de dados.
+        username (str): Nome de usuário (email ou telefone).
+        password (str): Senha do usuário.
+    """
+
     user = await authenticate_user(db, username, password)
     if not user:
         return None

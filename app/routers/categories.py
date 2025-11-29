@@ -12,6 +12,14 @@ router = APIRouter()
 
 @router.post("/", response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
 async def create_category(payload: CategoryCreate, db: AsyncSession = Depends(get_db)):
+    """
+    Cria uma nova categoria de transação.
+
+    Args:
+        payload (CategoryCreate): Dados da categoria a ser criada.
+        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+    """
+
     stmt = select(TransactionCategory).where(TransactionCategory.descricao == payload.descricao)
     res = await db.execute(stmt)
     existing = res.scalars().first()
@@ -26,6 +34,13 @@ async def create_category(payload: CategoryCreate, db: AsyncSession = Depends(ge
 
 @router.get("/", response_model=List[CategoryRead])
 async def list_categories(db: AsyncSession = Depends(get_db)):
+    """
+    Lista todas as categorias de transação.
+
+    Args:
+        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+    """
+
     stmt = select(TransactionCategory).order_by(TransactionCategory.descricao)
     res = await db.execute(stmt)
     return res.scalars().all()
@@ -33,6 +48,14 @@ async def list_categories(db: AsyncSession = Depends(get_db)):
 
 @router.get("/{cat_id}", response_model=CategoryRead)
 async def get_category(cat_id: int, db: AsyncSession = Depends(get_db)):
+    """
+    Lista uma categoria de transação.
+
+    Args:
+        cat_id (int): ID da categoria a ser obtida.
+        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+    """
+
     cat = await db.get(TransactionCategory, cat_id)
     if not cat:
         raise HTTPException(status_code=404, detail="Category not found")
@@ -41,6 +64,14 @@ async def get_category(cat_id: int, db: AsyncSession = Depends(get_db)):
 
 @router.delete("/{cat_id}")
 async def delete_category(cat_id: int, db: AsyncSession = Depends(get_db)):
+    """
+    Deleta uma categoria de transação.
+
+    Args:
+        cat_id (int): ID da categoria a ser deletada.
+        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+    """
+
     cat = await db.get(TransactionCategory, cat_id)
     if not cat:
         raise HTTPException(status_code=404, detail="Category not found")

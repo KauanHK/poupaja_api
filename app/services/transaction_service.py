@@ -6,7 +6,19 @@ from app.models.transactions import Transaction
 from app.schemas.transactions import TransactionCreate
 
 
-async def create_transaction(db: AsyncSession, user_id: int, tx_in: TransactionCreate) -> Transaction:
+async def create_transaction(
+    db: AsyncSession, 
+    user_id: int, 
+    tx_in: TransactionCreate
+) -> Transaction:
+    """
+    Cria uma transação no banco de dados.
+
+    Args:
+        db (AsyncSession): Sessão do banco de dados.
+        user_id (int): ID do usuário que está criando a transação.
+        tx_in (TransactionCreate): Dados da transação a ser criada.
+    """
     tx = Transaction(
         user_id=user_id,
         type=tx_in.type,
@@ -20,19 +32,55 @@ async def create_transaction(db: AsyncSession, user_id: int, tx_in: TransactionC
     return tx
 
 
-async def get_transactions_for_user(db: AsyncSession, user_id: int) -> List[Transaction]:
+async def get_transactions_for_user(
+    db: AsyncSession, 
+    user_id: int
+) -> List[Transaction]:
+    """
+    Obtém todas as transações de um usuário específico.
+    
+    Args:
+        db (AsyncSession): Sessão do banco de dados.
+        user_id (int): ID do usuário cujas transações serão obtidas.
+    """
     stmt = select(Transaction).where(Transaction.user_id == user_id).order_by(Transaction.transaction_date.desc())
     res = await db.execute(stmt)
     return res.scalars().all()
 
 
-async def get_transaction(db: AsyncSession, user_id: int, tx_id: int) -> Transaction | None:
+async def get_transaction(
+    db: AsyncSession, 
+    user_id: int, 
+    tx_id: int
+) -> Transaction | None:
+    """
+    Obtém uma transação específica de um usuário.
+
+    Args:
+        db (AsyncSession): Sessão do banco de dados.
+        user_id (int): ID do usuário dono da transação.
+        tx_id (int): ID da transação a ser obtida.
+    """
+
     stmt = select(Transaction).where(Transaction.user_id == user_id, Transaction.id == tx_id)
     res = await db.execute(stmt)
     return res.scalars().first()
 
 
-async def delete_transaction(db: AsyncSession, user_id: int, tx_id: int) -> bool:
+async def delete_transaction(
+    db: AsyncSession, 
+    user_id: int, 
+    tx_id: int
+) -> bool:
+    """
+    Deleta uma transação específica de um usuário.
+
+    Args:
+        db (AsyncSession): Sessão do banco de dados.
+        user_id (int): ID do usuário dono da transação.
+        tx_id (int): ID da transação a ser deletada.
+    """
+    
     tx = await get_transaction(db, user_id, tx_id)
     if not tx:
         return False

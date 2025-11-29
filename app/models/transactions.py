@@ -16,11 +16,15 @@ import enum
 
 
 class TransactionType(enum.Enum):
-    income = "income"
-    expense = "expense"
+    """Tipo de transação financeira."""
+    
+    INCOME = "income"
+    EXPENSE = "expense"
 
 
 class Transaction(Base):
+    """Model para transações financeiras."""
+
     __tablename__ = "transactions"
 
     id = Column(Integer, primary_key=True, index=True)

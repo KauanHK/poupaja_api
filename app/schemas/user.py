@@ -6,7 +6,6 @@ from pydantic import ConfigDict
 def _validate_password_bytes(pw: str) -> str:
     if pw is None:
         raise ValueError("password is required")
-    # ensure utf-8 encoding length is within bcrypt limit
     try:
         b = pw.encode("utf-8")
     except Exception:
@@ -17,16 +16,19 @@ def _validate_password_bytes(pw: str) -> str:
 
 
 class UserCreate(BaseModel):
+    """Representa os dados necessários para criar um usuário."""
+
     name: str = Field(..., max_length=255)
     phone: str = Field(..., max_length=20)
     email: EmailStr | None = None
     password: str = Field(..., min_length=6)
 
-    # ensure password respects bcrypt length limits
     _ = field_validator("password", mode="before")(_validate_password_bytes)
 
 
 class UserRead(BaseModel):
+    """Representa os dados de um usuário."""
+    
     id: int
     name: str
     phone: str
