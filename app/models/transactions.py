@@ -18,8 +18,8 @@ import enum
 class TransactionType(enum.Enum):
     """Tipo de transação financeira."""
     
-    INCOME = "income"
-    EXPENSE = "expense"
+    income = "income"
+    expense = "expense"
 
 
 class Transaction(Base):
