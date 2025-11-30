@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import (
     Column,
     Integer,
@@ -32,7 +32,9 @@ class Transaction(Base):
     type = Column(Enum(TransactionType, name="transaction_type"), nullable=False)
     amount = Column(Numeric(10, 2), nullable=False)
     description = Column(String(255))
+    category_id = Column(Integer, ForeignKey("transaction_categories.id"), nullable=True)
     transaction_date = Column(DateTime(timezone=True), nullable=False)
-    created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=datetime.now(timezone.utc))
 
     user = relationship("User", back_populates="transactions")
+    category = relationship('TransactionCategory', back_populates='transactions')

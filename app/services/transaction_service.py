@@ -1,8 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import joinedload
 from typing import List
 
 from app.models.transactions import Transaction
+from app.models.categories import TransactionCategory
 from app.schemas.transactions import TransactionCreate
 
 
@@ -25,11 +27,13 @@ async def create_transaction(
         amount=tx_in.amount,
         description=tx_in.description,
         transaction_date=tx_in.transaction_date,
+        category_id=tx_in.category_id,
     )
+
     db.add(tx)
     await db.commit()
     await db.refresh(tx)
-    return tx
+    return await get_transaction(db, user_id, tx.id)
 
 
 async def get_transactions_for_user(
@@ -43,7 +47,13 @@ async def get_transactions_for_user(
         db (AsyncSession): Sessão do banco de dados.
         user_id (int): ID do usuário cujas transações serão obtidas.
     """
-    stmt = select(Transaction).where(Transaction.user_id == user_id).order_by(Transaction.transaction_date.desc())
+
+    stmt = (
+        select(Transaction)
+        .options(joinedload(Transaction.category))
+        .where(Transaction.user_id == user_id)
+        .order_by(Transaction.transaction_date.desc())
+    )
     res = await db.execute(stmt)
     return res.scalars().all()
 
@@ -62,7 +72,11 @@ async def get_transaction(
         tx_id (int): ID da transação a ser obtida.
     """
 
-    stmt = select(Transaction).where(Transaction.user_id == user_id, Transaction.id == tx_id)
+    stmt = (
+        select(Transaction)
+        .options(joinedload(Transaction.category))
+        .where(Transaction.user_id == user_id, Transaction.id == tx_id)
+    )
     res = await db.execute(stmt)
     return res.scalars().first()
 
