@@ -3,15 +3,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.schemas.user import UserCreate, UserRead
 from app.schemas.auth import LoginIn, Token
-from app.services.user_service import create_user, get_user_by_email_or_phone
+from app.services.user_service import create_user, get_user_by_email_or_phone, get_current_user_id
 from app.services.auth_service import login_user
 from app.db.session import get_db
+from app.models.user import User
 
 router = APIRouter()
 
 
 @router.post("/register", response_model=UserRead)
-async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
+async def register(
+    user_in: UserCreate,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id)
+):
     """
     Registra um usuário.
 
@@ -22,9 +27,9 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
 
     existing = await get_user_by_email_or_phone(db, user_in.email or user_in.phone)
     if existing:
-        raise HTTPException(status_code=400, detail="User already exists")
+        raise HTTPException(status_code=400, detail="Usuário já cadastrado")
     try:
-        user = await create_user(db, user_in)
+        user = await create_user(db, user_in, user_id)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     return user

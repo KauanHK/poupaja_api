@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field
 from pydantic import ConfigDict
 
 
@@ -8,8 +8,10 @@ class UserCreate(BaseModel):
 
     name: str = Field(..., max_length=255)
     phone: str = Field(..., max_length=20)
-    email: EmailStr | None = None
+    email: EmailStr
     password: str = Field(..., min_length=6)
+    expiration: datetime
+    is_admin: bool = False
 
 
 class UserRead(BaseModel):
@@ -18,8 +20,9 @@ class UserRead(BaseModel):
     id: int
     name: str
     phone: str
-    email: EmailStr | None = None
-    created_at: datetime | None = None
-    expiration: datetime | None = None
+    email: EmailStr
+    created_at: datetime
+    expiration: datetime
+    is_admin: bool
 
     model_config = ConfigDict(from_attributes=True)

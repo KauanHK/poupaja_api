@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Text, DateTime
+from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean
 from sqlalchemy.orm import relationship
 
 from app.db.base import Base
@@ -17,6 +17,7 @@ class User(Base):
     password_hash = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
     expiration = Column(DateTime(timezone=True), nullable=True)
+    is_admin = Column(Boolean, default=False, nullable=False) 
 
     transactions = relationship("Transaction", back_populates="user", cascade="all,delete")
     scheduled_payments = relationship(

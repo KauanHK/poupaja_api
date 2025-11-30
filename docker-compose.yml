@@ -2,11 +2,9 @@ services:
   api:
     build: .
     ports:
-      - "8888:8000"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "8000:8000"
     environment:
-      DATABASE_URL: postgresql+asyncpg://PoupaJa:Evo/bep/2025@n8n_chatbot_ia_postgres:5432/PoupeJaBancodeDados?sslmode=disable
+      DATABASE_URL: postgresql+asyncpg://PoupaJa:Evo/bep/2025@localhost:5432/PoupeJaBancodeDados
       JWT_SECRET_KEY: BXxy1LtxP7ZmvsLhhqqPaL400np4g5wcHXbtwvRwGSg
       ACCESS_TOKEN_EXPIRE_MINUTES: 60
       JWT_ALGORITHM: HS256

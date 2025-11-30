@@ -1,14 +1,44 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, or_
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import Depends, HTTPException, status
+from jose.exceptions import JWTError
 
 from app.models.user import User
 from app.schemas.user import UserCreate
 from app.utils.hashing import hash_password
+from app.core.security import decode_access_token
+
+
+auth_scheme = HTTPBearer()
+
+
+def get_current_user_id(
+    token: HTTPAuthorizationCredentials = Depends(auth_scheme)
+) -> int:
+    """
+    Obtém o ID do usuário atual a partir do token de autorização.
+
+    Args:
+        token (HTTPAuthorizationCredentials, optional): Credenciais de autorização HTTP. Padrão é Depends(auth_scheme).
+    """
+
+    if not token.credentials:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing authorization header")
+    
+    if token.scheme.lower() != "bearer" or not token.credentials:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authorization header")
+    try:
+        payload = decode_access_token(token.credentials)
+    except JWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    return int(payload.get("sub"))
 
 
 async def create_user(
     db: AsyncSession,
-    user_in: UserCreate
+    user_in: UserCreate,
+    current_user_id: int
 ) -> User:
     """
     Cria um novo usuário no banco de dados.
@@ -21,12 +51,22 @@ async def create_user(
         User: O usuário criado.
     """
 
+    current_user = await get_user_by_id(db, current_user_id)
+    if not current_user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para criar usuários."
+        )
+
     user = User(
         name=user_in.name,
         phone=user_in.phone,
         email=user_in.email,
-        password_hash=hash_password(user_in.password),
+        password_hash=hash_password(user_in.password) if user_in.password else None,
+        expiration=user_in.expiration,
+        is_admin=user_in.is_admin,
     )
+
     db.add(user)
     await db.commit()
     await db.refresh(user)
