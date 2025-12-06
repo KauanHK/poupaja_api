@@ -42,7 +42,7 @@ ColorHex = Annotated[
     str,
     Field(...,
         description="Cor em formato hexadecimal",
-        regex="^#(?:[0-9a-fA-F]{3}){1,2}$",
+        pattern="^#(?:[0-9a-fA-F]{3}){1,2}$",
     ),
 ]
 
