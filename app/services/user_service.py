@@ -11,7 +11,7 @@ from app.core.security import decode_access_token
 
 
 auth_scheme = HTTPBearer()
-
+    
 
 def get_current_user_id(
     token: HTTPAuthorizationCredentials = Depends(auth_scheme)

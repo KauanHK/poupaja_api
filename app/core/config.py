@@ -11,6 +11,7 @@ class _Settings(BaseSettings):
     JWT_SECRET_KEY: str = os.environ['JWT_SECRET_KEY']
     JWT_ALGORITHM: str = os.environ['JWT_ALGORITHM']
     ACCESS_TOKEN_EXPIRE_MINUTES: int = os.environ['ACCESS_TOKEN_EXPIRE_MINUTES']
+    FIRST_ADMIN_PASSWORD: str = os.environ['FIRST_ADMIN_PASSWORD']
 
     class Config:
         env_file = ".env"

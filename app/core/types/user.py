@@ -46,8 +46,8 @@ PasswordHash = Annotated[
     str,
     Field(...,
         description="Hash da senha do usuário",
-        min_length=60,
-        max_length=60,
+        min_length=120,
+        max_length=120,
     ),
 ]
 

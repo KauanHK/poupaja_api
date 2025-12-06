@@ -7,6 +7,7 @@ ADD . /app
 WORKDIR /app
 
 RUN uv sync --locked
+RUN uv add uvicorn
 
 EXPOSE 8000
 
