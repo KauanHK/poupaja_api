@@ -21,12 +21,25 @@ DatetimeUTC = Annotated[
     Field(description="Data em formato ISO 8601 (UTC)")
 ]
 
-CreatedAt = Annotated[
-    DatetimeUTC,
-    Field(default_factory=lambda: datetime.now(timezone.utc))
-]
+CreatedAt = DatetimeUTC
 
 UpdatedAt = Annotated[
     DatetimeUTC,
     Field(default=None)
+]
+
+Description = Annotated[
+    str,
+    Field(...,
+        description="Descrição",
+        max_length=255,
+    ),
+]
+
+ColorHex = Annotated[
+    str,
+    Field(...,
+        description="Cor em formato hexadecimal",
+        regex="^#(?:[0-9a-fA-F]{3}){1,2}$",
+    ),
 ]
