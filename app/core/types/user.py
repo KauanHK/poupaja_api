@@ -26,6 +26,14 @@ Phone = Annotated[
     )
 ]
 
+EmailOrPhone = Annotated[
+    str,
+    Field(...,
+        description="Email ou telefone do usuário",
+        max_length=255,
+    ),
+]
+
 PlainPassword = Annotated[
     str,
     Field(...,
