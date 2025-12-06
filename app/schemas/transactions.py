@@ -1,30 +1,30 @@
-from datetime import datetime
-from decimal import Decimal
-from pydantic import BaseModel, Field
-from pydantic import ConfigDict
+from pydantic import BaseModel
 
 from app.schemas.categories import CategoryRead
+from app.core.types.common import (
+    Id, Description, DatetimeUTC, MoneyAmount, CreatedAt
+)
+from app.core.types.transaction import TransactionType
+
 
 class TransactionCreate(BaseModel):
     """Representa os dados necessários para criar uma transação financeira."""
 
-    type: str = Field(..., pattern="^(income|expense)$")
-    amount: Decimal
-    description: str | None = None
-    category_id: int | None = None
-    transaction_date: datetime
+    type: TransactionType
+    amount: MoneyAmount
+    description: Description | None = None
+    category_id: Id | None = None
+    transaction_date: DatetimeUTC
 
 
 class TransactionRead(BaseModel):
     """Representa os dados de uma transação financeira."""
     
-    id: int
-    user_id: int
-    type: str
-    amount: Decimal
-    description: str | None
-    transaction_date: datetime
-    created_at: datetime | None
+    id: Id
+    user_id: Id
+    type: TransactionType
+    amount: MoneyAmount
+    description: Description | None
+    transaction_date: DatetimeUTC
+    created_at: CreatedAt | None
     category: CategoryRead
-
-    model_config = ConfigDict(from_attributes=True)

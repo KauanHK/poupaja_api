@@ -1,6 +1,8 @@
-from typing import Annotated
-from datetime import datetime, timezone
 from pydantic import Field, PositiveInt, AfterValidator, PlainSerializer
+from typing import Annotated
+
+from datetime import datetime, timezone
+from decimal import Decimal
 
 Id = Annotated[
     PositiveInt,
@@ -41,5 +43,15 @@ ColorHex = Annotated[
     Field(...,
         description="Cor em formato hexadecimal",
         regex="^#(?:[0-9a-fA-F]{3}){1,2}$",
+    ),
+]
+
+MoneyAmount = Annotated[
+    Decimal,
+    Field(...,
+        description="Valor monetário",
+        ge=0,
+        max_digits=12,
+        decimal_places=2,
     ),
 ]
