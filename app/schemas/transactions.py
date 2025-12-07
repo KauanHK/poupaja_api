@@ -1,30 +1,51 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
-from app.schemas.categories import CategoryRead
+from app.schemas.categories import CategoryRead 
+
 from app.core.types.common import (
-    Id, Description, DatetimeUTC, MoneyAmount, CreatedAt
+    Id, 
+    Description, 
+    DatetimeUTC, 
+    MoneyAmount, 
+    CreatedAt,
+    UpdatedAt
 )
-from app.core.types.transaction import TransactionType
+from app.models.transaction_type import TransactionType 
 
 
-class TransactionCreate(BaseModel):
-    """Representa os dados necessários para criar uma transação financeira."""
-
+class TransactionBase(BaseModel):
+    """Campos comuns para criar e ler."""
+    
     type: TransactionType
     amount: MoneyAmount
     description: Description | None = None
-    category_id: Id | None = None
     transaction_date: DatetimeUTC
 
 
-class TransactionRead(BaseModel):
-    """Representa os dados de uma transação financeira."""
+class TransactionCreate(TransactionBase):
+    """Dados para criar uma transação."""
     
+    category_id: Id | None = None
+
+
+class TransactionUpdate(BaseModel):
+    """Dados para atualização."""
+    
+    type: TransactionType | None = None
+    amount: MoneyAmount | None = None
+    description: Description | None = None
+    category_id: Id | None = None
+    transaction_date: DatetimeUTC | None = None
+
+
+class TransactionRead(TransactionBase):
+    """Formato de resposta da API."""
+
     id: Id
     user_id: Id
-    type: TransactionType
-    amount: MoneyAmount
-    description: Description | None
-    transaction_date: DatetimeUTC
-    created_at: CreatedAt | None
-    category: CategoryRead
+    category: CategoryRead | None = None
+    
+    created_at: CreatedAt
+    updated_at: UpdatedAt | None = None
+
+    model_config = ConfigDict(from_attributes=True)
