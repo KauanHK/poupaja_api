@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean
 from sqlalchemy.orm import relationship
 
@@ -15,7 +15,7 @@ class User(Base):
     phone = Column(String(20), unique=True, nullable=False, index=True)
     email = Column(String(255), unique=True, index=True)
     password_hash = Column(Text, nullable=False)
-    created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     expiration = Column(DateTime(timezone=True), nullable=True)
     is_admin = Column(Boolean, default=False, nullable=False) 
 
