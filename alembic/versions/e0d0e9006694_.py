@@ -1,8 +1,8 @@
-"""Cria tabelas iniciais
+"""empty message
 
-Revision ID: 6ac4e8f19813
+Revision ID: e0d0e9006694
 Revises: 
-Create Date: 2025-12-06 22:05:34.739436
+Create Date: 2025-12-07 00:40:21.350295
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '6ac4e8f19813'
+revision: str = 'e0d0e9006694'
 down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
