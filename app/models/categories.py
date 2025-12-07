@@ -4,14 +4,19 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.models.transactions import Transaction, TransactionType 
+from app.models.transaction_type import TransactionType
 from sqlalchemy import Enum
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.transactions import Transaction 
 
 
 class TransactionCategory(Base):
     """Model para categorias de transações financeiras."""
 
-    __tablename__ = "transaction_categories"
+    __tablename__ = 'transaction_categories'
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, index=True)
     
@@ -19,14 +24,14 @@ class TransactionCategory(Base):
     color: Mapped[str | None] = mapped_column(String(9), nullable=True)
     
     type: Mapped[TransactionType] = mapped_column(
-        Enum(TransactionType, name="transaction_type", create_type=False),
+        Enum(TransactionType, name='transaction_type', create_type=False),
         nullable=False,
         default=TransactionType.EXPENSE
     )
 
     transactions: Mapped[list[Transaction]] = relationship(
-        "Transaction", 
-        back_populates="category"
+        'Transaction', 
+        back_populates='category'
     )
 
     __table_args__ = (

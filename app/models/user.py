@@ -1,8 +1,8 @@
-from datetime import datetime
-from typing import List, Optional
-
-from sqlalchemy import String, Text, Boolean, func, BigInteger
+from sqlalchemy import (
+    String, Text, Boolean, func, BigInteger, DateTime
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from datetime import datetime
 
 from app.db.base import Base
 from app.models.transactions import Transaction
@@ -24,24 +24,29 @@ class User(Base):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     
-    expiration: Mapped[Optional[datetime]] = mapped_column(insert_default=None)
-    last_login: Mapped[Optional[datetime]] = mapped_column(insert_default=None)
+    last_login: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), insert_default=None)
+    expiration: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), insert_default=None)
 
     created_at: Mapped[datetime] = mapped_column(
-        server_default=func.now()
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
     )
+    
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), 
-        onupdate=func.now()
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False
     )
 
-    transactions: Mapped[List[Transaction]] = relationship(
+    transactions: Mapped[list[Transaction]] = relationship(
         'Transaction', 
         back_populates='user',
         lazy='selectin' 
     )
     
-    scheduled_payments: Mapped[List[ScheduledPayment]] = relationship(
+    scheduled_payments: Mapped[list[ScheduledPayment]] = relationship(
         'ScheduledPayment', 
         back_populates='user',
         lazy='selectin'

@@ -1,7 +1,6 @@
-import enum
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 
 from sqlalchemy import (
     String,
@@ -15,13 +14,11 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.models.user import User
 from app.models.categories import TransactionCategory
+from app.models.transaction_type import TransactionType
 
-
-class TransactionType(str, enum.Enum):
-    INCOME = 'income'
-    EXPENSE = 'expense'
+if TYPE_CHECKING:
+    from app.models.user import User
 
 
 class Transaction(Base):
