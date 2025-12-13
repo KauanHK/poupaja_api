@@ -10,6 +10,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
 
 RUN uv sync --frozen --no-dev
+RUN uv run alembic upgrade head
 
 ENV PATH="/app/.venv/bin:$PATH"
 
