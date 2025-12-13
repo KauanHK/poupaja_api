@@ -17,7 +17,7 @@ import os
 logger = logging.getLogger("uvicorn")
 
 
-async def create_admin():
+async def create_admin(app: FastAPI):
     """Cria um superusuário se não existir nenhum."""
 
     async with SessionLocal() as db:
@@ -51,7 +51,7 @@ async def create_admin():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await create_admin()
+    await create_admin(app)
     yield
 
 def create_app() -> FastAPI:
