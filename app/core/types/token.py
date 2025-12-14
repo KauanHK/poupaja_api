@@ -5,8 +5,8 @@ AccessToken = Annotated[
     str,
     Field(...,
         description="Token de acesso JWT",
-        min_length=119,
-        max_length=120,
+        pattern=r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$",
+        min_length=20,
     ),
 ]
 
