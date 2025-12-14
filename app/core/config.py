@@ -1,26 +1,34 @@
-import os
-from dotenv import load_dotenv
-
-from pydantic_settings import BaseSettings
-
-load_dotenv()
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import PostgresDsn, computed_field
+from pydantic_core import MultiHostUrl
 
 
-class _Settings(BaseSettings):
+class Settings(BaseSettings):
 
-    DB_USER: str = os.getenv('DB_USER')
-    DB_PASSWORD: str = os.getenv('DB_PASSWORD')
-    DB_HOST: str = os.getenv('DB_HOST')
-    DB_PORT: str = os.getenv('DB_PORT')
-    DB_NAME: str = os.getenv('DB_NAME')
-    DATABASE_URL: str = os.getenv('DATABASE_URL')
-    JWT_SECRET_KEY: str = os.getenv('JWT_SECRET_KEY')
-    JWT_ALGORITHM: str = os.getenv('JWT_ALGORITHM')
-    ACCESS_TOKEN_EXPIRE_MINUTES: str = os.getenv('ACCESS_TOKEN_EXPIRE_MINUTES')
-    FIRST_ADMIN_PASSWORD: str = os.getenv('FIRST_ADMIN_PASSWORD')
+    model_config = SettingsConfigDict(env_file='.env', env_file_encoding='utf-8')
 
-    class Config:
-        env_file = ".env"
+    DB_SCHEME: str
+    DB_USER: str
+    DB_PASSWORD: str
+    DB_HOST: str
+    DB_PORT: int
+    DB_NAME: str
+    
+    JWT_SECRET_KEY: str
+    JWT_ALGORITHM: str
+    ACCESS_TOKEN_EXPIRE_MINUTES: int
+    FIRST_ADMIN_PASSWORD: str
+
+    @computed_field
+    def database_url(self) -> str:
+        return str(MultiHostUrl.build(
+            scheme=self.DB_SCHEME,
+            username=self.DB_USER,
+            password=self.DB_PASSWORD,
+            host=self.DB_HOST,
+            port=self.DB_PORT,
+            path=self.DB_NAME
+        ))
 
 
-settings = _Settings()
+settings = Settings()

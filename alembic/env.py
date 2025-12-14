@@ -19,7 +19,7 @@ if config.config_file_name:
     fileConfig(config.config_file_name)
 
 # 2. Sobrescreve a URL do alembic.ini com a URL da variável de ambiente (Docker)
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+config.set_main_option("sqlalchemy.url", settings.database_url)
 
 target_metadata = Base.metadata
 

@@ -9,7 +9,7 @@ import logging
 logging.basicConfig()
 logger = logging.getLogger("poupaja.db")
 
-engine = create_async_engine(settings.DATABASE_URL, echo = False, future = True)
+engine = create_async_engine(settings.database_url, echo = False, future = True)
 
 SessionLocal = sessionmaker(
     autocommit = False,
