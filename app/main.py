@@ -11,7 +11,6 @@ from app.core.config import settings
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
 import logging
-import os
 
 
 logger = logging.getLogger("uvicorn")
@@ -22,7 +21,7 @@ async def create_admin(app: FastAPI):
 
     async with SessionLocal() as db:
         try:
-            query = select(User).where(User.email == 'suportepoupaja@gmail.com')
+            query = select(User).where(User.email == settings.FIRST_ADMIN_EMAIL)
             result = await db.execute(query)
             admin_user = result.scalars().first()
 
@@ -34,7 +33,7 @@ async def create_admin(app: FastAPI):
             new_admin = User(
                 name='Admin System',
                 phone='000000000000',
-                email='suportepoupaja@gmail.com',
+                email=settings.FIRST_ADMIN_EMAIL,
                 password_hash=hash_password(settings.FIRST_ADMIN_PASSWORD),
                 expiration=datetime.now(timezone.utc) + timedelta(days=36500),
                 is_admin=True,
@@ -53,6 +52,7 @@ async def create_admin(app: FastAPI):
 async def lifespan(app: FastAPI):
     await create_admin(app)
     yield
+
 
 def create_app() -> FastAPI:
 
