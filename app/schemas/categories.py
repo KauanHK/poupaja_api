@@ -7,7 +7,7 @@ class CategoryCreate(BaseModel):
 
     name: Description
     type: str
-    cor_hexa: ColorHex | None = None
+    color: ColorHex | None = None
 
 
 class CategoryRead(BaseModel):
@@ -16,4 +16,4 @@ class CategoryRead(BaseModel):
     id: Id
     name: Description
     type: str
-    cor_hexa: ColorHex
+    color: ColorHex

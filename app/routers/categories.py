@@ -25,7 +25,7 @@ async def create_category(payload: CategoryCreate, db: AsyncSession = Depends(ge
     existing = res.scalars().first()
     if existing:
         raise HTTPException(status_code=400, detail="Category already exists")
-    cat = TransactionCategory(name=payload.name, type=payload.type, name=payload.name, cor_hexa=payload.cor_hexa)
+    cat = TransactionCategory(name=payload.name, type=payload.type, color=payload.color)
     db.add(cat)
     await db.commit()
     await db.refresh(cat)
