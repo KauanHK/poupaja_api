@@ -6,7 +6,7 @@ AccessToken = Annotated[
     Field(...,
         description="Token de acesso JWT",
         min_length=119,
-        max_length=119,
+        max_length=120,
     ),
 ]
 
