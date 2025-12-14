@@ -20,12 +20,12 @@ async def create_category(payload: CategoryCreate, db: AsyncSession = Depends(ge
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
 
-    stmt = select(TransactionCategory).where(TransactionCategory.descricao == payload.descricao)
+    stmt = select(TransactionCategory).where(TransactionCategory.name == payload.name, TransactionCategory.type == payload.type)
     res = await db.execute(stmt)
     existing = res.scalars().first()
     if existing:
         raise HTTPException(status_code=400, detail="Category already exists")
-    cat = TransactionCategory(descricao=payload.descricao, cor_hexa=payload.cor_hexa)
+    cat = TransactionCategory(name=payload.name, type=payload.type, name=payload.name, cor_hexa=payload.cor_hexa)
     db.add(cat)
     await db.commit()
     await db.refresh(cat)
@@ -41,7 +41,7 @@ async def list_categories(db: AsyncSession = Depends(get_db)):
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
 
-    stmt = select(TransactionCategory).order_by(TransactionCategory.descricao)
+    stmt = select(TransactionCategory).order_by(TransactionCategory.name)
     res = await db.execute(stmt)
     return res.scalars().all()
 
