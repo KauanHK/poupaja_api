@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     FIRST_ADMIN_EMAIL: str
     FIRST_ADMIN_PASSWORD: str
 
+    BOT_API_SECRET: str
+
     @computed_field
     def database_url(self) -> str:
         return str(MultiHostUrl.build(

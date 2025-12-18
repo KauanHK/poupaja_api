@@ -1,9 +1,12 @@
+from fastapi.params import Header
+from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.user_service import get_user_by_email_or_phone
 from app.utils.hashing import verify_password
 from app.core.security import create_access_token
 from app.models.user import User
+from app.core.config import settings
 
 
 async def authenticate_user(
@@ -48,3 +51,13 @@ async def login_user(
 
     token = create_access_token(subject=user.id)
     return {"access_token": token, "token_type": "bearer", "user_id": user.id}
+
+
+def verify_bot_access(x_bot_secret: str = Header(...)):
+    """Verifica se a requisição vem do Bot autorizado."""
+    
+    if x_bot_secret != settings.BOT_API_SECRET:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Bot Secret"
+        )

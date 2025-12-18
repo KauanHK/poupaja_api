@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.routers import auth, users, transactions, scheduled_payments, categories
+from app.routers import router
 from app.models.user import User
 from app.utils.hashing import hash_password
 from app.core.config import settings
@@ -66,12 +66,8 @@ def create_app() -> FastAPI:
         allow_headers=['*'],
     )
 
-    app.include_router(auth.router, prefix='/auth', tags=['auth'])
-    app.include_router(users.router, prefix='/users', tags=['users'])
-    app.include_router(transactions.router, prefix='/transactions', tags=['transactions'])
-    app.include_router(scheduled_payments.router, prefix='/scheduled-payments', tags=['scheduled_payments'])
-    app.include_router(categories.router, prefix='/categories', tags=['categories'])
-
+    app.include_router(router)
     return app
+
 
 app = create_app()
