@@ -61,9 +61,9 @@ async def list_transactions(
 @router.delete("/{tx_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete(
     tx_id: int,
+    user_id: int,
     db: AsyncSession = Depends(get_db),
     _: None = Depends(verify_bot_access),
-    user_id: int = None,
 ):
     success = await delete_transaction(db, user_id, tx_id)
     if not success:
