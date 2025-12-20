@@ -3,8 +3,7 @@ from fastapi import Depends, status, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime
 
-from app.routers.transactions import remove_tx
-from app.schemas.bot import BotTransactionCreate
+from app.schemas.transactions import BotTransactionCreate
 from app.schemas.transactions import TransactionRead
 from app.services.auth_service import verify_bot_access
 from app.services.transaction_service import (
@@ -25,7 +24,11 @@ async def create(
     _: None = Depends(verify_bot_access)
 ):
     
-    return await create_transaction(db, data.user_id, data)
+    return await create_transaction(
+        db=db,
+        user_id=data.user_id,
+        tx_in=data
+    )
 
 
 @router.get("/", response_model=list[TransactionRead])

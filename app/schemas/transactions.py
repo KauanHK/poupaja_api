@@ -28,6 +28,11 @@ class TransactionCreate(TransactionBase):
     category_id: Id | None = None
 
 
+class BotTransactionCreate(TransactionCreate):
+    """Transação criada via bot."""
+    user_id: Id
+
+
 class TransactionUpdate(BaseModel):
     """Dados para atualização."""
     
