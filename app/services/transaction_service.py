@@ -3,7 +3,6 @@ from sqlalchemy import select, Select
 from sqlalchemy.orm import joinedload
 from datetime import datetime
 from dataclasses import dataclass
-from typing import List
 
 from app.models.transactions import Transaction
 from app.schemas.transactions import TransactionCreate
@@ -51,9 +50,8 @@ async def create_transaction(
 
 async def get_transactions(
     db: AsyncSession, 
-    user_id: int,
     filters: Filters
-) -> List[Transaction]:
+) -> list[Transaction]:
     """
     Obtém todas as transações de um usuário específico.
     

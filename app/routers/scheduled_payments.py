@@ -1,12 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from typing import List
+from datetime import datetime
 
 from app.schemas.scheduled_payments import ScheduledPaymentCreate, ScheduledPaymentRead
 from app.db.session import get_db
 from app.routers.users import get_current_user_id
-from app.models.scheduled_payments import ScheduledPayment
+from app.services.scheduled_payment_service import (
+    get_scheduled_payments,
+    get_scheduled_payment,
+    create_scheduled_payment,
+    delete_scheduled_payment,
+    Filters as ScheduledPaymentsFilters,
+)
 
 router = APIRouter()
 
@@ -26,22 +32,22 @@ async def create(
         user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
     """
 
-    sp = ScheduledPayment(
+    return await create_scheduled_payment(
+        db=db,
         user_id=user_id,
-        amount=sp_in.amount,
-        description=sp_in.description,
-        due_date=sp_in.due_date,
+        sp_in=sp_in
     )
-    db.add(sp)
-    await db.commit()
-    await db.refresh(sp)
-    return sp
 
 
-@router.get("/", response_model=List[ScheduledPaymentRead])
+@router.get("/", response_model=list[ScheduledPaymentRead])
 async def list_sp(
     db: AsyncSession = Depends(get_db),
-    user_id: int = Depends(get_current_user_id)
+    user_id: int = Depends(get_current_user_id),
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    min_amount: float | None = None,
+    max_amount: float | None = None,
+    description_contains: str | None = None,
 ):
     """
     Lista todos os pagamentos agendados do usuário atual.
@@ -51,9 +57,17 @@ async def list_sp(
         user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
     """
 
-    stmt = select(ScheduledPayment).where(ScheduledPayment.user_id == user_id)
-    res = await db.execute(stmt)
-    return res.scalars().all()
+    return await get_scheduled_payments(
+        db=db,
+        filters=ScheduledPaymentsFilters(
+            user_id=user_id,
+            start_date=start_date,
+            end_date=end_date,
+            min_amount=min_amount,
+            max_amount=max_amount,
+            description_contains=description_contains,
+        )
+    )
 
 
 @router.get("/{sp_id}", response_model=ScheduledPaymentRead)
@@ -71,15 +85,17 @@ async def get_sp(
         user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
     """
 
-    stmt = select(ScheduledPayment).where(ScheduledPayment.user_id == user_id, ScheduledPayment.id == sp_id)
-    res = await db.execute(stmt)
-    sp = res.scalars().first()
+    sp = await get_scheduled_payment(
+        db=db,
+        user_id=user_id,
+        sp_id=sp_id
+    )
     if not sp:
         raise HTTPException(status_code=404, detail="Scheduled payment not found")
     return sp
 
 
-@router.delete("/{sp_id}")
+@router.delete("/{sp_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_sp(
     sp_id: int,
     db: AsyncSession = Depends(get_db),
@@ -94,11 +110,10 @@ async def delete_sp(
         user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
     """
 
-    stmt = select(ScheduledPayment).where(ScheduledPayment.user_id == user_id, ScheduledPayment.id == sp_id)
-    res = await db.execute(stmt)
-    sp = res.scalars().first()
-    if not sp:
+    success = await delete_scheduled_payment(
+        db=db,
+        user_id=user_id,
+        sp_id=sp_id
+    )
+    if not success:
         raise HTTPException(status_code=404, detail="Scheduled payment not found")
-    await db.delete(sp)
-    await db.commit()
-    return {"detail": "deleted"}

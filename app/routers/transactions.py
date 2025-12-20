@@ -58,7 +58,6 @@ async def list_transactions(
 
     return await get_transactions(
         db=db,
-        user_id=user_id,
         filters=TransactionsFilters(
             user_id=user_id,
             start_date=start_date,
