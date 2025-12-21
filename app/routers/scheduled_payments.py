@@ -95,7 +95,7 @@ async def get_sp(
     return sp
 
 
-@router.delete("/{sp_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{sp_id}", status_code=status.HTTP_200_OK)
 async def delete_sp(
     sp_id: int,
     db: AsyncSession = Depends(get_db),
@@ -117,3 +117,4 @@ async def delete_sp(
     )
     if not success:
         raise HTTPException(status_code=404, detail="Scheduled payment not found")
+    return {"detail": "Scheduled payment deleted successfully"}

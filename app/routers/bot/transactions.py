@@ -60,7 +60,7 @@ async def list_transactions(
     )
 
 
-@router.delete("/{tx_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{tx_id}", status_code=status.HTTP_200_OK)
 async def delete(
     tx_id: int,
     user_id: int,
@@ -70,3 +70,4 @@ async def delete(
     success = await delete_transaction(db, user_id, tx_id)
     if not success:
         raise HTTPException(status_code=404, detail="Transaction not found")
+    return {"detail": "Transaction deleted successfully"}

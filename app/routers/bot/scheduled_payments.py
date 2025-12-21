@@ -56,7 +56,7 @@ async def list_scheduled_payments(
     )
 
 
-@router.delete("/{sp_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{sp_id}", status_code=status.HTTP_200_OK)
 async def delete(
     sp_id: int,
     user_id: int,
@@ -66,3 +66,4 @@ async def delete(
     success = await delete_scheduled_payment(db, user_id, sp_id)
     if not success:
         raise HTTPException(status_code=404, detail="Transaction not found")
+    return {"detail": "Scheduled payment deleted successfully"}
