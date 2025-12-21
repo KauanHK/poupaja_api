@@ -103,3 +103,24 @@ async def get_user_by_email_or_phone(
     stmt = select(User).where(or_(User.email == username, User.phone == username))
     result = await db.execute(stmt)
     return result.scalars().first()
+
+
+async def delete_user(
+    db: AsyncSession,
+    user_id: int
+) -> bool:
+    """
+    Deleta um usuário pelo seu ID.
+
+    Args:
+        db (AsyncSession): Sessão do banco de dados.
+        user_id (int): ID do usuário a ser deletado.
+    """
+
+    user = await get_user_by_id(db, user_id)
+    if user is None:
+        return False
+    
+    await db.delete(user)
+    await db.commit()
+    return True
