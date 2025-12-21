@@ -24,3 +24,19 @@ async def read_me(
 
     user = await get_user_by_id(db, user_id)
     return user
+
+
+@router.get('/{user_id}', response_model=UserRead)
+async def get_user(
+    user_id: int,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Obtém os dados de um usuário pelo ID.
+
+    Args:
+        user_id (int): ID do usuário.
+        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+    """
+
+    return await get_user_by_id(db, user_id)

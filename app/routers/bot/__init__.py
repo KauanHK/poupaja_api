@@ -3,12 +3,14 @@ from . import (
     transactions,
     scheduled_payments,
     auth,
+    users,
 )
 
 router = APIRouter()
 router.include_router(transactions.router, prefix='/transactions', tags=['bot-transactions'])
 router.include_router(scheduled_payments.router, prefix='/scheduled_payments', tags=['bot-scheduled_payments'])
 router.include_router(auth.router, prefix='/auth', tags=['bot-auth'])
+router.include_router(users.router, prefix='/users', tags=['bot-users'])
 
 __all__ = [
     'router',
