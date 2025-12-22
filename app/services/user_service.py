@@ -3,7 +3,7 @@ from sqlalchemy import select, or_
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi import Depends, HTTPException, status
 from jose.exceptions import JWTError
-from datetime import date
+from dataclasses import dataclass
 
 from app.db.session import get_db
 from app.models.user import User
@@ -13,7 +13,16 @@ from app.core.security import decode_access_token
 
 
 auth_scheme = HTTPBearer()
-    
+
+
+@dataclass
+class Filters:
+    phone: str | None = None,
+    email: str | None = None,
+    is_admin: bool | None = None,
+    is_verified: bool | None = None,
+    is_active: bool | None = None,
+
 
 def get_current_user_id(
     token: HTTPAuthorizationCredentials = Depends(auth_scheme)
@@ -108,6 +117,38 @@ async def get_user_by_email_or_phone(
     stmt = select(User).where(or_(User.email == username, User.phone == username))
     result = await db.execute(stmt)
     return result.scalars().first()
+
+
+async def get_users(
+    db: AsyncSession,
+    filters: Filters,
+) -> list[User]:
+    """
+    Obtém uma lista de usuários com base em filtros opcionais.
+
+    Args:
+        db (AsyncSession): Sessão do banco de dados.
+        filters (Filters): Filtros para aplicar na consulta.
+
+    Returns:
+        list[User]: Lista de usuários que correspondem aos filtros.
+    """
+
+    stmt = select(User)
+
+    if filters.phone is not None:
+        stmt = stmt.where(User.phone == filters.phone)
+    if filters.email is not None:
+        stmt = stmt.where(User.email == filters.email)
+    if filters.is_admin is not None:
+        stmt = stmt.where(User.is_admin == filters.is_admin)
+    if filters.is_verified is not None:
+        stmt = stmt.where(User.is_verified == filters.is_verified)
+    if filters.is_active is not None:
+        stmt = stmt.where(User.is_active == filters.is_active)
+
+    result = await db.execute(stmt)
+    return result.scalars().all()
 
 
 async def delete_user(

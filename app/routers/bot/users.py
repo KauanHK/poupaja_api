@@ -1,3 +1,4 @@
+from select import select
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,11 +8,42 @@ from app.db.session import get_db
 from app.services.auth_service import verify_bot_access
 from app.services.user_service import (
     get_user_by_id,
+    get_users,
     update_user,
     delete_user,
+    Filters as UsersFilters,
 )
 
 router = APIRouter()
+
+
+@router.get('/', response_model=list[UserRead])
+async def list_users(
+    db: AsyncSession = Depends(get_db),
+    _: None = Depends(verify_bot_access),
+    phone: str | None = None,
+    email: str | None = None,
+    is_admin: bool | None = None,
+    is_verified: bool | None = None,
+    is_active: bool | None = None,
+):
+    """
+    Lista todos os usuários.
+
+    Args:
+        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+    """
+    
+    return await get_users(
+        db=db,
+        filters=UsersFilters(
+            phone=phone,
+            email=email,
+            is_admin=is_admin,
+            is_verified=is_verified,
+            is_active=is_active,
+        )
+    )
 
 
 @router.get('/{user_id}', response_model=UserRead)
