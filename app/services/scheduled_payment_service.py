@@ -5,6 +5,7 @@ from datetime import datetime
 from dataclasses import dataclass
 
 from app.models.scheduled_payments import ScheduledPayment
+from app.models.user import User
 from app.schemas.scheduled_payments import ScheduledPaymentCreate
 
 
@@ -43,7 +44,6 @@ async def create_scheduled_payment(
     await db.commit()
     await db.refresh(sp)
     return await get_scheduled_payment(db, user_id, sp.id)
-
 
 async def get_scheduled_payments(
     db: AsyncSession, 

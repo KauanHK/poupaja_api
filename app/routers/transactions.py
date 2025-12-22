@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime
 from typing import List
 
+from app.models.user import User
 from app.schemas.transactions import TransactionCreate, TransactionRead
 from app.services.transaction_service import (
     create_transaction,
@@ -12,7 +13,7 @@ from app.services.transaction_service import (
     Filters as TransactionsFilters,
 )
 from app.db.session import get_db
-from app.routers.users import get_current_user_id
+from app.routers.users import get_current_user
 
 router = APIRouter()
 
@@ -21,7 +22,7 @@ router = APIRouter()
 async def create(
     tx_in: TransactionCreate, 
     db: AsyncSession = Depends(get_db), 
-    user_id: int = Depends(get_current_user_id)
+    user: User = Depends(get_current_user)
 ):
     """
     Cria uma nova transação.
@@ -29,17 +30,17 @@ async def create(
     Args:
         tx_in (TransactionCreate): Dados da transação a ser criada.
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
-        user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
+        user (User, optional): Usuário atual. Padrão é Depends(get_current_user).
     """
 
-    tx = await create_transaction(db, user_id, tx_in)
+    tx = await create_transaction(db, user, tx_in)
     return tx
 
 
 @router.get("/", response_model=List[TransactionRead])
 async def list_transactions(
     db: AsyncSession = Depends(get_db), 
-    user_id: int = Depends(get_current_user_id),
+    user: User = Depends(get_current_user),
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     min_amount: float | None = None,
@@ -59,7 +60,7 @@ async def list_transactions(
     return await get_transactions(
         db=db,
         filters=TransactionsFilters(
-            user_id=user_id,
+            user_id=user.id,
             start_date=start_date,
             end_date=end_date,
             min_amount=min_amount,
@@ -75,7 +76,7 @@ async def list_transactions(
 async def get_tx(
     tx_id: int, 
     db: AsyncSession = Depends(get_db), 
-    user_id: int = Depends(get_current_user_id)
+    user: User = Depends(get_current_user)
 ):
     """
     Lista uma transação específica.
@@ -83,9 +84,9 @@ async def get_tx(
     Args:
         tx_id (int): ID da transação a ser obtida.
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
-        user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
+        user (User, optional): Usuário atual. Padrão é Depends(get_current_user).
     """
-    tx = await get_transaction(db, user_id, tx_id)
+    tx = await get_transaction(db, user.id, tx_id)
     if not tx:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return tx
@@ -95,7 +96,7 @@ async def get_tx(
 async def remove_tx(
     tx_id: int, 
     db: AsyncSession = Depends(get_db), 
-    user_id: int = Depends(get_current_user_id)
+    user: User = Depends(get_current_user)
 ):
     """
     Remove uma transação específica.
@@ -103,10 +104,10 @@ async def remove_tx(
     Args:
         tx_id (int): ID da transação a ser removida.
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
-        user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
+        user (User, optional): Usuário atual. Padrão é Depends(get_current_user).
     """
 
-    success = await delete_transaction(db, user_id, tx_id)
+    success = await delete_transaction(db, user.id, tx_id)
     if not success:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return {"detail": "deleted"}

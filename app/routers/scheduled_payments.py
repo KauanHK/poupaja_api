@@ -3,9 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from datetime import datetime
 
+from app.models.user import User
 from app.schemas.scheduled_payments import ScheduledPaymentCreate, ScheduledPaymentRead
 from app.db.session import get_db
-from app.routers.users import get_current_user_id
+from app.routers.users import get_current_user
 from app.services.scheduled_payment_service import (
     get_scheduled_payments,
     get_scheduled_payment,
@@ -21,7 +22,7 @@ router = APIRouter()
 async def create(
     sp_in: ScheduledPaymentCreate,
     db: AsyncSession = Depends(get_db),
-    user_id: int = Depends(get_current_user_id)
+    user: User = Depends(get_current_user)
 ):
     """
     Cria um novo pagamento agendado.
@@ -34,7 +35,7 @@ async def create(
 
     return await create_scheduled_payment(
         db=db,
-        user_id=user_id,
+        user=user,
         sp_in=sp_in
     )
 
@@ -42,7 +43,7 @@ async def create(
 @router.get("/", response_model=list[ScheduledPaymentRead])
 async def list_sp(
     db: AsyncSession = Depends(get_db),
-    user_id: int = Depends(get_current_user_id),
+    user: User = Depends(get_current_user),
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     min_amount: float | None = None,
@@ -60,7 +61,7 @@ async def list_sp(
     return await get_scheduled_payments(
         db=db,
         filters=ScheduledPaymentsFilters(
-            user_id=user_id,
+            user_id=user.id,
             start_date=start_date,
             end_date=end_date,
             min_amount=min_amount,
@@ -74,7 +75,7 @@ async def list_sp(
 async def get_sp(
     sp_id: int,
     db: AsyncSession = Depends(get_db),
-    user_id: int = Depends(get_current_user_id)
+    user: User = Depends(get_current_user)
 ):
     """
     Lista um pagamento agendado específico do usuário atual.
@@ -87,7 +88,7 @@ async def get_sp(
 
     sp = await get_scheduled_payment(
         db=db,
-        user_id=user_id,
+        user_id=user.id,
         sp_id=sp_id
     )
     if not sp:
@@ -99,7 +100,7 @@ async def get_sp(
 async def delete_sp(
     sp_id: int,
     db: AsyncSession = Depends(get_db),
-    user_id: int = Depends(get_current_user_id)
+    user: User = Depends(get_current_user)
 ):
     """
     Exclui um pagamento agendado específico do usuário atual.
@@ -107,12 +108,12 @@ async def delete_sp(
     Args:
         sp_id (int): ID do pagamento agendado a ser excluído.
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
-        user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
+        user (User, optional): Usuário atual. Padrão é Depends(get_current_user).
     """
 
     success = await delete_scheduled_payment(
         db=db,
-        user_id=user_id,
+        user_id=user.id,
         sp_id=sp_id
     )
     if not success:

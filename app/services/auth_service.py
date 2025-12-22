@@ -26,7 +26,7 @@ async def authenticate_user(
     user = await get_user_by_email_or_phone(db, username)
     if not user:
         return None
-    if not verify_password(password, user.password_hash):
+    if not await verify_password(password, user.password_hash):
         return None
     return user
 

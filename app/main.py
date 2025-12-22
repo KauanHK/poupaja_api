@@ -34,7 +34,7 @@ async def create_admin(app: FastAPI):
                 name='Admin System',
                 phone='000000000000',
                 email=settings.FIRST_ADMIN_EMAIL,
-                password_hash=hash_password(settings.FIRST_ADMIN_PASSWORD),
+                password_hash=await hash_password(settings.FIRST_ADMIN_PASSWORD),
                 expiration=datetime.now(timezone.utc) + timedelta(days=36500),
                 is_admin=True,
             )

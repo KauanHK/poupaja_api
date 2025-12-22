@@ -46,6 +46,25 @@ def get_current_user_id(
     return int(payload.get("sub"))
 
 
+async def get_current_user(
+    user_id: int = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """
+    Obtém o usuário atual a partir do ID do usuário.
+
+    Args:
+        user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
+        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+    """
+
+    user = await get_user_by_id(
+        user_id=user_id,
+        db=db
+    )
+    return user
+
+
 async def create_user(
     db: AsyncSession,
     user_in: UserCreate,
@@ -62,7 +81,10 @@ async def create_user(
         User: O usuário criado.
     """
 
-    current_user = await get_user_by_id(db, current_user_id)
+    current_user = await get_user_by_id(
+        user_id=current_user_id,
+        db=db,
+    )
     if not current_user.is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -73,7 +95,7 @@ async def create_user(
         name=user_in.name,
         phone=user_in.phone,
         email=user_in.email,
-        password_hash=hash_password(user_in.password) if user_in.password else None,
+        password_hash=await hash_password(user_in.password) if user_in.password else None,
         expiration=user_in.expiration,
         is_admin=user_in.is_admin,
     )
@@ -201,7 +223,7 @@ async def update_user(
         setattr(user, key, value)
 
     if user_update.password is not None:
-        user.password_hash = hash_password(user_update.password)
+        user.password_hash = await hash_password(user_update.password)
 
     if user_update.expiration is not None:
         user.expiration = user_update.expiration

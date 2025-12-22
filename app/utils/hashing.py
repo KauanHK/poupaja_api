@@ -1,7 +1,8 @@
+from fastapi.concurrency import run_in_threadpool
 import bcrypt
 
 
-def hash_password(password: str) -> str:
+async def hash_password(password: str) -> str:
     """
     Hash a senha fornecida usando bcrypt.
     
@@ -9,25 +10,20 @@ def hash_password(password: str) -> str:
         password (str): A senha em texto plano a ser hasheada.
     """
 
-    return bcrypt.hashpw(
+    return (await run_in_threadpool(
+        bcrypt.hashpw,
         bytes(password, encoding="utf-8"),
-        bcrypt.gensalt(),
-    ).decode()
+        bcrypt.gensalt()
+    )).decode()
 
 
-def verify_password(
-    plain_password: str,
-    hashed_password: str
-) -> bool:
+async def verify_password(plain_password: str, hashed_password: str) -> bool:
     """
-    Verifica se a senha em texto plano corresponde ao hash fornecido.
-    
-    Args:
-        plain_password (str): A senha em texto plano a ser verificada.
-        hashed_password (str): O hash da senha para comparação.
+    Verifica a senha de forma assíncrona (non-blocking) rodando
+    o cálculo pesado em uma threadpool.
     """
-    
-    return bcrypt.checkpw(
+    return await run_in_threadpool(
+        bcrypt.checkpw,
         bytes(plain_password, encoding="utf-8"),
         bytes(hashed_password, encoding="utf-8"),
     )
