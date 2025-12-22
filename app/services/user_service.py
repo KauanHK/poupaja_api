@@ -148,7 +148,12 @@ async def get_users(
         stmt = stmt.where(User.is_active == filters.is_active)
 
     result = await db.execute(stmt)
-    return result.scalars().all()
+    users = result.scalars().all()
+
+    if not users and (filters.phone or filters.email):
+        raise HTTPException(status_code=404, detail="User not found")
+    return users
+
 
 
 async def delete_user(
