@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.schemas.user import UserRead
+from app.models.user import User
+from app.schemas.user import UserRead, UserUpdate
 from app.db.session import get_db
 from app.services.auth_service import verify_bot_access
 from app.services.user_service import (
     get_user_by_id,
+    update_user,
     delete_user,
 )
 
@@ -15,8 +16,7 @@ router = APIRouter()
 
 @router.get('/{user_id}', response_model=UserRead)
 async def get_user(
-    user_id: int,
-    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_user_by_id),
     _: None = Depends(verify_bot_access),
 ):
     """
@@ -26,10 +26,6 @@ async def get_user(
         user_id (int): ID do usuário.
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
-
-    user = await get_user_by_id(db, user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
     return user
 
 
@@ -56,3 +52,23 @@ async def delete(
         raise HTTPException(status_code=404, detail="User not found")
 
     return {"detail": "User deleted successfully"}
+
+
+@router.put('/{user_id}', response_model=UserRead)
+async def update(
+    user_update: UserUpdate,
+    user: User = Depends(get_user_by_id),
+    _bot_access: None = Depends(verify_bot_access),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Atualiza os dados de um usuário pelo ID.
+
+    Args:
+        user_id (int): ID do usuário a ser atualizado.
+    """
+    return await update_user(
+        user=user,
+        user_update=user_update,
+        db=db,
+    )

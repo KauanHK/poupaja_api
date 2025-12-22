@@ -3,9 +3,11 @@ from sqlalchemy import select, or_
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi import Depends, HTTPException, status
 from jose.exceptions import JWTError
+from datetime import date
 
+from app.db.session import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate
+from app.schemas.user import UserCreate, UserUpdate
 from app.utils.hashing import hash_password
 from app.core.security import decode_access_token
 
@@ -74,8 +76,8 @@ async def create_user(
 
 
 async def get_user_by_id(
-    db: AsyncSession,
-    user_id: int
+    user_id: int,
+    db: AsyncSession = Depends(get_db),
 ) -> User | None:
     """
     Obtém um usuário pelo seu ID.
@@ -85,7 +87,10 @@ async def get_user_by_id(
         user_id (int): ID do usuário a ser obtido.
     """
 
-    return await db.get(User, user_id)
+    user = await db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
 
 
 async def get_user_by_email_or_phone(
@@ -124,3 +129,38 @@ async def delete_user(
     await db.delete(user)
     await db.commit()
     return True
+
+
+async def update_user(
+    user: User,
+    user_update: UserUpdate,
+    db: AsyncSession,
+) -> User:
+    """
+    Atualiza os dados de um usuário.
+
+    Args:
+        user (User): Instância do usuário a ser atualizada.
+        user_update (UserUpdate): Dados atualizados do usuário.
+
+    Returns:
+        User: O usuário atualizado.
+    """
+
+    updated_data = user_update.model_dump(
+        exclude_unset=True,
+        exclude={'password'},
+    )
+    for key, value in updated_data.items():
+        setattr(user, key, value)
+
+    if user_update.password is not None:
+        user.password_hash = hash_password(user_update.password)
+
+    if user_update.expiration is not None:
+        user.expiration = user_update.expiration
+    
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user

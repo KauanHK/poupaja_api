@@ -47,9 +47,12 @@ class UserUpdate(BaseModel):
     Input para atualização (PATCH).
     Todos os campos devem ser opcionais.
     """
+
     name: Username | None = None
     phone: Phone | None = None
     email: Email | None = None
     password: PlainPassword | None = None
     is_active: bool | None = None
     expiration: DatetimeUTC | None = None
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
