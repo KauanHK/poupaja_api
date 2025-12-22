@@ -33,7 +33,11 @@ async def create(
         user (User, optional): Usuário atual. Padrão é Depends(get_current_user).
     """
 
-    tx = await create_transaction(db, user, tx_in)
+    tx = await create_transaction(
+        db=db,
+        user_id=user.id,
+        tx_in=tx_in
+    )
     return tx
 
 
@@ -86,7 +90,11 @@ async def get_tx(
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
         user (User, optional): Usuário atual. Padrão é Depends(get_current_user).
     """
-    tx = await get_transaction(db, user.id, tx_id)
+    tx = await get_transaction(
+        db=db,
+        user_id=user.id,
+        tx_id=tx_id
+    )
     if not tx:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return tx
@@ -107,7 +115,11 @@ async def remove_tx(
         user (User, optional): Usuário atual. Padrão é Depends(get_current_user).
     """
 
-    success = await delete_transaction(db, user.id, tx_id)
+    success = await delete_transaction(
+        db=db,
+        user_id=user.id,
+        tx_id=tx_id
+    )
     if not success:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return {"detail": "deleted"}
