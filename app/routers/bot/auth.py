@@ -27,7 +27,11 @@ async def register(
     if existing:
         raise HTTPException(status_code=400, detail="Usuário já cadastrado")
     try:
-        user = await create_user(db, user_in, 1)    # Bot utiliza o usuário ID 1
+        user = await create_user(
+            db=db,
+            user_in=user_in,
+            current_user_id=1   # Bot utiliza o usuário ID 1
+        )
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     return user
