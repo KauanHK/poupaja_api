@@ -27,7 +27,7 @@ CreatedAt = DatetimeUTC
 
 UpdatedAt = Annotated[
     DatetimeUTC,
-    Field(default=None)
+    Field(description='Data de atualização em formato ISO 8601 (UTC)'),
 ]
 
 Description = Annotated[
