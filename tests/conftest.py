@@ -1,57 +1,104 @@
 import os
 import sys
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-import pytest
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import NullPool
+
 from httpx import AsyncClient, ASGITransport
 
+from app.main import app, create_admin
 from app.db.base import Base
-from app.db.session import engine, SessionLocal, get_db
-from app import create_app
+from app.core.config import settings
+from app.db import get_db
+
+import pytest_asyncio
+from tests.utils import TransactionData, UserData, bot_register_user
+from tests.api_clients.bot.transactions_bot import TransactionsBot
+
+from typing import AsyncGenerator
 
 
-@pytest.fixture(scope="session")
-def anyio_backend():
-    return "asyncio"
+TEST_DATABASE_URL = str(settings.database_url)
 
 
-@pytest.fixture(scope="session", autouse=True)
-async def prepare_db():
+@pytest_asyncio.fixture(scope="session")
+async def db_engine():
     """
-    Cria as tabelas no início da sessão de testes e as remove ao final.
+    Cria o motor do banco de dados para a sessão de testes.
+    Usa NullPool para evitar erros de 'InterfaceError' com asyncpg.
     """
-    # Importa os modelos para garantir que o metadata do SQLAlchemy os reconheça
-    import app.models.user  # noqa: F401
-    import app.models.transactions  # noqa: F401
-    import app.models.scheduled_payments  # noqa: F401
-    import app.models.categories  # noqa: F401
 
-    async with engine.begin() as conn:
+    engine = create_async_engine(
+        TEST_DATABASE_URL,
+        poolclass=NullPool,
+        echo=False
+    )
+    yield engine
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture(scope="function")
+async def client(db_engine, request) -> AsyncGenerator[AsyncClient, None]:
+    
+    async with db_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    
-    yield
-    
-    async with engine.begin() as conn:
+
+    TestingSessionLocal = sessionmaker(
+        class_=AsyncSession, 
+        autocommit=False, 
+        autoflush=False, 
+        bind=db_engine
+    )
+
+    async with TestingSessionLocal() as session:
+        await create_admin(session)
+
+    async def override_get_db():
+        async with TestingSessionLocal() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url='http://test',
+    ) as ac:
+        yield ac
+
+    app.dependency_overrides.clear()
+    async with db_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
 
 
-@pytest.fixture
-async def client():
-    """
-    Cria uma instância do app para cada teste e sobrescreve a dependência do BD.
-    """
+@pytest_asyncio.fixture(scope='session')
+def bot_headers() -> str:
+    """Retorna o token do bot para testes."""
 
-    app = create_app()
+    return {
+        'x-bot-secret': settings.BOT_API_SECRET
+    }
 
-    # Sobrescreve a dependência get_db para usar uma sessão de teste
 
-    async def _get_test_db():
-        async with SessionLocal() as session:
-            yield session
+@pytest_asyncio.fixture(scope='function')
+async def user(client: AsyncClient, bot_headers: dict) -> UserData:
+    """Cria um usuário padrão para testes."""
 
-    app.dependency_overrides[get_db] = _get_test_db
+    return await bot_register_user(
+        client=client,
+        headers=bot_headers
+    )
 
-    transport = ASGITransport(app=app)
-    
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        yield ac
+
+@pytest_asyncio.fixture(scope='function')
+async def transactions_bot(
+    client: AsyncClient,
+    bot_headers: dict,
+) -> TransactionsBot:
+    """Fornece uma instância do TransactionsBot para testes."""
+
+    return TransactionsBot(
+        client=client,
+        default_headers=bot_headers,
+    )
