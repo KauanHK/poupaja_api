@@ -1,6 +1,7 @@
 from httpx import AsyncClient
 
-from tests.api_clients.bot.types import BotHeaders
+from tests.api_clients.api_client import BaseAPIClient
+from .types import BotHeaders
 from functools import wraps
 from typing import Any, Callable, TypeVar, ParamSpec, Concatenate, Coroutine
 
@@ -22,7 +23,7 @@ def bot_headers(
     return wrapper
 
 
-class BaseBot:
+class BaseBot(BaseAPIClient):
 
     def __init__(
         self,

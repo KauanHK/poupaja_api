@@ -1,6 +1,6 @@
-from .transactions_bot import TransactionsBot
+from .transactions_bot import BotTransactions
 
 
 __all__ = [
-    'TransactionsBot',
+    'BotTransactions',
 ]

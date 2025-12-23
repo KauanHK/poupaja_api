@@ -6,15 +6,12 @@ from typing import TypedDict
 
 from faker import Faker
 
+from app.schemas.user import (
+    UserRead,
+    UserCreate,
+)
+
 fake = Faker("pt_BR")
-
-
-class UserData(TypedDict):
-    name: str
-    phone: str
-    email: str
-    password: str
-    expiration: date
 
 
 class TransactionData(TypedDict):
@@ -25,24 +22,27 @@ class TransactionData(TypedDict):
     transaction_date: str
 
 
-async def bot_register_user(client: AsyncClient, headers: dict) -> UserData:
+async def bot_register_user(client: AsyncClient, headers: dict) -> UserRead:
     """Registra um usuário através do bot."""
     
-    user_data = UserData(
+    user_data = UserCreate(
         name=fake.name(),
         phone=fake.phone_number(),
         email=fake.email(),
         password=fake.password(length=10),
         expiration=date(2035, 12, 31).isoformat()
     )
+
     response = await client.post(
         "bot/auth/register",
         headers=headers,
-        json=user_data,
+        json=user_data.model_dump(mode='json'),
     )
 
     assert response.status_code == status.HTTP_201_CREATED, response.text
-    data = response.json()
-    assert data["phone"] == user_data["phone"]
+    
+    user = UserRead.model_validate(response.json())
+    
+    assert user.phone == user_data.phone
 
-    return data
+    return user

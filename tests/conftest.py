@@ -12,10 +12,11 @@ from app.main import app, create_admin
 from app.db.base import Base
 from app.core.config import settings
 from app.db import get_db
+from app.schemas.user import UserRead
 
 import pytest_asyncio
-from tests.utils import TransactionData, UserData, bot_register_user
-from tests.api_clients.bot.transactions_bot import TransactionsBot
+from tests.utils import bot_register_user
+from tests.api_clients.bot.transactions_bot import BotTransactions
 
 from typing import AsyncGenerator
 
@@ -82,7 +83,7 @@ def bot_headers() -> str:
 
 
 @pytest_asyncio.fixture(scope='function')
-async def user(client: AsyncClient, bot_headers: dict) -> UserData:
+async def user(client: AsyncClient, bot_headers: dict) -> UserRead:
     """Cria um usuário padrão para testes."""
 
     return await bot_register_user(
@@ -95,10 +96,10 @@ async def user(client: AsyncClient, bot_headers: dict) -> UserData:
 async def transactions_bot(
     client: AsyncClient,
     bot_headers: dict,
-) -> TransactionsBot:
+) -> BotTransactions:
     """Fornece uma instância do TransactionsBot para testes."""
 
-    return TransactionsBot(
+    return BotTransactions(
         client=client,
         default_headers=bot_headers,
     )
