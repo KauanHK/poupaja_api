@@ -1,42 +1,13 @@
-from httpx import AsyncClient, Response
+from httpx import Response
 
-from tests.api_clients.bot.types import BotHeaders
+from .bot import BaseBot, bot_headers
 from tests.api_clients.endpoints import BotEndpoints
 from tests.utils import TransactionData
 
-from functools import wraps
-from typing import Any, Callable, TypeVar, ParamSpec, Concatenate, Coroutine
 
-P = ParamSpec('P')
-T = TypeVar('T')
+class TransactionsBot(BaseBot):
 
-
-def _bot_headers(
-    func: Callable[Concatenate[TransactionsBot, P], Coroutine[Any, Any, T]]
-) -> Callable[Concatenate[TransactionsBot, P], Coroutine[Any, Any, T]]:
-    """Decorator para garantir que o header do bot seja passado."""
-    
-    @wraps(func)
-    async def wrapper(self: TransactionsBot, *args: P.args, **kwargs: P.kwargs) -> T:
-        if 'headers' not in kwargs:
-            kwargs['headers'] = self.default_headers
-        return await func(self, *args, **kwargs)
-    
-    return wrapper
-
-
-class TransactionsBot:
-
-    def __init__(
-        self,
-        client: AsyncClient,
-        default_headers: BotHeaders,
-    ) -> None:
-        
-        self.client = client
-        self.default_headers = default_headers
-
-    @_bot_headers
+    @bot_headers
     async def create(
         self,
         *,
@@ -53,7 +24,7 @@ class TransactionsBot:
 
         return response
     
-    @_bot_headers
+    @bot_headers
     async def list(
         self,
         *,
@@ -70,7 +41,7 @@ class TransactionsBot:
 
         return response
     
-    @_bot_headers
+    @bot_headers
     async def get(
         self,
         *,
@@ -86,7 +57,7 @@ class TransactionsBot:
 
         return response
     
-    @_bot_headers
+    @bot_headers
     async def delete(
         self,
         *,
