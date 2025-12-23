@@ -1,12 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import SessionLocal
 from app.routers import router
 from app.models.user import User
 from app.utils.hashing import hash_password
 from app.core.config import settings
+from app.db.session import get_db
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
@@ -16,41 +17,41 @@ import logging
 logger = logging.getLogger("uvicorn")
 
 
-async def create_admin(app: FastAPI):
+async def create_admin(db: AsyncSession):
     """Cria um superusuário se não existir nenhum."""
 
-    async with SessionLocal() as db:
-        try:
-            query = select(User).where(User.email == settings.FIRST_ADMIN_EMAIL)
-            result = await db.execute(query)
-            admin_user = result.scalars().first()
+    try:
+        query = select(User).where(User.email == settings.FIRST_ADMIN_EMAIL)
+        result = await db.execute(query)
+        admin_user = result.scalars().first()
 
-            if admin_user:
-                logger.info("Admin user already exists. Skipping creation.")
-                return
+        if admin_user:
+            logger.info("Admin user already exists. Skipping creation.")
+            return
 
-            logger.info("Creating default admin user...")
-            new_admin = User(
-                name='Admin System',
-                phone='000000000000',
-                email=settings.FIRST_ADMIN_EMAIL,
-                password_hash=await hash_password(settings.FIRST_ADMIN_PASSWORD),
-                expiration=datetime.now(timezone.utc) + timedelta(days=36500),
-                is_admin=True,
-            )
+        logger.info("Creating default admin user...")
+        new_admin = User(
+            name='Admin System',
+            phone='000000000000',
+            email=settings.FIRST_ADMIN_EMAIL,
+            password_hash=await hash_password(settings.FIRST_ADMIN_PASSWORD),
+            expiration=datetime.now(timezone.utc) + timedelta(days=36500),
+            is_admin=True,
+        )
 
-            db.add(new_admin)
-            await db.commit()
-            logger.info("Admin user created successfully!")
+        db.add(new_admin)
+        await db.commit()
+        logger.info("Admin user created successfully!")
 
-        except Exception as e:
-            logger.error(f"Error creating admin user: {e}")
-            await db.rollback()
+    except Exception as e:
+        logger.error(f"Error creating admin user: {e}")
+        await db.rollback()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await create_admin(app)
+    async with get_db() as db:
+        await create_admin(db)
     yield
 
 
