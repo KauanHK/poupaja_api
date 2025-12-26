@@ -26,6 +26,13 @@ async def authenticate_user(
     user = await get_user_by_email_or_phone(db, username)
     if not user:
         return None
+    if not user.is_premium:
+        raise HTTPException(
+            status_code=403,
+            detail="Acesso negado. Usuário não é premium."
+        )
+    if not user.is_active:
+        return None
     if not await verify_password(password, user.password_hash):
         return None
     return user

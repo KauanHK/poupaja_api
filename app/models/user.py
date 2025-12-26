@@ -23,6 +23,7 @@ class User(Base):
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_premium: Mapped[bool] = mapped_column(Boolean, default=False)
     
     last_login: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), insert_default=None)
     expiration: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), insert_default=None)
