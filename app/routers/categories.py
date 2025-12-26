@@ -6,12 +6,18 @@ from sqlalchemy import select
 from app.schemas.categories import CategoryCreate, CategoryRead
 from app.db.session import get_db
 from app.models.categories import TransactionCategory
+from app.models.user import User
+from app.services.user_service import get_current_user
 
 router = APIRouter()
 
 
 @router.post("/", response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
-async def create_category(payload: CategoryCreate, db: AsyncSession = Depends(get_db)):
+async def create_category(
+    payload: CategoryCreate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """
     Cria uma nova categoria de transação.
 
@@ -19,6 +25,9 @@ async def create_category(payload: CategoryCreate, db: AsyncSession = Depends(ge
         payload (CategoryCreate): Dados da categoria a ser criada.
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
+
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Operation not permitted")
 
     stmt = select(TransactionCategory).where(TransactionCategory.name == payload.name, TransactionCategory.type == payload.type)
     res = await db.execute(stmt)
@@ -33,7 +42,10 @@ async def create_category(payload: CategoryCreate, db: AsyncSession = Depends(ge
 
 
 @router.get("/", response_model=List[CategoryRead])
-async def list_categories(db: AsyncSession = Depends(get_db)):
+async def list_categories(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """
     Lista todas as categorias de transação.
 
@@ -47,7 +59,11 @@ async def list_categories(db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/{cat_id}", response_model=CategoryRead)
-async def get_category(cat_id: int, db: AsyncSession = Depends(get_db)):
+async def get_category(
+    cat_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """
     Lista uma categoria de transação.
 
@@ -63,7 +79,11 @@ async def get_category(cat_id: int, db: AsyncSession = Depends(get_db)):
 
 
 @router.delete("/{cat_id}")
-async def delete_category(cat_id: int, db: AsyncSession = Depends(get_db)):
+async def delete_category(
+    cat_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """
     Deleta uma categoria de transação.
 
@@ -71,6 +91,9 @@ async def delete_category(cat_id: int, db: AsyncSession = Depends(get_db)):
         cat_id (int): ID da categoria a ser deletada.
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
+
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Operation not permitted")
 
     cat = await db.get(TransactionCategory, cat_id)
     if not cat:
