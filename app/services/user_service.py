@@ -67,6 +67,7 @@ async def create_user(
         password_hash=await hash_password(user_in.password) if user_in.password else None,
         expiration=user_in.expiration,
         is_admin=user_in.is_admin,
+        is_premium=user_in.is_premium,
     )
 
     db.add(user)
@@ -82,7 +83,9 @@ async def create_user(
 
 async def get_user_by_query(
     db: AsyncSession,
-    query: UserSearchParams,
+    query: UserSearchParams | None = None,
+    phone: str | None = None,
+    email: str | None = None,
 ) -> User | None:
     """
     Obtém um usuário pelo seu email ou telefone.
@@ -91,6 +94,12 @@ async def get_user_by_query(
         db (AsyncSession): Sessão do banco de dados.
         username (str): Email ou telefone do usuário a ser obtido.
     """
+
+    if query is None:
+        query = UserSearchParams(
+            phone=phone,
+            email=email
+        )
 
     key, value = query.get_param()
 

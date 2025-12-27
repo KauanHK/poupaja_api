@@ -73,13 +73,8 @@ class UserSearchParams(BaseModel):
             if v is not None
         ]
         
-        count = len(provided_params)
-
-        if not count:
+        if not provided_params:
             raise InvalidSearchCriteria('Você deve fornecer phone ou email.')
-        
-        if count > 1:
-            raise InvalidSearchCriteria('Forneça APENAS UM critério de busca por vez.')
         
         return self
     

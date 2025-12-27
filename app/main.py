@@ -44,6 +44,7 @@ async def create_admin(db: AsyncSession):
             password_hash=await hash_password(settings.FIRST_ADMIN_PASSWORD),
             expiration=datetime.now(timezone.utc) + timedelta(days=36500),
             is_admin=True,
+            is_premium=True,
         )
 
         db.add(new_admin)

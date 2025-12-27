@@ -11,8 +11,8 @@ from app.core.exceptions import InvalidCredentials
 
 
 async def authenticate_user(
-    db: AsyncSession, 
-    username: str, 
+    db: AsyncSession,
+    username: str,
     password: str
 ) -> User | None:
     """
@@ -24,7 +24,10 @@ async def authenticate_user(
         password (str): Senha do usuário.
     """
 
-    user = await get_user_by_query(db, username)
+    user = await get_user_by_query(
+        db=db,
+        email=username,
+    )
     if not user:
         return None
     if not user.is_premium:
