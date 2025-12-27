@@ -21,8 +21,8 @@ router = APIRouter()
 @router.post("/", response_model=ScheduledPaymentRead, status_code=status.HTTP_201_CREATED)
 async def create(
     sp_in: ScheduledPaymentCreate,
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user)
 ):
     """
     Cria um novo pagamento agendado.
@@ -42,8 +42,8 @@ async def create(
 
 @router.get("/", response_model=list[ScheduledPaymentRead])
 async def list_sp(
-    db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     min_amount: float | None = None,
@@ -74,8 +74,8 @@ async def list_sp(
 @router.get("/{sp_id}", response_model=ScheduledPaymentRead)
 async def get_sp(
     sp_id: int,
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user)
 ):
     """
     Lista um pagamento agendado específico do usuário atual.
@@ -99,8 +99,8 @@ async def get_sp(
 @router.delete("/{sp_id}", status_code=status.HTTP_200_OK)
 async def delete_sp(
     sp_id: int,
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user)
 ):
     """
     Exclui um pagamento agendado específico do usuário atual.

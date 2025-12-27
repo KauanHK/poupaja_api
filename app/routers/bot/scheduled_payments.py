@@ -5,7 +5,7 @@ from datetime import datetime
 
 from app.schemas.scheduled_payments import BotScheduledPaymentCreate
 from app.schemas.scheduled_payments import ScheduledPaymentRead
-from app.services.auth_service import verify_bot_access
+from app.dependencies.bot import get_bot_user
 from app.services.scheduled_payment_service import (
     create_scheduled_payment,
     get_scheduled_payments,
@@ -13,6 +13,7 @@ from app.services.scheduled_payment_service import (
     Filters as ScheduledPaymentsFilters,
 )
 from app.db.session import get_db
+from app.models.user import User
 
 router = APIRouter()
 
@@ -21,7 +22,7 @@ router = APIRouter()
 async def create(
     data: BotScheduledPaymentCreate,
     db: AsyncSession = Depends(get_db),
-    _: None = Depends(verify_bot_access)
+    bot: User = Depends(get_bot_user)
 ):
 
     return await create_scheduled_payment(
@@ -33,8 +34,8 @@ async def create(
 
 @router.get("/", response_model=list[ScheduledPaymentRead])
 async def list_scheduled_payments(
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db),
-    _: None = Depends(verify_bot_access),
     user_id: int = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
@@ -60,8 +61,8 @@ async def list_scheduled_payments(
 async def delete(
     sp_id: int,
     user_id: int,
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db),
-    _: None = Depends(verify_bot_access),
 ):
     success = await delete_scheduled_payment(db, user_id, sp_id)
     if not success:

@@ -1,5 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,6 +9,12 @@ from app.models.user import User
 from app.utils.hashing import hash_password
 from app.core.config import settings
 from app.db.session import get_db
+from app.core.exceptions import (
+    UserAlreadyExists,
+    UserNotFound,
+    InvalidSearchCriteria,
+    InvalidCredentials,
+)
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
@@ -48,6 +55,50 @@ async def create_admin(db: AsyncSession):
         await db.rollback()
 
 
+def mount_exceptions_handler(app: FastAPI):
+    """Adiciona manipuladores de exceção personalizados ao aplicativo FastAPI."""
+
+
+    @app.exception_handler(UserNotFound)
+    async def user_not_found_handler(request, exc: UserNotFound):
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={
+                'message': exc.message,
+            },
+        )
+    
+
+    @app.exception_handler(UserAlreadyExists)
+    async def user_already_exists_handler(request, exc: UserAlreadyExists):
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={
+                'message': exc.message
+            },
+        )
+    
+
+    @app.exception_handler(InvalidSearchCriteria)
+    async def invalid_search_criteria_handler(request, exc: InvalidSearchCriteria):
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                'message': exc.message
+            },
+        )
+    
+
+    @app.exception_handler(InvalidCredentials)
+    async def invalid_credentials_handler(request, exc: InvalidCredentials):
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={
+                'message': exc.message
+            },
+        )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with get_db() as db:
@@ -68,6 +119,8 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(router)
+    mount_exceptions_handler(app)
+
     return app
 
 

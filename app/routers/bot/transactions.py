@@ -5,7 +5,7 @@ from datetime import datetime
 
 from app.schemas.transactions import BotTransactionCreate
 from app.schemas.transactions import TransactionRead
-from app.services.auth_service import verify_bot_access
+from app.dependencies.bot import get_bot_user
 from app.services.transaction_service import (
     create_transaction,
     get_transactions,
@@ -13,6 +13,7 @@ from app.services.transaction_service import (
     Filters as TransactionsFilters
 )
 from app.db.session import get_db
+from app.models.user import User
 
 router = APIRouter()
 
@@ -20,8 +21,8 @@ router = APIRouter()
 @router.post('/', status_code=status.HTTP_201_CREATED, response_model=TransactionRead)
 async def create(
     data: BotTransactionCreate,
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db),
-    _: None = Depends(verify_bot_access)
 ):
     
     return await create_transaction(
@@ -33,8 +34,8 @@ async def create(
 
 @router.get("/", response_model=list[TransactionRead])
 async def list_transactions(
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db),
-    _: None = Depends(verify_bot_access),
     user_id: int = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
@@ -64,8 +65,8 @@ async def list_transactions(
 async def delete(
     tx_id: int,
     user_id: int,
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db),
-    _: None = Depends(verify_bot_access),
 ):
     success = await delete_transaction(db, user_id, tx_id)
     if not success:

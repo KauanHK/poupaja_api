@@ -7,7 +7,7 @@ from app.schemas.categories import CategoryCreate, CategoryRead
 from app.db.session import get_db
 from app.models.categories import TransactionCategory
 from app.models.user import User
-from app.services.user_service import get_current_user
+from app.dependencies.user import get_current_user
 
 router = APIRouter()
 

@@ -3,24 +3,27 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
-from app.schemas.user import UserRead, UserUpdate
+from app.schemas.user import UserRead, UserUpdate, UserSearchParams
 from app.db.session import get_db
-from app.services.auth_service import verify_bot_access
 from app.services.user_service import (
-    get_user_by_id,
     get_users,
+    get_user,
+    get_user_by_query,
     update_user,
     delete_user,
-    Filters as UsersFilters,
+    Filters as UserFilters,
 )
+
+from app.dependencies.bot import get_bot_user
+from app.dependencies.user import get_valid_user
 
 router = APIRouter()
 
 
 @router.get('/', response_model=list[UserRead])
 async def list_users(
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db),
-    _: None = Depends(verify_bot_access),
     phone: str | None = None,
     email: str | None = None,
     is_admin: bool | None = None,
@@ -36,7 +39,7 @@ async def list_users(
     
     return await get_users(
         db=db,
-        filters=UsersFilters(
+        filters=UserFilters(
             phone=phone,
             email=email,
             is_admin=is_admin,
@@ -46,10 +49,30 @@ async def list_users(
     )
 
 
+@router.get('/find', response_model=UserRead)
+async def find_user(
+    db: AsyncSession = Depends(get_db),
+    bot: User = Depends(get_bot_user),
+    query: UserSearchParams = Depends(),
+):
+    """
+    Encontra um usuário por telefone ou email.
+
+    Args:
+        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+    """
+
+    return await get_user_by_query(
+        db=db,
+        query=query,
+    )
+
+
 @router.get('/{user_id}', response_model=UserRead)
-async def get_user(
-    user: User = Depends(get_user_by_id),
-    _: None = Depends(verify_bot_access),
+async def get_user_by_id(
+    user_id: int,
+    bot: User = Depends(get_bot_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Obtém os dados de um usuário pelo ID.
@@ -58,14 +81,17 @@ async def get_user(
         user_id (int): ID do usuário.
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
-    return user
+    return await get_user(
+        db=db,
+        user_id=user_id,
+    )
 
 
 @router.delete('/{user_id}', status_code=status.HTTP_200_OK)
 async def delete(
     user_id: int,
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db),
-    _: None = Depends(verify_bot_access),
 ):
     """
     Deleta um usuário pelo ID.
@@ -76,21 +102,18 @@ async def delete(
         current_user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
     """
 
-    exists = await delete_user(
+    await delete_user(
         db=db,
         user_id=user_id,
     )
-    if not exists:
-        raise HTTPException(status_code=404, detail="User not found")
-
     return {"detail": "User deleted successfully"}
 
 
 @router.put('/{user_id}', response_model=UserRead)
 async def update(
     user_update: UserUpdate,
-    user: User = Depends(get_user_by_id),
-    _bot_access: None = Depends(verify_bot_access),
+    bot: User = Depends(get_bot_user),
+    user: User = Depends(get_valid_user),
     db: AsyncSession = Depends(get_db),
 ):
     """

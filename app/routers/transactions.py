@@ -21,8 +21,8 @@ router = APIRouter()
 @router.post("/", response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
 async def create(
     tx_in: TransactionCreate, 
-    db: AsyncSession = Depends(get_db), 
-    user: User = Depends(get_current_user)
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Cria uma nova transação.
@@ -43,8 +43,8 @@ async def create(
 
 @router.get("/", response_model=List[TransactionRead])
 async def list_transactions(
-    db: AsyncSession = Depends(get_db), 
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db), 
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     min_amount: float | None = None,
@@ -79,8 +79,8 @@ async def list_transactions(
 @router.get("/{tx_id}", response_model=TransactionRead)
 async def get_tx(
     tx_id: int, 
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db), 
-    user: User = Depends(get_current_user)
 ):
     """
     Lista uma transação específica.
@@ -103,8 +103,8 @@ async def get_tx(
 @router.delete("/{tx_id}")
 async def remove_tx(
     tx_id: int, 
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db), 
-    user: User = Depends(get_current_user)
 ):
     """
     Remove uma transação específica.

@@ -5,8 +5,9 @@ from sqlalchemy import select
 
 from app.schemas.categories import CategoryCreate, CategoryRead
 from app.db.session import get_db
-from app.services.auth_service import verify_bot_access
+from app.dependencies.bot import get_bot_user
 from app.models.categories import TransactionCategory
+from app.models.user import User
 
 router = APIRouter()
 
@@ -14,7 +15,7 @@ router = APIRouter()
 @router.post("/", response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
 async def create_category(
     payload: CategoryCreate,
-    bot: None = Depends(verify_bot_access),
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -39,7 +40,7 @@ async def create_category(
 
 @router.get("/", response_model=List[CategoryRead])
 async def list_categories(
-    bot: None = Depends(verify_bot_access),
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -57,7 +58,7 @@ async def list_categories(
 @router.get("/{cat_id}", response_model=CategoryRead)
 async def get_category(
     cat_id: int,
-    bot: None = Depends(verify_bot_access),
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -77,7 +78,7 @@ async def get_category(
 @router.delete("/{cat_id}")
 async def delete_category(
     cat_id: int,
-    bot: None = Depends(verify_bot_access),
+    bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db)
 ):
     """

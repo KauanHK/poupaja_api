@@ -1,5 +1,6 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
+from app.core.exceptions import InvalidSearchCriteria
 from app.core.types.user import Username, Email, Phone, PlainPassword
 from app.core.types.common import Id, CreatedAt, UpdatedAt, DatetimeUTC
 
@@ -58,3 +59,31 @@ class UserUpdate(BaseModel):
     expiration: DatetimeUTC | None = None
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+
+class UserSearchParams(BaseModel):
+    phone: Phone | None = None
+    email: Email | None = None
+
+    @model_validator(mode='after')
+    def check_only_one_param(self):
+        
+        provided_params = [
+            v for v in self.model_dump().values()
+            if v is not None
+        ]
+        
+        count = len(provided_params)
+
+        if not count:
+            raise InvalidSearchCriteria('Você deve fornecer phone ou email.')
+        
+        if count > 1:
+            raise InvalidSearchCriteria('Forneça APENAS UM critério de busca por vez.')
+        
+        return self
+    
+    def get_param(self) -> tuple[str, str]:
+        for k, v in self.model_dump().items():
+            if v is not None:
+                return k, v

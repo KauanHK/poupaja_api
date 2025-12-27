@@ -1,18 +1,17 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, or_
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from fastapi import Depends, HTTPException, status
-from jose.exceptions import JWTError
+from sqlalchemy.exc import IntegrityError
+from fastapi import HTTPException, status
 from dataclasses import dataclass
 
-from app.db.session import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserUpdate
+from app.schemas.user import UserCreate, UserUpdate, UserSearchParams
 from app.utils.hashing import hash_password
-from app.core.security import decode_access_token
-
-
-auth_scheme = HTTPBearer()
+from app.core.exceptions import (
+    UserNotFound,
+    UserAlreadyExists,
+    ForbiddenAction,
+)
 
 
 @dataclass
@@ -24,51 +23,28 @@ class Filters:
     is_active: bool | None = None,
 
 
-def get_current_user_id(
-    token: HTTPAuthorizationCredentials = Depends(auth_scheme)
-) -> int:
+async def get_user(
+    db: AsyncSession,
+    user_id: int,
+) -> User | None:
     """
-    Obtém o ID do usuário atual a partir do token de autorização.
+    Obtém um usuário pelo seu ID.
 
     Args:
-        token (HTTPAuthorizationCredentials, optional): Credenciais de autorização HTTP. Padrão é Depends(auth_scheme).
+        db (AsyncSession): Sessão do banco de dados.
+        user_id (int): ID do usuário a ser obtido.
     """
 
-    if not token.credentials:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing authorization header")
-    
-    if token.scheme.lower() != "bearer" or not token.credentials:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authorization header")
-    try:
-        payload = decode_access_token(token.credentials)
-    except JWTError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-    return int(payload.get("sub"))
-
-
-async def get_current_user(
-    user_id: int = Depends(get_current_user_id),
-    db: AsyncSession = Depends(get_db),
-) -> User:
-    """
-    Obtém o usuário atual a partir do ID do usuário.
-
-    Args:
-        user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
-        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
-    """
-
-    user = await get_user_by_id(
-        user_id=user_id,
-        db=db
-    )
+    user = await db.get(User, user_id)
+    if user is None:
+        raise UserNotFound('User not found')
     return user
 
 
 async def create_user(
     db: AsyncSession,
     user_in: UserCreate,
-    current_user_id: int
+    current_user: User
 ) -> User:
     """
     Cria um novo usuário no banco de dados.
@@ -81,15 +57,8 @@ async def create_user(
         User: O usuário criado.
     """
 
-    current_user = await get_user_by_id(
-        user_id=current_user_id,
-        db=db,
-    )
     if not current_user.is_admin:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Você não tem permissão para criar usuários."
-        )
+        raise ForbiddenAction('Only admins can create new users')
 
     user = User(
         name=user_in.name,
@@ -101,32 +70,19 @@ async def create_user(
     )
 
     db.add(user)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise UserAlreadyExists('User with given email or phone already exists')
+    
     await db.refresh(user)
     return user
 
 
-async def get_user_by_id(
-    user_id: int,
-    db: AsyncSession = Depends(get_db),
-) -> User | None:
-    """
-    Obtém um usuário pelo seu ID.
-
-    Args:
-        db (AsyncSession): Sessão do banco de dados.
-        user_id (int): ID do usuário a ser obtido.
-    """
-
-    user = await db.get(User, user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return user
-
-
-async def get_user_by_email_or_phone(
+async def get_user_by_query(
     db: AsyncSession,
-    username: str
+    query: UserSearchParams,
 ) -> User | None:
     """
     Obtém um usuário pelo seu email ou telefone.
@@ -136,9 +92,18 @@ async def get_user_by_email_or_phone(
         username (str): Email ou telefone do usuário a ser obtido.
     """
 
-    stmt = select(User).where(or_(User.email == username, User.phone == username))
+    key, value = query.get_param()
+
+    stmt = (
+        select(User)
+        .where(getattr(User, key) == value)
+    )
+
     result = await db.execute(stmt)
-    return result.scalars().first()
+    user = result.scalars().first()
+    if user is None:
+        raise UserNotFound('User not found')
+    return user
 
 
 async def get_users(
@@ -177,7 +142,6 @@ async def get_users(
     return users
 
 
-
 async def delete_user(
     db: AsyncSession,
     user_id: int
@@ -190,9 +154,9 @@ async def delete_user(
         user_id (int): ID do usuário a ser deletado.
     """
 
-    user = await get_user_by_id(db, user_id)
+    user = await get_user(db, user_id)
     if user is None:
-        return False
+        raise UserNotFound('User not found')
     
     await db.delete(user)
     await db.commit()
@@ -200,9 +164,9 @@ async def delete_user(
 
 
 async def update_user(
+    db: AsyncSession,
     user: User,
     user_update: UserUpdate,
-    db: AsyncSession,
 ) -> User:
     """
     Atualiza os dados de um usuário.
@@ -225,9 +189,6 @@ async def update_user(
     if user_update.password is not None:
         user.password_hash = await hash_password(user_update.password)
 
-    if user_update.expiration is not None:
-        user.expiration = user_update.expiration
-    
     db.add(user)
     await db.commit()
     await db.refresh(user)
