@@ -12,15 +12,23 @@ from app.core.config import settings
 
 
 async def get_bot_user(
-    x_bot_secret: str = Header(...),
+    x_bot_secret: str = Header(None),
     db: AsyncSession = Depends(get_db),
+) -> User | None:
+    
+    if x_bot_secret != settings.BOT_API_SECRET:
+        return None
+    return await db.get(User, 1)
+
+
+async def get_bot_user_required(
+    bot_user: User = Depends(get_bot_user),
 ) -> User:
     """Verifica se a requisição vem do Bot autorizado."""
     
-    if x_bot_secret != settings.BOT_API_SECRET:
+    if bot_user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid Bot Secret"
+            detail="Unauthorized bot",
         )
-    
-    return await db.get(User, 1)
+    return bot_user

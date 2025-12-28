@@ -8,31 +8,51 @@ from dataclasses import dataclass
 from app.models.user import User
 from app.db.session import get_db
 from app.core.security import decode_access_token
+from app.core.exceptions import UserNotFound
 from app.services import user_service
 
-auth_scheme = HTTPBearer()
+auth_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_user_id(
-    token: HTTPAuthorizationCredentials = Depends(auth_scheme)
-) -> int:
+async def get_current_user_id(
+    token: HTTPAuthorizationCredentials | None = Depends(auth_scheme)
+) -> int | None:
     """
-    Obtém o ID do usuário atual a partir do token de autorização.
+    Obtém o ID do usuário atual a partir do token de autorização, se disponível.
 
     Args:
         token (HTTPAuthorizationCredentials, optional): Credenciais de autorização HTTP. Padrão é Depends(auth_scheme).
     """
 
-    if not token.credentials:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing authorization header")
+    if not token or not token.credentials:
+        return None
     
     if token.scheme.lower() != "bearer" or not token.credentials:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authorization header")
+        return None
     try:
         payload = decode_access_token(token.credentials)
     except JWTError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+        return None
     return int(payload.get("sub"))
+
+
+def get_current_user_id_required(
+    user_id: int | None = Depends(get_current_user_id),
+) -> int:
+    """
+    Obtém o ID do usuário atual a partir do token de autorização.
+    Levanta uma exceção se o ID do usuário não estiver disponível.
+
+    Args:
+        user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
+    """
+
+    if user_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail='Token inválido ou expirado.',
+        )
+    return user_id
 
 
 async def get_current_user(
@@ -47,10 +67,35 @@ async def get_current_user(
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
 
-    return await user_service.get_user(
-        db=db,
-        user_id=user_id,
-    )
+    if user_id is None:
+        return None
+
+    try:
+        return await user_service.get_user(
+            db=db,
+            user_id=user_id,
+        )
+    except UserNotFound:
+        return None
+
+
+async def get_logged_user(
+    user: User = Depends(get_current_user),
+) -> User:
+    """
+    Obtém o usuário logado a partir do ID do usuário.
+
+    Args:
+        user_id (int, optional): ID do usuário logado. Padrão é Depends(get_current_user_id).
+        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+    """
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail='Token inválido ou expirado.',
+        )
+    return user
 
 
 async def get_valid_user(

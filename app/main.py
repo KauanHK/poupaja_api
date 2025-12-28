@@ -102,7 +102,7 @@ def mount_exceptions_handler(app: FastAPI):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with get_db() as db:
+    async with asynccontextmanager(get_db)() as db:
         await create_admin(db)
     yield
 
