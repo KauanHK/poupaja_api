@@ -15,8 +15,11 @@ from app.db import get_db
 from app.schemas.user import UserRead
 
 import pytest_asyncio
-from tests.utils import bot_register_user
-from tests.api_clients.bot.transactions_bot import BotTransactions
+from tests.api_clients import (
+    Auth,
+    AuthBot,
+    BotTransactions,
+)
 
 from typing import AsyncGenerator
 
@@ -83,13 +86,9 @@ def bot_headers() -> str:
 
 
 @pytest_asyncio.fixture(scope='function')
-async def user(client: AsyncClient, bot_headers: dict) -> UserRead:
+async def user(auth_bot: AuthBot) -> UserRead:
     """Cria um usuário padrão para testes."""
-
-    return await bot_register_user(
-        client=client,
-        headers=bot_headers
-    )
+    return await auth_bot.register_random_user()
 
 
 @pytest_asyncio.fixture(scope='function')
@@ -102,4 +101,25 @@ async def transactions_bot(
     return BotTransactions(
         client=client,
         default_headers=bot_headers,
+    )
+
+
+@pytest_asyncio.fixture(scope='function')
+async def auth_bot(
+    client: AsyncClient,
+    bot_headers: dict
+) -> UserRead:
+    
+    return AuthBot(
+        client=client,
+        default_headers=bot_headers,
+    )
+
+
+@pytest_asyncio.fixture(scope='function')
+async def auth(
+    client: AsyncClient,
+) -> Auth:
+    return Auth(
+        client=client,
     )

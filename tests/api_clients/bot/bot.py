@@ -31,5 +31,5 @@ class BaseBot(BaseAPIClient):
         default_headers: BotHeaders,
     ) -> None:
         
-        self.client = client
+        super().__init__(client)
         self.default_headers = default_headers

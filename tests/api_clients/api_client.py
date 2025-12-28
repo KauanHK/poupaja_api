@@ -1,5 +1,5 @@
 from pydantic import BaseModel, TypeAdapter
-from httpx import Response
+from httpx import AsyncClient, Response
 
 from typing import TypeVar
 
@@ -7,6 +7,13 @@ SchemaT = TypeVar("SchemaT", bound=BaseModel)
 
 
 class BaseAPIClient:
+
+    def __init__(
+        self,
+        client: AsyncClient,
+    ) -> None:
+        
+        self.client = client
 
     def validate(self, response: Response, schema: type[SchemaT]) -> SchemaT:
         assert response.status_code < 400, f"Erro {response.status_code}: {response.text}"
