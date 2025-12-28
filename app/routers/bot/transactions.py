@@ -9,7 +9,7 @@ from app.dependencies.bot import get_bot_user
 from app.services.transaction_service import (
     create_transaction,
     get_transactions,
-    delete_transaction,
+    get_and_delete_transaction,
     Filters as TransactionsFilters
 )
 from app.db.session import get_db
@@ -68,7 +68,7 @@ async def delete(
     bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db),
 ):
-    success = await delete_transaction(db, user_id, tx_id)
+    success = await get_and_delete_transaction(db, user_id, tx_id)
     if not success:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return {"detail": "Transaction deleted successfully"}

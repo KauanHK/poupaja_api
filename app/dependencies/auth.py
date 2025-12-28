@@ -6,7 +6,7 @@ from .bot import get_bot_user
 from .user import get_current_user
 
 
-async def get_bot_or_current_user(
+async def get_bot_or_logged_user(
     bot_user: User | None = Depends(get_bot_user),
     user: User | None = Depends(get_current_user),
 ) -> User:
@@ -28,7 +28,7 @@ async def get_bot_or_current_user(
 
 
 async def get_bot_or_current_admin_user(
-    bot_or_user: User = Depends(get_bot_or_current_user),
+    bot_or_user: User = Depends(get_bot_or_logged_user),
 ) -> User:
     """
     Obtém o usuário atual, seja ele um bot autorizado ou um usuário autenticado,

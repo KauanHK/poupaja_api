@@ -14,6 +14,7 @@ from app.core.exceptions import (
     UserNotFound,
     InvalidSearchCriteria,
     InvalidCredentials,
+    NotFound,
 )
 
 from contextlib import asynccontextmanager
@@ -94,6 +95,16 @@ def mount_exceptions_handler(app: FastAPI):
     async def invalid_credentials_handler(request, exc: InvalidCredentials):
         return JSONResponse(
             status_code=status.HTTP_401_UNAUTHORIZED,
+            content={
+                'message': exc.message
+            },
+        )
+    
+
+    @app.exception_handler(NotFound)
+    async def not_found_handler(request, exc: NotFound):
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
             content={
                 'message': exc.message
             },

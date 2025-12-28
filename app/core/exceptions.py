@@ -29,3 +29,8 @@ class ForbiddenAction(PoupaJaException):
 class InvalidCredentials(PoupaJaException):
     """Lançada quando as credenciais fornecidas são inválidas."""
     pass
+
+
+class NotFound(PoupaJaException):
+    """Lançada quando um recurso não é encontrado."""
+    pass

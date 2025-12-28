@@ -16,6 +16,7 @@ from app.models.transaction_type import TransactionType
 class TransactionBase(BaseModel):
     """Campos comuns para criar e ler."""
     
+    user_id: Id | None = None
     type: TransactionType
     amount: MoneyAmount
     description: Description | None = None
@@ -26,11 +27,6 @@ class TransactionCreate(TransactionBase):
     """Dados para criar uma transação."""
     
     category_id: Id | None = None
-
-
-class BotTransactionCreate(TransactionCreate):
-    """Transação criada via bot."""
-    user_id: Id
 
 
 class TransactionUpdate(BaseModel):
@@ -47,10 +43,22 @@ class TransactionRead(TransactionBase):
     """Formato de resposta da API."""
 
     id: Id
-    user_id: Id
     category: CategoryRead | None = None
     
     created_at: CreatedAt
     updated_at: UpdatedAt | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class QueryTransactions(BaseModel):
+    """Queries para consulta de transações."""
+    
+    user_id: Id | None = None
+    start_date: DatetimeUTC | None = None
+    end_date: DatetimeUTC | None = None
+    min_amount: MoneyAmount | None = None
+    max_amount: MoneyAmount | None = None
+    description_contains: Description | None = None
+    transaction_type: TransactionType | None = None
+    category_id: Id | None = None

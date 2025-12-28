@@ -187,6 +187,7 @@ async def update_user(
     Returns:
         User: O usuário atualizado.
     """
+    
 
     updated_data = user_update.model_dump(
         exclude_unset=True,

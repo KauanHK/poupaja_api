@@ -1,7 +1,6 @@
 from fastapi import APIRouter
 from . import (
     auth,
-    bot,
     categories,
     scheduled_payments,
     transactions,
@@ -15,7 +14,7 @@ router.include_router(categories.router, prefix='/categories', tags=['categories
 router.include_router(transactions.router, prefix='/transactions', tags=['transactions'])
 router.include_router(scheduled_payments.router, prefix='/scheduled-payments', tags=['scheduled_payments'])
 
-router.include_router(bot.router, prefix='/bot')
+# router.include_router(bot.router, prefix='/bot')
 
 __all__ = [
     'router',
