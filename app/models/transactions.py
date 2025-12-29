@@ -62,6 +62,6 @@ class Transaction(Base):
 
     user: Mapped[User] = relationship("User", back_populates="transactions")
 
-    category: Mapped[Optional[TransactionCategory]] = relationship(
+    category: Mapped[TransactionCategory] = relationship(
         "TransactionCategory", back_populates="transactions"
     )

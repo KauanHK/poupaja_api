@@ -1,7 +1,8 @@
-from pydantic import BaseModel, ConfigDict
+"""Schemas Pydantic para transações."""
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.categories import CategoryRead
-
 from app.core.types.common import (
     Id,
     Description,
@@ -30,7 +31,7 @@ class TransactionCreate(TransactionBase):
 
 
 class TransactionUpdate(BaseModel):
-    """Dados para atualização."""
+    """Dados para atualização parcial."""
 
     type: TransactionType | None = None
     amount: MoneyAmount | None = None
@@ -39,20 +40,10 @@ class TransactionUpdate(BaseModel):
     transaction_date: DatetimeUTC | None = None
 
 
-class TransactionRead(TransactionBase):
-    """Formato de resposta da API."""
-
-    id: Id
-    category: CategoryRead | None = None
-
-    created_at: CreatedAt
-    updated_at: UpdatedAt | None = None
-
-    model_config = ConfigDict(from_attributes=True)
-
-
 class QueryTransactions(BaseModel):
-    """Queries para consulta de transações."""
+    """Filtros para consulta de transações."""
+
+    start_id: Id | None = None
 
     user_id: Id | None = None
     start_date: DatetimeUTC | None = None
@@ -62,3 +53,37 @@ class QueryTransactions(BaseModel):
     description_contains: Description | None = None
     transaction_type: TransactionType | None = None
     category_id: Id | None = None
+
+
+class TransactionRead(TransactionBase):
+    """Formato de resposta da API com todos os campos."""
+
+    id: Id
+    category: CategoryRead | None = None
+    created_at: CreatedAt
+    updated_at: UpdatedAt | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TransactionSummary(BaseModel):
+    """Schema para resumo financeiro."""
+
+    total_income: MoneyAmount
+    total_expense: MoneyAmount
+    balance: MoneyAmount
+
+    @property
+    def is_positive(self) -> bool:
+        """Indica se o saldo é positivo."""
+        return self.balance >= 0
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CursorPaginatedTransactions(BaseModel):
+    """Paginação baseada em cursor."""
+
+    items: list[TransactionRead]
+    next_cursor: int | None = None
+    has_more: bool = False

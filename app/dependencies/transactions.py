@@ -2,7 +2,7 @@ from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
-from app.services import transaction_service
+from app.services import transaction
 from app.schemas.transactions import TransactionCreate, QueryTransactions
 from app.models.user import User
 from app.models.transactions import Transaction
@@ -10,7 +10,7 @@ from app.dependencies.auth import get_bot_or_logged_user
 from app.utils.bot import is_bot
 
 
-def transaction_create_valid_user_id(
+def get_transaction_create(
     tx_in: TransactionCreate, user: User = Depends(get_bot_or_logged_user)
 ) -> TransactionCreate:
     """
@@ -70,8 +70,8 @@ async def get_valid_transaction(
     """
 
     if is_bot(user) or user.is_admin:
-        return await transaction_service.get_transaction(db=db, tx_id=tx_id)
+        return await transaction.get_transaction(db=db, tx_id=tx_id)
 
-    return await transaction_service.get_user_transaction(
+    return await transaction.get_user_transaction(
         db=db, user_id=user.id, tx_id=tx_id
     )
