@@ -1,14 +1,15 @@
-from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
 
-from pydantic import BaseModel
 from app.core.types.common import Id, Description, ColorHex
+from app.core.types.transaction import TransactionType
+from app.core.types.category import NameContainsStr
 
 
 class CategoryCreate(BaseModel):
     """Representa os dados necessários para criar uma categoria de transação."""
 
     name: Description
-    type: str
+    type: TransactionType
     color: ColorHex | None = None
 
 
@@ -17,11 +18,14 @@ class CategoryRead(BaseModel):
 
     id: Id
     name: Description
-    type: str
+    type: TransactionType
     color: ColorHex
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class QueryCategories(BaseModel):
-    """Representa os parâmetros de consulta para listar categorias de transação."""
+    """Filtros para consulta de categorias."""
 
-    type: Literal["income", "expense"] | None = None
+    type: TransactionType | None = None
+    name_contains: NameContainsStr | None = None

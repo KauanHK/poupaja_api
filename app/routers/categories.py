@@ -9,16 +9,20 @@ from app.schemas.categories import (
 from app.db.session import get_db
 from app.models.user import User
 from app.services import categories_service
-from app.dependencies.auth import get_bot_or_current_admin_user, get_bot_or_logged_user
+from app.dependencies.services import CategoryServiceDep
+from app.dependencies.auth import (
+    get_bot_or_current_admin_user,
+    get_bot_or_logged_user,
+)
 
 router = APIRouter()
 
 
-@router.post("/", response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
+@router.post('/', response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
 async def create_category(
     payload: CategoryCreate,
     _: User = Depends(get_bot_or_current_admin_user),
-    db: AsyncSession = Depends(get_db),
+    service: CategoryServiceDep = None,
 ):
     """
     Cria uma nova categoria de transação.
@@ -28,13 +32,13 @@ async def create_category(
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
 
-    return await categories_service.create(db=db, category_in=payload)
+    return await service.create(data=payload)
 
 
-@router.get("/", response_model=list[CategoryRead])
+@router.get('/', response_model=list[CategoryRead])
 async def list_categories(
     _: User = Depends(get_bot_or_logged_user),
-    db: AsyncSession = Depends(get_db),
+    service: CategoryServiceDep = None,
     query: QueryCategories = Depends(),
 ):
     """
@@ -44,17 +48,16 @@ async def list_categories(
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
 
-    return await categories_service.get_categories(
-        db=db,
+    return await service.get_all_categories(
         filters=query,
     )
 
 
-@router.get("/{cat_id}", response_model=CategoryRead)
+@router.get('/{cat_id}', response_model=CategoryRead)
 async def get_category(
     cat_id: int,
     _: User = Depends(get_bot_or_logged_user),
-    db: AsyncSession = Depends(get_db),
+    service: CategoryServiceDep = None,
 ):
     """
     lista uma categoria de transação.
@@ -64,17 +67,16 @@ async def get_category(
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
 
-    return await categories_service.get_category(
-        db=db,
+    return await service.get_by_id(
         category_id=cat_id,
     )
 
 
-@router.delete("/{cat_id}")
+@router.delete('/{cat_id}')
 async def delete_category(
     cat_id: int,
     _: User = Depends(get_bot_or_current_admin_user),
-    db: AsyncSession = Depends(get_db),
+    service: CategoryServiceDep = None,
 ):
     """
     Deleta uma categoria de transação.
@@ -84,7 +86,6 @@ async def delete_category(
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
 
-    return await categories_service.delete_category(
-        db=db,
+    return await service.delete(
         category_id=cat_id,
     )
