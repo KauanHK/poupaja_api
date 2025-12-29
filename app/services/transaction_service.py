@@ -8,10 +8,7 @@ from app.schemas.transactions import TransactionCreate, QueryTransactions
 from app.core.exceptions import NotFound
 
 
-async def create_transaction(
-    db: AsyncSession, 
-    tx_in: TransactionCreate
-) -> Transaction:
+async def create_transaction(db: AsyncSession, tx_in: TransactionCreate) -> Transaction:
     """
     Cria uma transação no banco de dados.
 
@@ -37,12 +34,12 @@ async def create_transaction(
 
 
 async def get_transactions(
-    db: AsyncSession, 
+    db: AsyncSession,
     filters: QueryTransactions,
 ) -> list[Transaction]:
     """
     Obtém todas as transações de um usuário específico.
-    
+
     Args:
         db (AsyncSession): Sessão do banco de dados.
         user_id (int): ID do usuário cujas transações serão obtidas.
@@ -53,19 +50,13 @@ async def get_transactions(
         .options(joinedload(Transaction.category))
         .order_by(Transaction.transaction_date.desc())
     )
-    stmt = _filter_transactions_statement(
-        base_stmt=base_stmt,
-        filters=filters
-    )
+    stmt = _filter_transactions_statement(base_stmt=base_stmt, filters=filters)
 
     res = await db.execute(stmt)
     return res.scalars().all()
 
 
-async def get_transaction(
-    db: AsyncSession, 
-    tx_id: int
-) -> Transaction | None:
+async def get_transaction(db: AsyncSession, tx_id: int) -> Transaction | None:
     """
     Obtém uma transação específica.
 
@@ -82,14 +73,12 @@ async def get_transaction(
     res = await db.execute(stmt)
     transaction = res.scalars().first()
     if transaction is None:
-        raise NotFound('Transaction not found')
+        raise NotFound("Transaction not found")
     return transaction
 
 
 async def get_user_transaction(
-    db: AsyncSession, 
-    user_id: int, 
-    tx_id: int
+    db: AsyncSession, user_id: int, tx_id: int
 ) -> Transaction | None:
     """
     Obtém uma transação específica de um usuário.
@@ -108,15 +97,11 @@ async def get_user_transaction(
     res = await db.execute(stmt)
     transaction = res.scalars().first()
     if transaction is None:
-        raise NotFound('Transaction not found')
+        raise NotFound("Transaction not found")
     return transaction
 
 
-async def get_and_delete_transaction(
-    db: AsyncSession, 
-    user: User, 
-    tx_id: int
-) -> None:
+async def get_and_delete_transaction(db: AsyncSession, user: User, tx_id: int) -> None:
     """
     Deleta uma transação específica de um usuário.
 
@@ -147,10 +132,7 @@ async def delete_transaction(
     await db.commit()
 
 
-def _filter_transactions_statement(
-    base_stmt: Select,
-    filters: QueryTransactions
-):
+def _filter_transactions_statement(base_stmt: Select, filters: QueryTransactions):
     """
     Aplica filtros a uma declaração de seleção de transações.
 
@@ -176,7 +158,9 @@ def _filter_transactions_statement(
         conditions.append(Transaction.amount <= filters.max_amount)
 
     if filters.description_contains is not None:
-        conditions.append(Transaction.description.ilike(f"%{filters.description_contains}%"))
+        conditions.append(
+            Transaction.description.ilike(f"%{filters.description_contains}%")
+        )
 
     if filters.transaction_type is not None:
         conditions.append(Transaction.type == filters.transaction_type)

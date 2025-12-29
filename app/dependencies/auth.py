@@ -35,10 +35,11 @@ async def get_bot_or_current_admin_user(
     e verifica se ele é um administrador.
 
     Args:
-        bot_or_user (User, optional): Usuário obtido a partir de get_bot_or_current_user.
+        bot_or_user (User, optional):
+            Usuário obtido a partir de get_bot_or_logged_user.
     """
 
-    print('test')
+    print("test")
 
     if not bot_or_user.is_admin:
         raise HTTPException(

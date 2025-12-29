@@ -8,17 +8,33 @@ dependencies = [
     "aiosqlite>=0.19",
     "alembic>=1.10",
     "asyncpg>=0.27",
+    "black>=25.12.0",
     "faker>=39.0.0",
     "fastapi>=0.95.0",
+    "gunicorn>=23.0.0",
     "httpx>=0.24",
     "passlib[bcrypt]>=1.7",
     "psycopg2-binary>=2.9",
     "pydantic-settings>=2.12.0",
     "pydantic[email]>=2.0",
+    "pylint>=4.0.4",
     "pytest>=7.0",
     "pytest-asyncio>=0.21",
     "python-dotenv>=1.0",
     "python-jose>=3.3.0",
     "sqlalchemy>=1.4",
     "uvicorn[standard]>=0.22.0",
+]
+
+[tool.black]
+line-length = 88
+target-version = ['py311']
+include = '\.pyi?$'
+
+[tool.pylint.format]
+max-line-length = 88
+
+[tool.pylint.messages_control]
+disable = [
+    "C0111",  # missing-docstring
 ]

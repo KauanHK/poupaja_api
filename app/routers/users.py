@@ -4,26 +4,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.services import user_service
 from app.models.user import User
-from app.schemas.user import UserRead, UserUpdate, UserSearchParams
-from app.dependencies.user import (
-    get_current_user,
-    get_valid_user,
-    get_logged_user
+from app.schemas.user import (
+    UserRead,
+    UserUpdate,
+    UserSearchParams,
+    QueryUsers,
 )
+from app.dependencies.user import get_valid_user, get_logged_user
 from app.dependencies.auth import get_bot_or_current_admin_user
 
 router = APIRouter()
 
 
-@router.get('/', response_model=list[UserRead])
+@router.get("/", response_model=list[UserRead])
 async def list_users(
-    user: User = Depends(get_bot_or_current_admin_user),
+    _: User = Depends(get_bot_or_current_admin_user),
+    query: QueryUsers = Depends(),
     db: AsyncSession = Depends(get_db),
-    phone: str | None = None,
-    email: str | None = None,
-    is_admin: bool | None = None,
-    is_verified: bool | None = None,
-    is_active: bool | None = None,
 ):
     """
     Lista todos os usuários.
@@ -31,16 +28,10 @@ async def list_users(
     Args:
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
-    
+
     return await user_service.get_users(
         db=db,
-        filters=user_service.Filters(
-            phone=phone,
-            email=email,
-            is_admin=is_admin,
-            is_verified=is_verified,
-            is_active=is_active,
-        )
+        filters=query,
     )
 
 
@@ -59,10 +50,10 @@ async def read_me(
     return user
 
 
-@router.get('/find', response_model=UserRead)
+@router.get("/find", response_model=UserRead)
 async def find_user(
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_bot_or_current_admin_user),
+    _: User = Depends(get_bot_or_current_admin_user),
     query: UserSearchParams = Depends(),
 ):
     """
@@ -78,10 +69,10 @@ async def find_user(
     )
 
 
-@router.get('/{user_id}', response_model=UserRead)
+@router.get("/{user_id}", response_model=UserRead)
 async def get_user_by_id(
     user_id: int,
-    user: User = Depends(get_bot_or_current_admin_user),
+    _: User = Depends(get_bot_or_current_admin_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -97,10 +88,10 @@ async def get_user_by_id(
     )
 
 
-@router.put('/{user_id}', response_model=UserRead)
+@router.put("/{user_id}", response_model=UserRead)
 async def update(
     user_update: UserUpdate,
-    bot_or_admin: User = Depends(get_bot_or_current_admin_user),
+    _: User = Depends(get_bot_or_current_admin_user),
     user: User = Depends(get_valid_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -115,19 +106,22 @@ async def update(
     )
 
 
-@router.delete('/{user_id}', status_code=status.HTTP_200_OK)
+@router.delete("/{user_id}", status_code=status.HTTP_200_OK)
 async def delete(
     user_id: int,
-    user: User = Depends(get_bot_or_current_admin_user),
+    _: User = Depends(get_bot_or_current_admin_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
     Deleta um usuário pelo ID.
 
     Args:
-        user_id (int): ID do usuário a ser deletado.
-        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
-        current_user_id (int, optional): ID do usuário atual. Padrão é Depends(get_current_user_id).
+        user_id (int):
+            ID do usuário a ser deletado.
+        db (AsyncSession, optional):
+            Sessão do banco de dados. Padrão é Depends(get_db).
+        current_user_id (int, optional):
+            ID do usuário atual. Padrão é Depends(get_current_user_id).
     """
 
     await user_service.delete_user(
@@ -135,4 +129,3 @@ async def delete(
         user_id=user_id,
     )
     return {"detail": "User deleted successfully"}
-

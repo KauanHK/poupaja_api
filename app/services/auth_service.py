@@ -1,19 +1,15 @@
-from fastapi.params import Header
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.user_service import get_user_by_query
 from app.utils.hashing import verify_password
 from app.core.security import create_access_token
 from app.models.user import User
-from app.core.config import settings
 from app.core.exceptions import InvalidCredentials
 
 
 async def authenticate_user(
-    db: AsyncSession,
-    username: str,
-    password: str
+    db: AsyncSession, username: str, password: str
 ) -> User | None:
     """
     Autentica um usuário.
@@ -32,8 +28,7 @@ async def authenticate_user(
         return None
     if not user.is_premium:
         raise HTTPException(
-            status_code=403,
-            detail="Acesso negado. Usuário não é premium."
+            status_code=403, detail="Acesso negado. Usuário não é premium."
         )
     if not user.is_active:
         return None
@@ -42,11 +37,7 @@ async def authenticate_user(
     return user
 
 
-async def login_user(
-    db: AsyncSession, 
-    username: str, 
-    password: str
-) -> dict | None:
+async def login_user(db: AsyncSession, username: str, password: str) -> dict | None:
     """
     Realiza o login de um usuário.
 
@@ -58,8 +49,7 @@ async def login_user(
 
     user = await authenticate_user(db, username, password)
     if not user:
-        raise InvalidCredentials('Invalid username or password')
+        raise InvalidCredentials("Invalid username or password")
 
     token = create_access_token(subject=user.id)
     return {"access_token": token, "token_type": "bearer", "user_id": user.id}
-    

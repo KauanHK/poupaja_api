@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.schemas.user import UserRead, UserCreate, UserUpdate, UserSearchParams
+from app.schemas.user import UserRead, UserCreate
 from app.schemas.auth import LoginIn, Token
 from app.services import user_service
 from app.services.auth_service import login_user
@@ -9,7 +9,6 @@ from app.db.session import get_db
 from app.models.user import User
 from app.dependencies.auth import (
     get_bot_or_logged_user,
-    get_bot_or_current_admin_user,
 )
 
 router = APIRouter()
@@ -45,8 +44,4 @@ async def login(
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
 
-    return await login_user(
-        db=db,
-        username=payload.username,
-        password=payload.password
-    )
+    return await login_user(db=db, username=payload.username, password=payload.password)

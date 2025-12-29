@@ -3,10 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.services import transaction_service
-from app.schemas.transactions import (
-    TransactionCreate,
-    QueryTransactions
-)
+from app.schemas.transactions import TransactionCreate, QueryTransactions
 from app.models.user import User
 from app.models.transactions import Transaction
 from app.dependencies.auth import get_bot_or_logged_user
@@ -14,8 +11,7 @@ from app.utils.bot import is_bot
 
 
 def transaction_create_valid_user_id(
-    tx_in: TransactionCreate,
-    user: User = Depends(get_bot_or_logged_user)
+    tx_in: TransactionCreate, user: User = Depends(get_bot_or_logged_user)
 ) -> TransactionCreate:
     """
     Valida se o user_id na criação da transação é válido.
@@ -29,7 +25,8 @@ def transaction_create_valid_user_id(
         if tx_in.user_id is not None:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail='Você não tem permissão para criar uma transação para outro usuário.',
+                detail="Você não tem permissão para criar "
+                "uma transação para outro usuário.",
             )
         tx_in.user_id = user.id
     return tx_in
@@ -50,10 +47,11 @@ def query_transactions(
         if query.user_id is not None:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail='Você não tem permissão para consultar transações de outro usuário.',
+                detail="Você não tem permissão para consultar "
+                "transações de outro usuário.",
             )
         query.user_id = user.id
-    
+
     return query
 
 
@@ -72,13 +70,8 @@ async def get_valid_transaction(
     """
 
     if is_bot(user) or user.is_admin:
-        return await transaction_service.get_transaction(
-            db=db,
-            tx_id=tx_id
-        )
-    
+        return await transaction_service.get_transaction(db=db, tx_id=tx_id)
+
     return await transaction_service.get_user_transaction(
-        db=db,
-        user_id=user.id,
-        tx_id=tx_id
+        db=db, user_id=user.id, tx_id=tx_id
     )

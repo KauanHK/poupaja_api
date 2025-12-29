@@ -1,11 +1,11 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import PostgresDsn, computed_field
+from pydantic import computed_field
 from pydantic_core import MultiHostUrl
 
 
 class Settings(BaseSettings):
 
-    model_config = SettingsConfigDict(env_file='.env', env_file_encoding='utf-8')
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
     DB_SCHEME: str
     DB_USER: str
@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     DB_HOST: str
     DB_PORT: int
     DB_NAME: str
-    
+
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int
@@ -23,16 +23,25 @@ class Settings(BaseSettings):
 
     BOT_API_SECRET: str
 
+    PROJECT_NAME: str = "Poupa Já"
+    VERSION: str = "0.0.2"
+
+    CORS_ORIGINS: list[str] = ["*"]
+
+    ADMIN_EXPIRATION_DAYS: int = 36500
+
     @computed_field
     def database_url(self) -> str:
-        return str(MultiHostUrl.build(
-            scheme=self.DB_SCHEME,
-            username=self.DB_USER,
-            password=self.DB_PASSWORD,
-            host=self.DB_HOST,
-            port=self.DB_PORT,
-            path=self.DB_NAME
-        ))
+        return str(
+            MultiHostUrl.build(
+                scheme=self.DB_SCHEME,
+                username=self.DB_USER,
+                password=self.DB_PASSWORD,
+                host=self.DB_HOST,
+                port=self.DB_PORT,
+                path=self.DB_NAME,
+            )
+        )
 
 
 settings = Settings()

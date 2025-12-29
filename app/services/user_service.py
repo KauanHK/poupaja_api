@@ -1,11 +1,12 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, or_
-from sqlalchemy.exc import IntegrityError
-from fastapi import HTTPException, status
 from dataclasses import dataclass
 
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
 from app.models.user import User
-from app.schemas.user import UserCreate, UserUpdate, UserSearchParams
+from app.schemas.user import QueryUsers, UserCreate, UserUpdate, UserSearchParams
 from app.utils.hashing import hash_password
 from app.core.exceptions import (
     UserNotFound,
@@ -16,11 +17,11 @@ from app.core.exceptions import (
 
 @dataclass
 class Filters:
-    phone: str | None = None,
-    email: str | None = None,
-    is_admin: bool | None = None,
-    is_verified: bool | None = None,
-    is_active: bool | None = None,
+    phone: str | None = (None,)
+    email: str | None = (None,)
+    is_admin: bool | None = (None,)
+    is_verified: bool | None = (None,)
+    is_active: bool | None = (None,)
 
 
 async def get_user(
@@ -37,14 +38,12 @@ async def get_user(
 
     user = await db.get(User, user_id)
     if user is None:
-        raise UserNotFound('User not found')
+        raise UserNotFound("User not found")
     return user
 
 
 async def create_user(
-    db: AsyncSession,
-    user_in: UserCreate,
-    current_user: User
+    db: AsyncSession, user_in: UserCreate, current_user: User
 ) -> User:
     """
     Cria um novo usuário no banco de dados.
@@ -58,13 +57,15 @@ async def create_user(
     """
 
     if not current_user.is_admin:
-        raise ForbiddenAction('Only admins can create new users')
+        raise ForbiddenAction("Only admins can create new users")
 
     user = User(
         name=user_in.name,
         phone=user_in.phone,
         email=user_in.email,
-        password_hash=await hash_password(user_in.password) if user_in.password else None,
+        password_hash=(
+            await hash_password(user_in.password) if user_in.password else None
+        ),
         expiration=user_in.expiration,
         is_admin=user_in.is_admin,
         is_premium=user_in.is_premium,
@@ -73,10 +74,12 @@ async def create_user(
     db.add(user)
     try:
         await db.commit()
-    except IntegrityError:
+    except IntegrityError as exc:
         await db.rollback()
-        raise UserAlreadyExists('User with given email or phone already exists')
-    
+        raise UserAlreadyExists(
+            "User with given email or phone already exists"
+        ) from exc
+
     await db.refresh(user)
     return user
 
@@ -96,28 +99,25 @@ async def get_user_by_query(
     """
 
     if query is None:
-        query = UserSearchParams(
-            phone=phone,
-            email=email
-        )
+        query = UserSearchParams(phone=phone, email=email)
 
-    key, value = query.get_param()
-
-    stmt = (
-        select(User)
-        .where(getattr(User, key) == value)
+    print(
+        *(getattr(User, k) == v for k, v in query.model_dump(exclude_none=True).items())
+    )
+    stmt = select(User).where(
+        *(getattr(User, k) == v for k, v in query.model_dump(exclude_none=True).items())
     )
 
     result = await db.execute(stmt)
     user = result.scalars().first()
     if user is None:
-        raise UserNotFound('User not found')
+        raise UserNotFound("User not found")
     return user
 
 
 async def get_users(
     db: AsyncSession,
-    filters: Filters,
+    filters: QueryUsers,
 ) -> list[User]:
     """
     Obtém uma lista de usuários com base em filtros opcionais.
@@ -151,10 +151,7 @@ async def get_users(
     return users
 
 
-async def delete_user(
-    db: AsyncSession,
-    user_id: int
-) -> bool:
+async def delete_user(db: AsyncSession, user_id: int) -> bool:
     """
     Deleta um usuário pelo seu ID.
 
@@ -165,8 +162,8 @@ async def delete_user(
 
     user = await get_user(db, user_id)
     if user is None:
-        raise UserNotFound('User not found')
-    
+        raise UserNotFound("User not found")
+
     await db.delete(user)
     await db.commit()
     return True
@@ -187,11 +184,10 @@ async def update_user(
     Returns:
         User: O usuário atualizado.
     """
-    
 
     updated_data = user_update.model_dump(
         exclude_unset=True,
-        exclude={'password'},
+        exclude={"password"},
     )
     for key, value in updated_data.items():
         setattr(user, key, value)

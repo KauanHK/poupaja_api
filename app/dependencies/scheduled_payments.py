@@ -3,11 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.models.scheduled_payments import ScheduledPayment
-from app.schemas.scheduled_payments import QueryScheduledPayments
 from app.services import scheduled_payment_service
 from app.schemas.scheduled_payments import (
     ScheduledPaymentCreate,
-    QueryScheduledPayments
+    QueryScheduledPayments,
 )
 from app.models.user import User
 from app.dependencies.auth import get_bot_or_logged_user
@@ -15,8 +14,7 @@ from app.utils.bot import is_bot
 
 
 def scheduled_payments_create_valid_user_id(
-    sp_in: ScheduledPaymentCreate,
-    user: User = Depends(get_bot_or_logged_user)
+    sp_in: ScheduledPaymentCreate, user: User = Depends(get_bot_or_logged_user)
 ) -> ScheduledPaymentCreate:
     """
     Valida se o user_id na criação da transação é válido.
@@ -30,7 +28,8 @@ def scheduled_payments_create_valid_user_id(
         if sp_in.user_id is not None:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail='Você não tem permissão para criar um pagamento agendado para outro usuário.',
+                detail="Você não tem permissão para criar "
+                "um pagamento agendado para outro usuário.",
             )
         sp_in.user_id = user.id
     return sp_in
@@ -51,10 +50,11 @@ def query_scheduled_payments(
         if query.user_id is not None:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail='Você não tem permissão para consultar transações de outro usuário.',
+                detail="Você não tem permissão para consultar "
+                "transações de outro usuário.",
             )
         query.user_id = user.id
-    
+
     return query
 
 
@@ -73,13 +73,8 @@ async def get_valid_scheduled_payment(
     """
 
     if is_bot(user) or user.is_admin:
-        return await scheduled_payment_service.get_scheduled_payment(
-            db=db,
-            sp_id=sp_id
-        )
-    
+        return await scheduled_payment_service.get_scheduled_payment(db=db, sp_id=sp_id)
+
     return await scheduled_payment_service.get_user_scheduled_payment(
-        db=db,
-        user_id=user.id,
-        sp_id=sp_id
+        db=db, user_id=user.id, sp_id=sp_id
     )

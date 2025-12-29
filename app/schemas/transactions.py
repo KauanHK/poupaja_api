@@ -1,21 +1,21 @@
 from pydantic import BaseModel, ConfigDict
 
-from app.schemas.categories import CategoryRead 
+from app.schemas.categories import CategoryRead
 
 from app.core.types.common import (
-    Id, 
-    Description, 
-    DatetimeUTC, 
-    MoneyAmount, 
+    Id,
+    Description,
+    DatetimeUTC,
+    MoneyAmount,
     CreatedAt,
-    UpdatedAt
+    UpdatedAt,
 )
-from app.models.transaction_type import TransactionType 
+from app.models.transaction_type import TransactionType
 
 
 class TransactionBase(BaseModel):
     """Campos comuns para criar e ler."""
-    
+
     user_id: Id | None = None
     type: TransactionType
     amount: MoneyAmount
@@ -25,13 +25,13 @@ class TransactionBase(BaseModel):
 
 class TransactionCreate(TransactionBase):
     """Dados para criar uma transação."""
-    
+
     category_id: Id | None = None
 
 
 class TransactionUpdate(BaseModel):
     """Dados para atualização."""
-    
+
     type: TransactionType | None = None
     amount: MoneyAmount | None = None
     description: Description | None = None
@@ -44,7 +44,7 @@ class TransactionRead(TransactionBase):
 
     id: Id
     category: CategoryRead | None = None
-    
+
     created_at: CreatedAt
     updated_at: UpdatedAt | None = None
 
@@ -53,7 +53,7 @@ class TransactionRead(TransactionBase):
 
 class QueryTransactions(BaseModel):
     """Queries para consulta de transações."""
-    
+
     user_id: Id | None = None
     start_date: DatetimeUTC | None = None
     end_date: DatetimeUTC | None = None

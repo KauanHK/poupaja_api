@@ -1,127 +1,96 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, Select
-from datetime import datetime
-from dataclasses import dataclass
 
-from app.models.scheduled_payments import ScheduledPayment
-from app.models.user import User
-from app.schemas.scheduled_payments import ScheduledPaymentCreate
-
-
-@dataclass(frozen=True)
-class Filters:
-    user_id: int
-    start_date: datetime | None = None
-    end_date: datetime | None = None
-    min_amount: float | None = None
-    max_amount: float | None = None
-    description_contains: str | None = None
+from app.models.categories import TransactionCategory
+from app.schemas.categories import (
+    CategoryCreate,
+    QueryCategories,
+)
+from app.core.exceptions import NotFound
 
 
-async def create_scheduled_payment(
-    db: AsyncSession, 
-    user_id: int, 
-    sp_in: ScheduledPaymentCreate
-) -> ScheduledPayment:
+async def get_categories(
+    db: AsyncSession,
+    filters: QueryCategories,
+) -> list[TransactionCategory]:
     """
-    Cria um pagamento agendado no banco de dados.
+    Obtém todas as categorias.
 
     Args:
         db (AsyncSession): Sessão do banco de dados.
-        user_id (int): ID do usuário que está criando o pagamento agendado.
-        sp_in (ScheduledPaymentCreate): Dados do pagamento agendado a ser criado.
+        filters (QueryCategories): Filtros para a consulta de categorias.
     """
 
-    sp = ScheduledPayment(
-        user_id=user_id,
-        amount=sp_in.amount,
-        description=sp_in.description,
-        due_date=sp_in.due_date,
-    )
-
-    db.add(sp)
-    await db.commit()
-    await db.refresh(sp)
-    return await get_scheduled_payment(db, user_id, sp.id)
-
-async def get_scheduled_payments(
-    db: AsyncSession, 
-    filters: Filters,
-) -> list[ScheduledPayment]:
-    """
-    Obtém todas as transações de um usuário específico.
-    
-    Args:
-        db (AsyncSession): Sessão do banco de dados.
-        user_id (int): ID do usuário cujas transações serão obtidas.
-    """
-
-    base_stmt = (
-        select(ScheduledPayment)
-        .order_by(ScheduledPayment.due_date.desc())
-    )
-    stmt = _filter_scheduled_payments_statement(
-        base_stmt=base_stmt,
-        filters=filters
-    )
-
+    base_stmt = select(TransactionCategory).order_by(TransactionCategory.name.asc())
+    stmt = _filter_categories_statement(base_stmt=base_stmt, filters=filters)
     res = await db.execute(stmt)
     return res.scalars().all()
 
 
-async def get_scheduled_payment(
-    db: AsyncSession, 
-    user_id: int, 
-    sp_id: int
-) -> ScheduledPayment | None:
+async def get_category(
+    db: AsyncSession,
+    category_id: int,
+) -> TransactionCategory | None:
     """
-    Obtém uma transação específica de um usuário.
+    Obtém uma categoria específica de um usuário.
 
     Args:
         db (AsyncSession): Sessão do banco de dados.
-        user_id (int): ID do usuário dono da transação.
-        tx_id (int): ID da transação a ser obtida.
+        category_id (int): ID da categoria a ser obtida.
     """
 
-    stmt = (
-        select(ScheduledPayment)
-        .where(ScheduledPayment.user_id == user_id, ScheduledPayment.id == sp_id)
-    )
+    stmt = select(TransactionCategory).where(TransactionCategory.id == category_id)
     res = await db.execute(stmt)
-    return res.scalars().first()
+    category = res.scalars().first()
+    if category is None:
+        raise NotFound(f"Category with id {category_id} not found")
+    return category
 
 
-async def delete_scheduled_payment(
-    db: AsyncSession, 
-    user_id: int, 
-    sp_id: int
-) -> bool:
+async def create(db: AsyncSession, category_in: CategoryCreate) -> TransactionCategory:
     """
-    Deleta uma transação específica de um usuário.
+    Cria uma categoria de transação no banco de dados.
+
+    Args:
+        db (AsyncSession):
+            Sessão do banco de dados.
+        category_in (CategoryCreate):
+            Dados da categoria de transação a ser criada.
+    """
+
+    category = TransactionCategory(
+        name=category_in.name,
+        type=category_in.type,
+        color=category_in.color,
+    )
+
+    db.add(category)
+    await db.commit()
+    await db.refresh(category)
+    return await get_category(db, category.id)
+
+
+async def delete_category(db: AsyncSession, category_id: int) -> None:
+    """
+    Deleta uma categoria específica de um usuário.
 
     Args:
         db (AsyncSession): Sessão do banco de dados.
         user_id (int): ID do usuário dono da transação.
-        sp_id (int): ID da transação a ser deletada.
-    
+        category_id (int): ID da transação a ser deletada.
+
     Returns:
         bool: True se a transação foi deletada, False se não foi encontrada.
     """
 
-    sp = await get_scheduled_payment(db, user_id, sp_id)
-    if not sp:
-        return False
-    await db.delete(sp)
+    category = await get_category(db, category_id)
+    await db.delete(category)
     await db.commit()
-    return True
 
 
-def _filter_scheduled_payments_statement(
-    base_stmt: Select,
-    filters: Filters
-):
+def _filter_categories_statement(base_stmt: Select, filters: QueryCategories) -> Select:
     """
-    Aplica filtros a uma declaração de seleção de pagamentos agendados.
+    Aplica filtros a uma declaração de seleção de categorias.
 
     Args:
         base_stmt (Select): Declaração de seleção inicial.
@@ -129,23 +98,8 @@ def _filter_scheduled_payments_statement(
     """
 
     conditions = []
-    if filters.user_id is not None:
-        conditions.append(ScheduledPayment.user_id == filters.user_id)
-
-    if filters.start_date is not None:
-        conditions.append(ScheduledPayment.due_date >= filters.start_date)
-
-    if filters.end_date is not None:
-        conditions.append(ScheduledPayment.due_date <= filters.end_date)
-
-    if filters.min_amount is not None:
-        conditions.append(ScheduledPayment.amount >= filters.min_amount)
-
-    if filters.max_amount is not None:
-        conditions.append(ScheduledPayment.amount <= filters.max_amount)
-
-    if filters.description_contains is not None:
-        conditions.append(ScheduledPayment.description.ilike(f"%{filters.description_contains}%"))
+    if filters.type is not None:
+        conditions.append(TransactionCategory.type == filters.type)
 
     if not conditions:
         return base_stmt

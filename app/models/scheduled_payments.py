@@ -11,7 +11,9 @@ class ScheduledPayment(Base):
     __tablename__ = "scheduled_payments"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
     amount = Column(Numeric(10, 2), nullable=False, default=0)
     description = Column(String(255))
     due_date = Column(DateTime(timezone=True), nullable=False)

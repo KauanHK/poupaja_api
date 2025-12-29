@@ -20,19 +20,20 @@ DatetimeUTC = Annotated[
     datetime,
     AfterValidator(force_utc),
     PlainSerializer(lambda x: x.isoformat().replace("+00:00", "Z"), return_type=str),
-    Field(description="Data em formato ISO 8601 (UTC)")
+    Field(description="Data em formato ISO 8601 (UTC)"),
 ]
 
 CreatedAt = DatetimeUTC
 
 UpdatedAt = Annotated[
     DatetimeUTC,
-    Field(description='Data de atualização em formato ISO 8601 (UTC)'),
+    Field(description="Data de atualização em formato ISO 8601 (UTC)"),
 ]
 
 Description = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Descrição",
         max_length=255,
     ),
@@ -40,7 +41,8 @@ Description = Annotated[
 
 ColorHex = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Cor em formato hexadecimal",
         pattern="^#(?:[0-9a-fA-F]{3}){1,2}$",
     ),
@@ -48,7 +50,8 @@ ColorHex = Annotated[
 
 MoneyAmount = Annotated[
     Decimal,
-    Field(...,
+    Field(
+        ...,
         description="Valor monetário",
         ge=0,
         max_digits=12,

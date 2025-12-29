@@ -5,16 +5,16 @@ import bcrypt
 async def hash_password(password: str) -> str:
     """
     Hash a senha fornecida usando bcrypt.
-    
+
     Args:
         password (str): A senha em texto plano a ser hasheada.
     """
 
-    return (await run_in_threadpool(
-        bcrypt.hashpw,
-        bytes(password, encoding="utf-8"),
-        bcrypt.gensalt()
-    )).decode()
+    return (
+        await run_in_threadpool(
+            bcrypt.hashpw, bytes(password, encoding="utf-8"), bcrypt.gensalt()
+        )
+    ).decode()
 
 
 async def verify_password(plain_password: str, hashed_password: str) -> bool:

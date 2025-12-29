@@ -3,7 +3,8 @@ from typing import Annotated
 
 AccessToken = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Token de acesso JWT",
         pattern=r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$",
         min_length=20,
@@ -12,7 +13,8 @@ AccessToken = Annotated[
 
 TokenType = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Tipo do token de autenticação",
     ),
 ]

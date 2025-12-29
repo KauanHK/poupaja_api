@@ -9,6 +9,7 @@ class UserBase(BaseModel):
     """
     Campos compartilhados entre Criação, Leitura e Atualização.
     """
+
     name: Username
     phone: Phone
     email: Email
@@ -20,6 +21,7 @@ class UserCreate(UserBase):
     """
     Input para criar um novo usuário.
     """
+
     password: PlainPassword
     expiration: DatetimeUTC
     is_admin: bool = False
@@ -27,15 +29,15 @@ class UserCreate(UserBase):
 
 class UserRead(UserBase):
     """
-    Output (Resposta da API). 
+    Output (Resposta da API).
     Reflete exatamente o estado no Banco de Dados.
     """
-    
+
     id: Id
     created_at: CreatedAt
     updated_at: UpdatedAt | None = None
     last_login: DatetimeUTC | None = None
-    
+
     is_admin: bool
     is_verified: bool
     is_premium: bool
@@ -61,24 +63,26 @@ class UserUpdate(BaseModel):
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 
 
+class QueryUsers(BaseModel):
+    """Queries para consulta de transações."""
+
+    phone: str | None = None
+    email: str | None = None
+    is_admin: bool | None = None
+    is_verified: bool | None = None
+    is_active: bool | None = None
+
+
 class UserSearchParams(BaseModel):
     phone: Phone | None = None
     email: Email | None = None
 
-    @model_validator(mode='after')
+    @model_validator(mode="after")
     def check_only_one_param(self):
-        
-        provided_params = [
-            v for v in self.model_dump().values()
-            if v is not None
-        ]
-        
+
+        provided_params = [v for v in self.model_dump().values() if v is not None]
+
         if not provided_params:
-            raise InvalidSearchCriteria('Você deve fornecer phone ou email.')
-        
+            raise InvalidSearchCriteria("Você deve fornecer phone ou email.")
+
         return self
-    
-    def get_param(self) -> tuple[str, str]:
-        for k, v in self.model_dump().items():
-            if v is not None:
-                return k, v

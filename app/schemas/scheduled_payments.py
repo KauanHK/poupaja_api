@@ -1,6 +1,4 @@
 from pydantic import BaseModel, ConfigDict
-from datetime import datetime
-from decimal import Decimal
 
 from app.core.types.common import (
     Id,
@@ -21,12 +19,13 @@ class ScheduledPaymentCreate(BaseModel):
 
 class BotScheduledPaymentCreate(ScheduledPaymentCreate):
     """Pagamento agendado criado via bot."""
+
     user_id: Id
 
 
 class ScheduledPaymentRead(BaseModel):
     """Representa os dados de um pagamento agendado."""
-    
+
     id: Id
     user_id: Id
     amount: MoneyAmount
@@ -39,7 +38,7 @@ class ScheduledPaymentRead(BaseModel):
 
 class QueryScheduledPayments(BaseModel):
     """Queries para consulta de transações."""
-    
+
     user_id: Id | None = None
     start_date: DatetimeUTC | None = None
     end_date: DatetimeUTC | None = None

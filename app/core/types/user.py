@@ -4,7 +4,8 @@ from typing import Annotated
 
 Username = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Username do usuário",
         max_length=255,
     ),
@@ -12,7 +13,8 @@ Username = Annotated[
 
 Email = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Email do usuário",
         max_length=255,
     ),
@@ -20,15 +22,17 @@ Email = Annotated[
 
 Phone = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Telefone do usuário",
         max_length=20,
-    )
+    ),
 ]
 
 EmailOrPhone = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Email ou telefone do usuário",
         max_length=255,
     ),
@@ -36,7 +40,8 @@ EmailOrPhone = Annotated[
 
 PlainPassword = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Senha do usuário",
         min_length=6,
     ),
@@ -44,7 +49,8 @@ PlainPassword = Annotated[
 
 PasswordHash = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Hash da senha do usuário",
         min_length=120,
         max_length=120,
@@ -53,7 +59,8 @@ PasswordHash = Annotated[
 
 IsAdmin = Annotated[
     bool,
-    Field(...,
+    Field(
+        ...,
         description="Indica se o usuário é administrador",
     ),
 ]

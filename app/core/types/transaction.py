@@ -3,9 +3,9 @@ from typing import Annotated
 
 TransactionType = Annotated[
     str,
-    Field(...,
+    Field(
+        ...,
         description="Tipo da transação",
         pattern="^(income|expense)$",
     ),
 ]
-

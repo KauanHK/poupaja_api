@@ -1,0 +1,46 @@
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
+
+from app.core.exceptions import (
+    InvalidCredentials,
+    InvalidSearchCriteria,
+    NotFound,
+    UserAlreadyExists,
+    UserNotFound,
+)
+
+
+def create_error_response(status_code: int, message: str) -> JSONResponse:
+    """Cria uma resposta de erro padronizada."""
+    return JSONResponse(
+        status_code=status_code,
+        content={"message": message},
+    )
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    """Registra todos os manipuladores de exceção personalizados."""
+
+    exception_mappings: list[tuple[type[Exception], int]] = [
+        (UserNotFound, status.HTTP_404_NOT_FOUND),
+        (NotFound, status.HTTP_404_NOT_FOUND),
+        (UserAlreadyExists, status.HTTP_409_CONFLICT),
+        (InvalidSearchCriteria, status.HTTP_400_BAD_REQUEST),
+        (InvalidCredentials, status.HTTP_401_UNAUTHORIZED),
+    ]
+
+    for exception_class, status_code in exception_mappings:
+        register_handler(app, exception_class, status_code)
+
+
+def register_handler(
+    app: FastAPI,
+    exception_class: type[Exception],
+    status_code: int,
+) -> None:
+    """Registra um handler genérico para uma exceção específica."""
+
+    async def handler(request: Request, exc: Exception) -> JSONResponse:
+        return create_error_response(status_code, str(exc))
+
+    app.exception_handler(exception_class)(handler)
