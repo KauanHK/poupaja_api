@@ -1,27 +1,13 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, Select
-from sqlalchemy.orm import joinedload
-from datetime import datetime
-from dataclasses import dataclass
 
+from app.core.exceptions import NotFound
 from app.models.scheduled_payments import ScheduledPayment
-from app.models.user import User
 from app.schemas.scheduled_payments import ScheduledPaymentCreate
-
-
-@dataclass(frozen=True)
-class Filters:
-    user_id: int
-    start_date: datetime | None = None
-    end_date: datetime | None = None
-    min_amount: float | None = None
-    max_amount: float | None = None
-    description_contains: str | None = None
 
 
 async def create_scheduled_payment(
     db: AsyncSession, 
-    user_id: int, 
     sp_in: ScheduledPaymentCreate
 ) -> ScheduledPayment:
     """
@@ -34,7 +20,7 @@ async def create_scheduled_payment(
     """
 
     sp = ScheduledPayment(
-        user_id=user_id,
+        user_id=sp_in.user_id,
         amount=sp_in.amount,
         description=sp_in.description,
         due_date=sp_in.due_date,
@@ -43,7 +29,8 @@ async def create_scheduled_payment(
     db.add(sp)
     await db.commit()
     await db.refresh(sp)
-    return await get_scheduled_payment(db, user_id, sp.id)
+    return await get_user_scheduled_payment(db, sp.user_id, sp.id)
+
 
 async def get_scheduled_payments(
     db: AsyncSession, 
@@ -72,6 +59,29 @@ async def get_scheduled_payments(
 
 async def get_scheduled_payment(
     db: AsyncSession, 
+    sp_id: int
+) -> ScheduledPayment | None:
+    """
+    Obtém uma transação específica de um usuário.
+
+    Args:
+        db (AsyncSession): Sessão do banco de dados.
+        tx_id (int): ID da transação a ser obtida.
+    """
+
+    stmt = (
+        select(ScheduledPayment)
+        .where(ScheduledPayment.id == sp_id)
+    )
+    res = await db.execute(stmt)
+    sp = res.scalars().first()
+    if not sp:
+        raise NotFound('Pagamento agendado não encontrado.')
+    return sp
+
+
+async def get_user_scheduled_payment(
+    db: AsyncSession, 
     user_id: int, 
     sp_id: int
 ) -> ScheduledPayment | None:
@@ -81,7 +91,7 @@ async def get_scheduled_payment(
     Args:
         db (AsyncSession): Sessão do banco de dados.
         user_id (int): ID do usuário dono da transação.
-        tx_id (int): ID da transação a ser obtida.
+        sp_id (int): ID da transação a ser obtida.
     """
 
     stmt = (
@@ -89,10 +99,13 @@ async def get_scheduled_payment(
         .where(ScheduledPayment.user_id == user_id, ScheduledPayment.id == sp_id)
     )
     res = await db.execute(stmt)
-    return res.scalars().first()
+    sp = res.scalars().first()
+    if not sp:
+        raise NotFound('Pagamento agendado não encontrado.')
+    return sp
 
 
-async def delete_scheduled_payment(
+async def get_and_delete_scheduled_payment(
     db: AsyncSession, 
     user_id: int, 
     sp_id: int
@@ -115,6 +128,22 @@ async def delete_scheduled_payment(
     await db.delete(sp)
     await db.commit()
     return True
+
+
+async def delete_scheduled_payment(
+    db: AsyncSession, 
+    sp: ScheduledPayment
+) -> None:
+    """
+    Deleta uma transação específica de um usuário.
+
+    Args:
+        db (AsyncSession): Sessão do banco de dados.
+        sp (ScheduledPayment): Pagamento agendado a ser deletado.
+    """
+
+    await db.delete(sp)
+    await db.commit()
 
 
 def _filter_scheduled_payments_statement(

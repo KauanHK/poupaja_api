@@ -9,7 +9,7 @@ from app.dependencies.bot import get_bot_user
 from app.services.scheduled_payment_service import (
     create_scheduled_payment,
     get_scheduled_payments,
-    delete_scheduled_payment,
+    get_and_delete_scheduled_payment,
     Filters as ScheduledPaymentsFilters,
 )
 from app.db.session import get_db
@@ -64,7 +64,7 @@ async def delete(
     bot: User = Depends(get_bot_user),
     db: AsyncSession = Depends(get_db),
 ):
-    success = await delete_scheduled_payment(db, user_id, sp_id)
+    success = await get_and_delete_scheduled_payment(db, user_id, sp_id)
     if not success:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return {"detail": "Scheduled payment deleted successfully"}
