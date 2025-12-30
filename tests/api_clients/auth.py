@@ -12,29 +12,23 @@ class Auth(BaseAPIClient):
     def register(
         self,
         payload: UserCreate,
-        headers: dict | None = ...,
+        headers: dict | None = None,
         ) -> Response:
 
-        response = self._client.post(
+        return self.post(
             '/auth/register',
-            headers=headers if headers is not ... else self._headers,
-            json=payload.model_dump(mode='json', exclude_unset=True),
+            headers=headers,
+            body=payload,
         )
-        
-        response.raise_for_status()
-        return response
     
     def login(
         self,
         payload: LoginIn,
-        headers: dict | None = ...,
+        headers: dict | None = None,
     ) -> Response:
 
-        response = self._client.post(
+        return self.post(
             '/auth/login',
-            headers=headers if headers is not ... else self._headers,
-            json=payload.model_dump(mode='json', exclude_unset=True),
+            headers=headers,
+            body=payload,
         )
-
-        response.raise_for_status()
-        return response

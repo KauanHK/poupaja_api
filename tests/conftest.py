@@ -8,20 +8,25 @@ import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import pytest
 import asyncio
+from datetime import date, timedelta
 from typing import AsyncGenerator, Generator
 
+from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.pool import NullPool
-from fastapi.testclient import TestClient
+import pytest
+from faker import Faker
 
 from app.main import app
 from app.core.startup import initialize_admin_user
 from app.db.session import get_db
 from app.db.base import Base
 from app.core.config import settings
+from app.schemas.user import UserCreate
+from app.core.config import settings
+from tests.api_clients import Auth
 
 TEST_DATABASE_URL = settings.database_url.replace(settings.DB_NAME, f'{settings.DB_NAME}_test')
 
@@ -126,3 +131,30 @@ def sample_transaction_data():
         "transaction_date": "2024-01-01T10:00:00Z",
         "category_id": 1,
     }
+
+
+@pytest.fixture
+def fake():
+    return Faker('pt_BR')
+
+
+@pytest.fixture
+def user_create(fake: Faker) -> UserCreate:
+    return UserCreate(
+        name=fake.name(),
+        phone=fake.phone_number(),
+        email=fake.email(),
+        password=fake.password(length=10),
+        expiration=(date.today() + timedelta(days=365)).isoformat(),
+        is_premium=True,
+    )
+
+
+@pytest.fixture
+def auth(client) -> Auth:
+    return Auth(
+        client=client,
+        headers={
+            'x-bot-secret': settings.BOT_API_SECRET,
+        },
+    )
