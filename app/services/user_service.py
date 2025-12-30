@@ -189,6 +189,7 @@ async def update_user(
         exclude_unset=True,
         exclude={"password"},
     )
+
     for key, value in updated_data.items():
         setattr(user, key, value)
 

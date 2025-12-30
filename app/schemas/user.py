@@ -2,7 +2,12 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.core.exceptions import InvalidSearchCriteria
 from app.core.types.user import Username, Email, Phone, PlainPassword
-from app.core.types.common import Id, CreatedAt, UpdatedAt, DatetimeUTC
+from app.core.types.common import (
+    Id,
+    CreatedAt,
+    DatetimeUTC,
+    UpdatedAt,
+)
 
 
 class UserBase(BaseModel):

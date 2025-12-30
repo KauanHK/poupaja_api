@@ -14,7 +14,7 @@ from app.dependencies.auth import (
 router = APIRouter()
 
 
-@router.post("/register", response_model=UserRead)
+@router.post("/register", response_model=UserRead, status_code=201)
 async def register(
     user_in: UserCreate,
     user: User = Depends(get_bot_or_logged_user),
@@ -31,7 +31,7 @@ async def register(
     return await user_service.create_user(db, user_in, user)
 
 
-@router.post("/login", response_model=Token)
+@router.post("/login", response_model=Token, status_code=200)
 async def login(
     payload: LoginIn,
     db: AsyncSession = Depends(get_db),
