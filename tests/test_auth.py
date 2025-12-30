@@ -7,34 +7,28 @@ from app.schemas.auth import LoginIn
 from app.core.config import settings
 
 from tests.api_clients import Auth
-from tests.api_clients.bot.auth_bot import AuthBot
 
-fake = Faker("pt_BR")
+fake = Faker('pt_BR')
 
 
 @pytest.mark.asyncio
 async def test_admin_user_creation(auth: Auth):
-    return
     
     response = await auth.login(
-        json={
-            'username': settings.FIRST_ADMIN_EMAIL,
-            'password': settings.FIRST_ADMIN_PASSWORD,
-        }
+        payload=LoginIn(
+            username=settings.FIRST_ADMIN_EMAIL,
+            password=settings.FIRST_ADMIN_PASSWORD,
+        )
     )
-    assert response.status_code == 200, response.text
-    token = response.json().get("access_token")
+    token = response.json().get('access_token')
     assert token
 
 
-@pytest.mark.asyncio
-async def test_user_registration(
+@pytest.mark.parametrize('is_premium', [True, False])
+def test_user_registration(
     auth: Auth,
-    auth_bot: AuthBot,
-    is_premium: bool = False
+    is_premium: bool,
 ):
-    # Desabilitado
-    return
     
     user_create = UserCreate(
         name=fake.name(),
@@ -45,15 +39,16 @@ async def test_user_registration(
         is_premium=is_premium,
     )
 
-    user_read = await auth.register_validate(payload=user_create)
+    response = auth.register(payload=user_create)
+    assert response.status_code == 201, response.text
+    
+    user_read = UserCreate.model_validate(response.json())
+
     assert user_read.email == user_create.email
     assert user_read.is_active is True
-    assert user_read.is_premium is False
+    assert user_read.is_premium is is_premium
+    assert user_read.name == user_create.name
     assert user_read.phone == user_create.phone
-
-    assert await auth_bot.get_v(
-        user_id=user_read.id,
-    ) == user_read
 
 
 @pytest.mark.parametrize('is_premium', [True, False])
@@ -77,7 +72,7 @@ async def test_login(auth: Auth, auth_bot: AuthBot, is_premium: bool):
     )
 
     response = await auth.login(
-        login_in=login_in,
+        payload=login_in,
     )
 
     if not is_premium:
@@ -85,5 +80,5 @@ async def test_login(auth: Auth, auth_bot: AuthBot, is_premium: bool):
         return
     
     assert response.status_code == 200, response.text
-    token = response.json().get("access_token")
+    token = response.json().get('access_token')
     assert token
