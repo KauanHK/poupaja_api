@@ -7,12 +7,16 @@ from app.core.middleware import setup_middleware
 from app.core.startup import initialize_admin_user
 from app.routers import router
 from app.core.exception_handlers import register_exception_handlers
+from app.db.session import SessionLocal
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Gerencia o ciclo de vida da aplicação."""
-    await initialize_admin_user()
+
+    async with SessionLocal() as session:
+        await initialize_admin_user(session)
+
     yield
 
 

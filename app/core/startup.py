@@ -2,6 +2,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.db.session import get_session
@@ -11,22 +12,21 @@ from app.utils.hashing import hash_password
 logger = logging.getLogger("uvicorn")
 
 
-async def initialize_admin_user() -> None:
+async def initialize_admin_user(db: AsyncSession) -> None:
     """Inicializa o usuário admin padrão se não existir."""
 
-    async with await get_session() as db:
-        try:
-            if await _admin_exists(db):
-                logger.info("Admin user already exists. Skipping creation.")
-                return
+    try:
+        if await _admin_exists(db):
+            logger.info("Admin user already exists. Skipping creation.")
+            return
 
-            await _create_admin_user(db)
-            logger.info("Admin user created successfully!")
+        await _create_admin_user(db)
+        logger.info("Admin user created successfully!")
 
-        except Exception as e:
-            logger.error("Error creating admin user: %s", e)
-            await db.rollback()
-            raise
+    except Exception as e:
+        logger.error("Error creating admin user: %s", e)
+        await db.rollback()
+        raise
 
 
 async def _admin_exists(db) -> bool:

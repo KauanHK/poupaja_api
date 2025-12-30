@@ -46,13 +46,11 @@ class CategoryService:
 
         offset = (page - 1) * page_size
 
-        categories, total = await asyncio.gather(
-            self.category_repo.get_list(
-                filters=filters,
-                limit=page_size,
-                offset=offset,
-            ),
-            self.category_repo.count(filters),
+        total = await self.category_repo.count(filters)
+        categories = await self.category_repo.get_list(
+            filters=filters,
+            limit=page_size,
+            offset=offset,
         )
 
         total_pages = (total + page_size - 1) // page_size if total > 0 else 0
