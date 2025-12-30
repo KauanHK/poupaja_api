@@ -1,14 +1,12 @@
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.schemas.categories import (
     CategoryCreate,
     CategoryRead,
     QueryCategories,
+    PaginatedCategories,
 )
-from app.db.session import get_db
 from app.models.user import User
-from app.services import categories_service
 from app.dependencies.services import CategoryServiceDep
 from app.dependencies.auth import (
     get_bot_or_current_admin_user,
@@ -35,7 +33,7 @@ async def create_category(
     return await service.create(data=payload)
 
 
-@router.get('/', response_model=list[CategoryRead])
+@router.get('/', response_model=PaginatedCategories)
 async def list_categories(
     _: User = Depends(get_bot_or_logged_user),
     service: CategoryServiceDep = None,
@@ -48,7 +46,7 @@ async def list_categories(
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
 
-    return await service.get_all_categories(
+    return await service.get_categories_paginated(
         filters=query,
     )
 

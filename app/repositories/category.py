@@ -121,6 +121,8 @@ class CategoryRepository(BaseRepository[TransactionCategory]):
         Returns:
             TransactionCategory: Categoria criada.
         """
+
+        print(type(data))
         return await self.create_from_schema(data)
 
     async def update(self, category: TransactionCategory) -> TransactionCategory:

@@ -11,7 +11,6 @@ from app.schemas.categories import (
 from app.models.categories import TransactionCategory
 from app.models.transaction_type import TransactionType
 from app.core.exceptions import (
-    ValidationError,
     CategoryAlreadyExists,
 )
 
@@ -116,24 +115,12 @@ class CategoryService:
             CategoryAlreadyExists: Se categoria já existe.
         """
 
-        # Validação 1: Nome não pode estar vazio
-        if not data.name or not data.name.strip():
-            raise ValidationError("Category name cannot be empty")
-
-        # Validação 2: Nome deve ser único
         existing = await self.category_repo.get_by_name(data.name)
         if existing:
             raise CategoryAlreadyExists(
                 f"Category with name '{data.name}' already exists"
             )
 
-        # Validação 3: Tipo deve ser válido
-        if data.type not in [TransactionType.INCOME, TransactionType.EXPENSE]:
-            raise ValidationError(
-                f"Invalid type. Must be '{TransactionType.INCOME}' or '{TransactionType.EXPENSE}'"
-            )
-
-        # Cria categoria
         return await self.category_repo.create(data)
 
     async def delete(self, category_id: int) -> None:
