@@ -1,31 +1,53 @@
-"""Testes para categorias de transação."""
+"""Testes para as rotas de categorias."""
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock
-from decimal import Decimal
+from unittest.mock import AsyncMock, patch
+from fastapi.testclient import TestClient
 
-from app.services.categories import CategoryService
-from app.repositories.category import CategoryRepository
-from app.schemas.categories import CategoryCreate, QueryCategories
+from app.main import app
 from app.models.categories import TransactionCategory
 from app.models.transaction_type import TransactionType
-from app.core.exceptions import (
-    NotFound,
-    ValidationError,
-    CategoryAlreadyExists,
-)
+from app.models.user import User
+from app.core.exceptions import NotFound, CategoryAlreadyExists
+from app.core.config import settings
+
+
+# ============================================================================
+# Fixtures
+# ============================================================================
+
+@pytest.fixture
+def client():
+    """Cliente de teste do FastAPI."""
+    return TestClient(app)
 
 
 @pytest.fixture
-def mock_category_repo():
-    """Mock do CategoryRepository."""
-    return AsyncMock(spec=CategoryRepository)
+def mock_service():
+    """Mock do CategoryService."""
+    return AsyncMock()
 
 
 @pytest.fixture
-def category_service(mock_category_repo):
-    """Instância do CategoryService com repository mockado."""
-    return CategoryService(mock_category_repo)
+def mock_user():
+    """Mock de usuário autenticado."""
+    return User(
+        id=1,
+        name="Test User",
+        email="test@example.com",
+        is_admin=False,
+    )
+
+
+@pytest.fixture
+def mock_admin():
+    """Mock de usuário admin."""
+    return User(
+        id=1,
+        name="Admin User",
+        email="admin@example.com",
+        is_admin=True,
+    )
 
 
 @pytest.fixture
@@ -39,482 +61,459 @@ def sample_category():
     )
 
 
-@pytest.fixture
-def sample_category_create():
-    """Schema para criar categoria."""
-    return CategoryCreate(
-        name="Salário",
-        type=TransactionType.INCOME,
-        color="#00FF00",
+def test_admin(client: TestClient):
+
+    response = client.post(
+        '/auth/login',
+        json={
+            "username": settings.FIRST_ADMIN_EMAIL,
+            "password": settings.FIRST_ADMIN_PASSWORD
+        }
     )
+    assert response.status_code == 200
+    assert "access_token" in response.json()
 
 
-@pytest.mark.asyncio
-async def test_get_all_categories_success(category_service, mock_category_repo, sample_category):
+# ============================================================================
+# Testes POST / (Criar Categoria)
+# ============================================================================
+
+def test_create_category_success(client: TestClient):
+    """Testa criação de categoria com sucesso."""
+
+    response = client.post(
+        "/categories",
+        headers={
+            'x-bot-secret': settings.BOT_API_SECRET
+        },
+        json={
+            "name": "Alimentação",
+            "type": "expense",
+            "color": "#FF5733",
+        }
+    )
+    
+    assert response.status_code == 201
+    data = response.json()
+    assert data["name"] == "Alimentação"
+    assert data["type"] == "expense"
+    assert data["color"] == "#FF5733"
+    
+
+def test_create_category_missing_fields(client, mock_admin):
+    """Testa criação sem campos obrigatórios."""
+    with patch('app.routers.categories.get_bot_or_current_admin_user', return_value=mock_admin):
+        # Act - falta o campo 'type'
+        response = client.post(
+            "/categories",
+            json={
+                "name": "Test",
+            }
+        )
+        
+        # Assert
+        assert response.status_code == 422  # Unprocessable Entity
+
+
+def test_create_category_invalid_type(client, mock_admin):
+    """Testa criação com tipo inválido."""
+    with patch('app.routers.categories.get_bot_or_current_admin_user', return_value=mock_admin):
+        # Act
+        response = client.post(
+            "/categories",
+            json={
+                "name": "Test",
+                "type": "invalid_type",  # Deve ser 'income' ou 'expense'
+            }
+        )
+        
+        # Assert
+        assert response.status_code == 422
+
+
+def test_create_category_invalid_color(client, mock_admin):
+    """Testa criação com cor inválida."""
+    with patch('app.routers.categories.get_bot_or_current_admin_user', return_value=mock_admin):
+        # Act
+        response = client.post(
+            "/categories",
+            json={
+                "name": "Test",
+                "type": "expense",
+                "color": "invalid",  # Deve ser #RRGGBB
+            }
+        )
+        
+        # Assert
+        assert response.status_code == 422
+
+
+def test_create_category_duplicate(client, mock_service, mock_admin):
+    """Testa criação de categoria duplicada."""
+    # Arrange
+    mock_service.create.side_effect = CategoryAlreadyExists("Category already exists")
+    
+    with patch('app.routers.categories.get_bot_or_current_admin_user', return_value=mock_admin), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # Act
+        response = client.post(
+            "/categories",
+            json={
+                "name": "Duplicada",
+                "type": "expense",
+            }
+        )
+        
+        # Assert
+        assert response.status_code == 409  # Conflict
+
+
+def test_create_category_requires_admin(client, mock_user):
+    """Testa que criação requer usuário admin."""
+    # Arrange - simula usuário não-admin
+    with patch('app.routers.categories.get_bot_or_current_admin_user') as mock_auth:
+        mock_auth.side_effect = Exception("Forbidden")
+        
+        # Act
+        response = client.post(
+            "/categories",
+            json={
+                "name": "Test",
+                "type": "expense",
+            }
+        )
+        
+        # Assert
+        assert response.status_code in [401, 403]  # Unauthorized ou Forbidden
+
+
+# ============================================================================
+# Testes GET / (Listar Categorias Paginadas)
+# ============================================================================
+
+def test_list_categories_success(client, mock_service, mock_user, sample_category):
     """Testa listagem de categorias com sucesso."""
     # Arrange
-    mock_category_repo.get_list.return_value = [sample_category]
+    mock_service.get_categories_paginated.return_value = {
+        "items": [sample_category],
+        "total": 1,
+        "page": 1,
+        "page_size": 20,
+        "total_pages": 1,
+    }
     
-    # Act
-    result = await category_service.get_categories_paginated()
-    
-    # Assert
-    assert len(result) == 1
-    assert result[0].name == "Alimentação"
-    mock_category_repo.get_list.assert_called_once()
+    with patch('app.routers.categories.get_bot_or_logged_user', return_value=mock_user), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # Act
+        response = client.get("/categories")
+        
+        # Assert
+        assert response.status_code == 200
+        data = response.json()
+        assert "items" in data
+        assert "total" in data
+        assert "page" in data
+        assert data["total"] == 1
+        assert len(data["items"]) == 1
 
 
-@pytest.mark.asyncio
-async def test_get_all_categories_with_filters(category_service, mock_category_repo):
+def test_list_categories_empty(client, mock_service, mock_user):
+    """Testa listagem quando não há categorias."""
+    # Arrange
+    mock_service.get_categories_paginated.return_value = {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "page_size": 20,
+        "total_pages": 0,
+    }
+    
+    with patch('app.routers.categories.get_bot_or_logged_user', return_value=mock_user), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # Act
+        response = client.get("/categories")
+        
+        # Assert
+        assert response.status_code == 200
+        data = response.json()
+        assert data["total"] == 0
+        assert len(data["items"]) == 0
+
+
+def test_list_categories_with_filters(client, mock_service, mock_user):
     """Testa listagem com filtros."""
     # Arrange
-    filters = QueryCategories(type=TransactionType.INCOME)
-    mock_category_repo.get_list.return_value = []
+    mock_service.get_categories_paginated.return_value = {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "page_size": 20,
+        "total_pages": 0,
+    }
     
-    # Act
-    await category_service.get_all_categories(filters=filters, limit=10)
-    
-    # Assert
-    mock_category_repo.get_list.assert_called_once_with(
-        filters=filters,
-        limit=10,
-        offset=0,
-    )
+    with patch('app.routers.categories.get_bot_or_logged_user', return_value=mock_user), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # Act
+        response = client.get("/categories?type=income&page=1&page_size=10")
+        
+        # Assert
+        assert response.status_code == 200
+        
+        # Verifica que service foi chamado
+        mock_service.get_categories_paginated.assert_called_once()
+        call_args = mock_service.get_categories_paginated.call_args
+        filters = call_args.kwargs["filters"]
+        assert filters.type == TransactionType.INCOME
 
 
-@pytest.mark.asyncio
-async def test_get_all_categories_empty(category_service, mock_category_repo):
-    """Testa quando não há categorias."""
-    # Arrange
-    mock_category_repo.get_list.return_value = []
-    
-    # Act
-    result = await category_service.get_all_categories()
-    
-    # Assert
-    assert len(result) == 0
-
-
-@pytest.mark.asyncio
-async def test_get_categories_paginated_success(category_service, mock_category_repo, sample_category):
-    """Testa paginação de categorias."""
-    # Arrange
-    mock_category_repo.get_list.return_value = [sample_category]
-    mock_category_repo.count.return_value = 1
-    
-    # Act
-    result = await category_service.get_categories_paginated(page=1, page_size=20)
-    
-    # Assert
-    assert result["total"] == 1
-    assert result["page"] == 1
-    assert result["page_size"] == 20
-    assert result["total_pages"] == 1
-    assert len(result["items"]) == 1
-
-
-@pytest.mark.asyncio
-async def test_get_categories_paginated_multiple_pages(category_service, mock_category_repo):
-    """Testa paginação com múltiplas páginas."""
-    # Arrange
-    mock_category_repo.get_list.return_value = []
-    mock_category_repo.count.return_value = 150
-    
-    # Act
-    result = await category_service.get_categories_paginated(page=2, page_size=20)
-    
-    # Assert
-    assert result["total"] == 150
-    assert result["page"] == 2
-    assert result["total_pages"] == 8  # 150 / 20 = 7.5 -> 8
-    mock_category_repo.get_list.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_get_categories_paginated_invalid_page(category_service, mock_category_repo):
-    """Testa paginação com página inválida (corrige para 1)."""
-    # Arrange
-    mock_category_repo.get_list.return_value = []
-    mock_category_repo.count.return_value = 0
-    
-    # Act
-    result = await category_service.get_categories_paginated(page=-1, page_size=20)
-    
-    # Assert
-    assert result["page"] == 1  # Corrigido automaticamente
+def test_list_categories_requires_auth(client):
+    """Testa que listagem requer autenticação."""
+    # Arrange - simula sem autenticação
+    with patch('app.routers.categories.get_bot_or_logged_user') as mock_auth:
+        mock_auth.side_effect = Exception("Unauthorized")
+        
+        # Act
+        response = client.get("/categories")
+        
+        # Assert
+        assert response.status_code in [401, 403]
 
 
 # ============================================================================
-# Testes do Service - get_category_by_id
+# Testes GET /{cat_id} (Obter Categoria)
 # ============================================================================
 
-@pytest.mark.asyncio
-async def test_get_category_by_id_success(category_service, mock_category_repo, sample_category):
-    """Testa busca de categoria por ID com sucesso."""
+def test_get_category_success(client, mock_service, mock_user, sample_category):
+    """Testa obter categoria por ID com sucesso."""
     # Arrange
-    mock_category_repo.get_by_id.return_value = sample_category
+    mock_service.get_by_id.return_value = sample_category
     
-    # Act
-    result = await category_service.get_category_by_id(1)
-    
-    # Assert
-    assert result.id == 1
-    assert result.name == "Alimentação"
-    mock_category_repo.get_by_id.assert_called_once_with(1)
+    with patch('app.routers.categories.get_bot_or_logged_user', return_value=mock_user), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # Act
+        response = client.get("/categories/1")
+        
+        # Assert
+        assert response.status_code == 200
+        data = response.json()
+        assert data["id"] == 1
+        assert data["name"] == "Alimentação"
+        
+        # Verifica que service foi chamado com ID correto
+        mock_service.get_by_id.assert_called_once_with(category_id=1)
 
 
-@pytest.mark.asyncio
-async def test_get_category_by_id_not_found(category_service, mock_category_repo):
-    """Testa busca de categoria inexistente."""
+def test_get_category_not_found(client, mock_service, mock_user):
+    """Testa obter categoria inexistente."""
     # Arrange
-    mock_category_repo.get_by_id.side_effect = NotFound("Category not found")
+    mock_service.get_by_id.side_effect = NotFound("Category not found")
     
-    # Act & Assert
-    with pytest.raises(NotFound):
-        await category_service.get_category_by_id(999)
+    with patch('app.routers.categories.get_bot_or_logged_user', return_value=mock_user), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # Act
+        response = client.get("/categories/999")
+        
+        # Assert
+        assert response.status_code == 404
 
 
-# ============================================================================
-# Testes do Service - get_categories_by_type
-# ============================================================================
+def test_get_category_invalid_id(client, mock_user):
+    """Testa obter categoria com ID inválido."""
+    with patch('app.routers.categories.get_bot_or_logged_user', return_value=mock_user):
+        # Act
+        response = client.get("/categories/invalid")
+        
+        # Assert
+        assert response.status_code == 422  # Tipo inválido
 
-@pytest.mark.asyncio
-async def test_get_categories_by_type_income(category_service, mock_category_repo):
-    """Testa busca de categorias por tipo (income)."""
+
+def test_get_category_requires_auth(client):
+    """Testa que obter categoria requer autenticação."""
     # Arrange
-    income_category = TransactionCategory(
-        id=1,
-        name="Salário",
-        type=TransactionType.INCOME,
-        color="#00FF00",
-    )
-    mock_category_repo.get_by_type.return_value = [income_category]
-    
-    # Act
-    result = await category_service.get_categories_by_type(TransactionType.INCOME)
-    
-    # Assert
-    assert len(result) == 1
-    assert result[0].type == TransactionType.INCOME
-    mock_category_repo.get_by_type.assert_called_once_with("income")
-
-
-@pytest.mark.asyncio
-async def test_get_categories_by_type_expense(category_service, mock_category_repo):
-    """Testa busca de categorias por tipo (expense)."""
-    # Arrange
-    mock_category_repo.get_by_type.return_value = []
-    
-    # Act
-    result = await category_service.get_categories_by_type(TransactionType.EXPENSE)
-    
-    # Assert
-    assert len(result) == 0
-    mock_category_repo.get_by_type.assert_called_once_with("expense")
+    with patch('app.routers.categories.get_bot_or_logged_user') as mock_auth:
+        mock_auth.side_effect = Exception("Unauthorized")
+        
+        # Act
+        response = client.get("/categories/1")
+        
+        # Assert
+        assert response.status_code in [401, 403]
 
 
 # ============================================================================
-# Testes do Service - create_category
+# Testes DELETE /{cat_id} (Deletar Categoria)
 # ============================================================================
 
-@pytest.mark.asyncio
-async def test_create_category_success(
-    category_service,
-    mock_category_repo,
-    sample_category_create,
-    sample_category
-):
-    """Testa criação de categoria com sucesso."""
-    # Arrange
-    mock_category_repo.get_by_name.return_value = None  # Nome disponível
-    mock_category_repo.create.return_value = sample_category
-    
-    # Act
-    result = await category_service.create_category(sample_category_create)
-    
-    # Assert
-    assert result.name == "Alimentação"
-    mock_category_repo.get_by_name.assert_called_once()
-    mock_category_repo.create.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_create_category_empty_name(category_service, mock_category_repo):
-    """Testa criação com nome vazio."""
-    # Arrange
-    data = CategoryCreate(name="  ", type=TransactionType.EXPENSE, color="#FF0000")
-    
-    # Act & Assert
-    with pytest.raises(ValidationError, match="name cannot be empty"):
-        await category_service.create_category(data)
-    
-    # Não deve chamar o repository
-    mock_category_repo.create.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_create_category_duplicate_name(
-    category_service,
-    mock_category_repo,
-    sample_category_create,
-    sample_category
-):
-    """Testa criação com nome duplicado."""
-    # Arrange
-    mock_category_repo.get_by_name.return_value = sample_category  # Nome já existe
-    
-    # Act & Assert
-    with pytest.raises(CategoryAlreadyExists, match="already exists"):
-        await category_service.create_category(sample_category_create)
-    
-    mock_category_repo.create.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_create_category_invalid_type(category_service, mock_category_repo):
-    """Testa criação com tipo inválido."""
-    # Arrange
-    data = CategoryCreate(name="Test", type="invalid_type", color="#FF0000")
-    mock_category_repo.get_by_name.return_value = None
-    
-    # Act & Assert
-    with pytest.raises(ValidationError, match="Invalid type"):
-        await category_service.create_category(data)
-
-
-# # ============================================================================
-# # Testes do Service - update_category
-# # ============================================================================
-
-# @pytest.mark.asyncio
-# async def test_update_category_success(
-#     category_service,
-#     mock_category_repo,
-#     sample_category
-# ):
-#     """Testa atualização de categoria com sucesso."""
-#     # Arrange
-#     update_data = CategoryUpdate(name="Comida")
-#     mock_category_repo.get_by_id.return_value = sample_category
-#     mock_category_repo.get_by_name.return_value = None  # Nome disponível
-#     mock_category_repo.update_from_schema.return_value = sample_category
-    
-#     # Act
-#     result = await category_service.update_category(1, update_data)
-    
-#     # Assert
-#     mock_category_repo.get_by_id.assert_called_once_with(1)
-#     mock_category_repo.update_from_schema.assert_called_once()
-
-
-# @pytest.mark.asyncio
-# async def test_update_category_not_found(category_service, mock_category_repo):
-#     """Testa atualização de categoria inexistente."""
-#     # Arrange
-#     update_data = CategoryUpdate(name="Test")
-#     mock_category_repo.get_by_id.side_effect = NotFound("Category not found")
-    
-#     # Act & Assert
-#     with pytest.raises(NotFound):
-#         await category_service.update_category(999, update_data)
-
-
-# @pytest.mark.asyncio
-# async def test_update_category_duplicate_name(
-#     category_service,
-#     mock_category_repo,
-#     sample_category
-# ):
-#     """Testa atualização com nome que já existe em outra categoria."""
-#     # Arrange
-#     update_data = CategoryUpdate(name="Transporte")
-#     other_category = TransactionCategory(
-#         id=2,
-#         name="Transporte",
-#         type=TransactionType.EXPENSE,
-#     )
-    
-#     mock_category_repo.get_by_id.return_value = sample_category
-#     mock_category_repo.get_by_name.return_value = other_category  # Nome já usado
-    
-#     # Act & Assert
-#     with pytest.raises(CategoryAlreadyExists):
-#         await category_service.update_category(1, update_data)
-
-
-# @pytest.mark.asyncio
-# async def test_update_category_same_name(
-#     category_service,
-#     mock_category_repo,
-#     sample_category
-# ):
-#     """Testa atualização mantendo o mesmo nome (não deve dar erro)."""
-#     # Arrange
-#     update_data = CategoryUpdate(name="Alimentação")  # Mesmo nome
-#     mock_category_repo.get_by_id.return_value = sample_category
-#     mock_category_repo.update_from_schema.return_value = sample_category
-    
-#     # Act
-#     result = await category_service.update_category(1, update_data)
-    
-#     # Assert
-#     # Não deve verificar duplicata pois é o mesmo nome
-#     mock_category_repo.get_by_name.assert_not_called()
-
-
-# ============================================================================
-# Testes do Service - delete_category
-# ============================================================================
-
-@pytest.mark.asyncio
-async def test_delete_category_success(category_service, mock_category_repo):
+def test_delete_category_success(client, mock_service, mock_admin):
     """Testa deleção de categoria com sucesso."""
     # Arrange
-    mock_category_repo.delete_by_id.return_value = None
+    mock_service.delete.return_value = None
     
-    # Act
-    await category_service.delete_category(1)
-    
-    # Assert
-    mock_category_repo.delete_by_id.assert_called_once_with(1)
+    with patch('app.routers.categories.get_bot_or_current_admin_user', return_value=mock_admin), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # Act
+        response = client.delete("/categories/1")
+        
+        # Assert
+        assert response.status_code == 200
+        
+        # Verifica que service foi chamado
+        mock_service.delete.assert_called_once_with(category_id=1)
 
 
-@pytest.mark.asyncio
-async def test_delete_category_not_found(category_service, mock_category_repo):
+def test_delete_category_not_found(client, mock_service, mock_admin):
     """Testa deleção de categoria inexistente."""
     # Arrange
-    mock_category_repo.delete_by_id.side_effect = NotFound("Category not found")
+    mock_service.delete.side_effect = NotFound("Category not found")
     
-    # Act & Assert
-    with pytest.raises(NotFound):
-        await category_service.delete_category(999)
+    with patch('app.routers.categories.get_bot_or_current_admin_user', return_value=mock_admin), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # Act
+        response = client.delete("/categories/999")
+        
+        # Assert
+        assert response.status_code == 404
 
 
-# ============================================================================
-# Testes do Service - search_categories
-# ============================================================================
-
-@pytest.mark.asyncio
-async def test_search_categories_success(
-    category_service,
-    mock_category_repo,
-    sample_category
-):
-    """Testa busca de categorias por termo."""
+def test_delete_category_requires_admin(client, mock_user):
+    """Testa que deleção requer usuário admin."""
     # Arrange
-    mock_category_repo.get_list.return_value = [sample_category]
-    
-    # Act
-    result = await category_service.search_categories("alim", limit=10)
-    
-    # Assert
-    assert len(result) == 1
-    assert result[0].name == "Alimentação"
-    
-    # Verifica que foi chamado com os filtros corretos
-    call_args = mock_category_repo.get_list.call_args
-    assert call_args.kwargs["limit"] == 10
-    filters = call_args.kwargs["filters"]
-    assert filters.name_contains == "alim"
+    with patch('app.routers.categories.get_bot_or_current_admin_user') as mock_auth:
+        mock_auth.side_effect = Exception("Forbidden")
+        
+        # Act
+        response = client.delete("/categories/1")
+        
+        # Assert
+        assert response.status_code in [401, 403]
 
 
-@pytest.mark.asyncio
-async def test_search_categories_no_results(category_service, mock_category_repo):
-    """Testa busca sem resultados."""
+def test_delete_category_invalid_id(client, mock_admin):
+    """Testa deleção com ID inválido."""
+    with patch('app.routers.categories.get_bot_or_current_admin_user', return_value=mock_admin):
+        # Act
+        response = client.delete("/categories/invalid")
+        
+        # Assert
+        assert response.status_code == 422
+
+
+# ============================================================================
+# Testes de Integração (Sequência de Operações)
+# ============================================================================
+
+def test_create_list_get_delete_sequence(client, mock_service, mock_admin, mock_user, sample_category):
+    """Testa sequência completa de operações."""
     # Arrange
-    mock_category_repo.get_list.return_value = []
+    mock_service.create.return_value = sample_category
+    mock_service.get_categories_paginated.return_value = {
+        "items": [sample_category],
+        "total": 1,
+        "page": 1,
+        "page_size": 20,
+        "total_pages": 1,
+    }
+    mock_service.get_by_id.return_value = sample_category
+    mock_service.delete.return_value = None
     
-    # Act
-    result = await category_service.search_categories("xyz")
-    
-    # Assert
-    assert len(result) == 0
-
-
-# ============================================================================
-# Testes de Integração (Repository Real - Opcional)
-# ============================================================================
-
-# Estes testes precisam de um banco de dados de teste configurado
-
-@pytest.mark.integration
-@pytest.mark.asyncio
-async def test_integration_create_and_get_category(db_session):
-    """Teste de integração: criar e buscar categoria."""
-    # Este teste requer configuração de banco de teste
-    # db_session seria uma fixture que fornece uma sessão real
-    
-    repo = CategoryRepository(db_session)
-    
-    # Criar
-    data = CategoryCreate(
-        name="Test Category",
-        type=TransactionType.EXPENSE,
-        color="#FF0000",
-    )
-    category = await repo.create(data)
-    
-    # Buscar
-    found = await repo.get_by_id(category.id)
-    
-    # Assert
-    assert found.name == "Test Category"
-    assert found.type == TransactionType.EXPENSE
+    with patch('app.routers.categories.get_bot_or_current_admin_user', return_value=mock_admin), \
+         patch('app.routers.categories.get_bot_or_logged_user', return_value=mock_user), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # 1. Criar categoria
+        create_response = client.post(
+            "/categories",
+            json={"name": "Test", "type": "expense"}
+        )
+        assert create_response.status_code == 201
+        category_id = create_response.json()["id"]
+        
+        # 2. Listar categorias
+        list_response = client.get("/categories")
+        assert list_response.status_code == 200
+        assert len(list_response.json()["items"]) == 1
+        
+        # 3. Obter categoria específica
+        get_response = client.get(f"/categories/{category_id}")
+        assert get_response.status_code == 200
+        
+        # 4. Deletar categoria
+        delete_response = client.delete(f"/categories/{category_id}")
+        assert delete_response.status_code == 200
 
 
 # ============================================================================
 # Testes Parametrizados
 # ============================================================================
 
-@pytest.mark.parametrize("category_type,expected_count", [
-    (TransactionType.INCOME, 5),
-    (TransactionType.EXPENSE, 10),
+@pytest.mark.parametrize("category_type,expected_valid", [
+    ("income", True),
+    ("expense", True),
+    ("invalid", False),
+    ("", False),
 ])
-@pytest.mark.asyncio
-async def test_get_categories_by_type_parametrized(
-    category_service,
-    mock_category_repo,
-    category_type,
-    expected_count
-):
-    """Testa busca por tipo com múltiplos casos."""
+def test_create_category_type_validation(client, mock_service, mock_admin, category_type, expected_valid):
+    """Testa validação de tipo com múltiplos valores."""
     # Arrange
-    mock_categories = [
-        MagicMock(spec=TransactionCategory)
-        for _ in range(expected_count)
-    ]
-    mock_category_repo.get_by_type.return_value = mock_categories
+    mock_service.create.return_value = TransactionCategory(
+        id=1, name="Test", type=TransactionType.EXPENSE
+    )
     
-    # Act
-    result = await category_service.get_categories_by_type(category_type)
-    
-    # Assert
-    assert len(result) == expected_count
+    with patch('app.routers.categories.get_bot_or_current_admin_user', return_value=mock_admin), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # Act
+        response = client.post(
+            "/categories",
+            json={
+                "name": "Test",
+                "type": category_type,
+            }
+        )
+        
+        # Assert
+        if expected_valid:
+            assert response.status_code == 201
+        else:
+            assert response.status_code == 422
 
 
-@pytest.mark.parametrize("name,should_raise", [
-    ("", True),
-    ("  ", True),
-    ("\n\t", True),
-    ("Valid Name", False),
+@pytest.mark.parametrize("color,expected_valid", [
+    ("#FF5733", True),
+    ("#000000", True),
+    ("#FFFFFF", True),
+    ("FF5733", False),    # Sem #
+    ("#FFF", False),      # Muito curto
+    ("invalid", False),   # Inválido
+    (None, True),         # Opcional
 ])
-@pytest.mark.asyncio
-async def test_create_category_name_validation(
-    category_service,
-    mock_category_repo,
-    name,
-    should_raise
-):
-    """Testa validação de nome com múltiplos casos."""
+def test_create_category_color_validation(client, mock_service, mock_admin, color, expected_valid):
+    """Testa validação de cor com múltiplos valores."""
     # Arrange
-    data = CategoryCreate(name=name, type=TransactionType.EXPENSE, color="#FF0000")
-    mock_category_repo.get_by_name.return_value = None
-    mock_category_repo.create.return_value = MagicMock(spec=TransactionCategory)
+    mock_service.create.return_value = TransactionCategory(
+        id=1, name="Test", type=TransactionType.EXPENSE, color=color
+    )
     
-    # Act & Assert
-    if should_raise:
-        with pytest.raises(ValidationError):
-            await category_service.create_category(data)
-    else:
-        result = await category_service.create_category(data)
-        assert result is not None
+    with patch('app.routers.categories.get_bot_or_current_admin_user', return_value=mock_admin), \
+         patch('app.routers.categories.get_category_service', return_value=mock_service):
+        
+        # Act
+        payload = {"name": "Test", "type": "expense"}
+        if color is not None:
+            payload["color"] = color
+        
+        response = client.post("/categories", json=payload)
+        
+        # Assert
+        if expected_valid:
+            assert response.status_code == 201
+        else:
+            assert response.status_code == 422

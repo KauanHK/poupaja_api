@@ -1,61 +1,93 @@
 """
 Fixtures compartilhadas para todos os testes.
-Coloque este arquivo em: tests/conftest.py
+Usa PostgreSQL de testes (mais confiável que SQLite).
 """
 
 import sys
 import os
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
 import asyncio
 from typing import AsyncGenerator, Generator
-from unittest.mock import AsyncMock
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import async_sessionmaker
+from sqlalchemy.pool import NullPool
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.core.startup import initialize_admin_user
+from app.db.session import get_db
 from app.db.base import Base
+from app.core.config import settings
+
+TEST_DATABASE_URL = settings.database_url.replace(settings.DB_NAME, f'{settings.DB_NAME}_test')
+
+test_engine = create_async_engine(
+    TEST_DATABASE_URL,
+    echo=False,
+    poolclass=NullPool,
+)
+
+TestSessionLocal = async_sessionmaker(
+    test_engine,
+    class_=AsyncSession,
+    autocommit=False,
+    autoflush=False,
+    expire_on_commit=False,
+)
 
 
 @pytest.fixture(scope="session")
 def event_loop() -> Generator:
     """Cria um event loop para toda a sessão de testes."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
+    loop = asyncio.new_event_loop()
     yield loop
     loop.close()
 
 
-@pytest.fixture(scope="session")
-async def test_engine():
-    """Engine de teste (banco em memória ou de teste)."""
+@pytest.fixture(scope="session", autouse=True)
+async def setup_test_database():
+    """
+    Configura o banco de testes.
+    - Cria todas as tabelas
+    - Inicializa admin user
+    - Limpa após os testes
+    """
 
-    engine = create_async_engine(
-        "sqlite+aiosqlite:///:memory:",
-        echo=False,
-    )
-    
-    async with engine.begin() as conn:
+    async with test_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     
-    yield engine
+    async with TestSessionLocal() as session:
+        await initialize_admin_user(session)
     
-    await engine.dispose()
+    async def get_test_db() -> AsyncGenerator[AsyncSession, None]:
+        async with TestSessionLocal() as session:
+            try:
+                yield session
+            finally:
+                await session.rollback()
+    
+    app.dependency_overrides[get_db] = get_test_db
+    
+    yield
+    
+    async with test_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+    
+    await test_engine.dispose()
 
 
 @pytest.fixture
-async def db_session(test_engine) -> AsyncGenerator[AsyncSession, None]:
-    """Sessão de banco de dados para testes."""
-
-    async_session = sessionmaker(
-        test_engine,
-        class_=AsyncSession,
-        expire_on_commit=False,
-    )
-    
-    async with async_session() as session:
+async def db_session() -> AsyncGenerator[AsyncSession, None]:
+    """
+    Sessão de banco de dados para testes.
+    Faz rollback automático após cada teste.
+    """
+    async with TestSessionLocal() as session:
         yield session
         await session.rollback()
 
@@ -72,12 +104,6 @@ def auth_headers() -> dict:
     return {
         "Authorization": "Bearer fake-token-for-testing"
     }
-
-
-@pytest.fixture
-def mock_db_session():
-    """Mock da sessão do banco de dados."""
-    return AsyncMock(spec=AsyncSession)
 
 
 @pytest.fixture
