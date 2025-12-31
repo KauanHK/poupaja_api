@@ -39,7 +39,7 @@ class CategoryRepository(BaseRepository[TransactionCategory]):
         )
 
         if filters:
-            base_stmt = self._apply_filters(base_stmt, filters)
+            base_stmt = self.get_select(base_stmt, filters)
 
         if limit is not None:
             base_stmt = base_stmt.limit(limit)
@@ -153,12 +153,12 @@ class CategoryRepository(BaseRepository[TransactionCategory]):
         stmt = select(func.count(TransactionCategory.id))
 
         if filters:
-            stmt = self._apply_filters(stmt, filters)
+            stmt = self.get_select(stmt, filters)
 
         result = await self.db.execute(stmt)
         return result.scalar() or 0
 
-    def _apply_filters(
+    def get_select(
         self,
         base_stmt: Select,
         filters: QueryCategories,

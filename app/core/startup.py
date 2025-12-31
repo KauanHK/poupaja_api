@@ -17,7 +17,7 @@ async def initialize_admin_user(db: AsyncSession) -> None:
 
     try:
         if await _admin_exists(db):
-            logger.info("Admin user already exists. Skipping creation.")
+            logger.info("Admin user already exists. offsetping creation.")
             return
 
         await _create_admin_user(db)

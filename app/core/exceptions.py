@@ -17,10 +17,6 @@ class ForbiddenAction(AppException):
     """Acesso proibido (403)."""
 
 
-class NotFound(NotFound):
-    """Usuário não encontrado."""
-
-
 class AlreadyExists(AppException):
     """Categoria já existe (409)."""
 
@@ -55,3 +51,7 @@ class InsufficientBalance(BusinessRuleError):
 
 class LimitExceeded(BusinessRuleError):
     """Limite excedido."""
+
+
+class UniqueConstraintViolation(BusinessRuleError):
+    """Violação de restrição de unicidade."""

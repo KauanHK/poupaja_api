@@ -8,6 +8,7 @@ from app.core.exceptions import (
     PermissionDenied,
     AlreadyExists,
     NotFound,
+    UniqueConstraintViolation,
 )
 
 
@@ -29,6 +30,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         (InvalidSearchCriteria, status.HTTP_400_BAD_REQUEST),
         (InvalidCredentials, status.HTTP_401_UNAUTHORIZED),
         (PermissionDenied, status.HTTP_403_FORBIDDEN),
+        (UniqueConstraintViolation, status.HTTP_409_CONFLICT),
     ]
 
     for exception_class, status_code in exception_mappings:

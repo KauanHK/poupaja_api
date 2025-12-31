@@ -78,7 +78,7 @@ class TransactionService:
         user: User,
         filters: QueryTransactions | None = None,
         limit: int = 100,
-        skip: int = 0,
+        offset: int = 0,
     ) -> Sequence[Transaction]:
         """
         Lista transações do usuário com filtros e paginação.
@@ -101,7 +101,7 @@ class TransactionService:
         return await self.transaction_repo.get_list(
             filters=filters,
             limit=limit,
-            skip=skip,
+            offset=offset,
         )
 
     async def count_user_transactions(

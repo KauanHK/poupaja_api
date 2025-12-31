@@ -19,7 +19,7 @@ class TransactionRepository(BaseRepository[Transaction]):
         self,
         filters: QueryTransactions,
         limit: int | None = None,
-        skip: int = 0,
+        offset: int = 0,
     ) -> Sequence[Transaction]:
         """
         Obtém lista de transações com filtros, paginação e eager loading.
@@ -43,8 +43,8 @@ class TransactionRepository(BaseRepository[Transaction]):
 
         if limit is not None:
             stmt = stmt.limit(limit)
-        if skip > 0:
-            stmt = stmt.offset(skip)
+        if offset > 0:
+            stmt = stmt.offset(offset)
 
         result = await self.db.execute(stmt)
         return result.unique().scalars().all()

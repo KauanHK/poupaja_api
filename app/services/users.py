@@ -4,6 +4,7 @@ import asyncio
 from typing import Sequence
 
 from app.repositories.users import UserRepository
+from app.schemas.user import UserPaginated
 from app.models.user import User
 from app.schemas.user import (
     UserCreate,
@@ -11,7 +12,7 @@ from app.schemas.user import (
     UserSearchParams,
 )
 from app.core.exceptions import (
-    UserAlreadyExists,
+    AlreadyExists,
 )
 
 
@@ -42,26 +43,23 @@ class UserService:
         page = max(page, 1)
         page_size = min(max(page_size, 1), 100)
 
-        skip = (page - 1) * page_size
+        offset = (page - 1) * page_size
 
-        total, categories = await asyncio.gather(
+        total, users = await asyncio.gather(
             self.repo.count(filters),
             self.repo.get_all(
                 filters=filters,
                 limit=page_size,
-                skip=skip,
+                offset=offset,
             )
         )
 
-        total_pages = (total + page_size - 1) // page_size if total > 0 else 0
-
-        return {
-            'items': list(categories),
-            'total': total,
-            'page': page,
-            'page_size': page_size,
-            'total_pages': total_pages,
-        }
+        return UserPaginated(
+            items=list(users),
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
 
     async def get_by_id(self, user_id: int) -> User:
         """
@@ -156,3 +154,4 @@ class UserService:
         return await self.repo.find(
             **search.model_dump(exclude_unset=True)   
         )
+    

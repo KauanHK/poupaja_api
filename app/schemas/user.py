@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.core.exceptions import InvalidSearchCriteria
-from app.schemas.common import Paginated
+from app.schemas.common import QueryPaginated, ResponsePaginated
 from app.core.types.user import Username, Email, Phone, PlainPassword, ExpirationDate
 from app.core.types.common import (
     Id,
@@ -69,7 +69,7 @@ class UserUpdate(BaseModel):
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 
 
-class QueryUsers(Paginated):
+class QueryUsers(QueryPaginated):
     """Queries para consulta de transações."""
 
     phone: str | None = None
@@ -77,6 +77,10 @@ class QueryUsers(Paginated):
     is_admin: bool | None = None
     is_verified: bool | None = None
     is_active: bool | None = None
+
+
+class UserPaginated(ResponsePaginated[UserRead]):
+    """Resposta paginada de usuários."""
 
 
 class UserSearchParams(BaseModel):

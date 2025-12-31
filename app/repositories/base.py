@@ -3,9 +3,11 @@ from typing import Generic, TypeVar, Type, Sequence, Any
 
 from sqlalchemy import Select, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import IntegrityError, NoResultFound
 from pydantic import BaseModel
 
 from app.db.base import Base
+from app.core.exceptions import NotFound, UniqueConstraintViolation
 
 ModelType = TypeVar("ModelType", bound=Base)
 CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel)
@@ -42,20 +44,23 @@ class BaseRepository(Generic[ModelType], ABC):
             ModelType | None: Registro encontrado ou None.
         """
 
-        return await self.db.get_one(self.model, id)
+        try:
+            return await self.db.get_one(self.model, id)
+        except NoResultFound:
+            raise NotFound(f'{self.model.__name__} with id {id} not found')
 
     async def get_all(
         self,
         filters: BaseModel | None = None,
         limit: int | None = None,
-        skip: int = 0,
+        offset: int = 0,
     ) -> Sequence[ModelType]:
         """
         Retorna todos os registros com paginação opcional.
 
         Args:
             limit: Número máximo de registros (None = sem limite).
-            skip: Número de registros a pular.
+            offset: Número de registros a pular.
 
         Returns:
             Sequence[ModelType]: Lista de registros.
@@ -67,8 +72,8 @@ class BaseRepository(Generic[ModelType], ABC):
 
         if limit is not None:
             stmt = stmt.limit(limit)
-        if skip > 0:
-            stmt = stmt.offset(skip)
+        if offset > 0:
+            stmt = stmt.offset(offset)
 
         result = await self.db.execute(stmt)
         return result.scalars().all()
@@ -189,7 +194,12 @@ class BaseRepository(Generic[ModelType], ABC):
             ModelType: Objeto atualizado.
         """
 
-        await self.db.commit()
+        try:
+            await self.db.commit()
+        except IntegrityError as exc:
+            await self.db.rollback()
+            raise UniqueConstraintViolation('Unique constraint violated') from exc
+
         await self.db.refresh(obj)
         return obj
 

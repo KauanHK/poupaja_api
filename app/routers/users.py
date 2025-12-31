@@ -1,14 +1,12 @@
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.session import get_db
-from app.services.users import UserService
 from app.models.user import User
 from app.schemas.user import (
     UserRead,
     UserUpdate,
     UserSearchParams,
     QueryUsers,
+    UserPaginated,
 )
 from app.dependencies.user import get_valid_user, get_logged_user
 from app.dependencies.auth import get_bot_or_current_admin_user
@@ -17,7 +15,7 @@ from app.dependencies.services import UserServiceDep
 router = APIRouter()
 
 
-@router.get('/', response_model=list[UserRead])
+@router.get('/', response_model=UserPaginated)
 async def list_users(
     _: User = Depends(get_bot_or_current_admin_user),
     query: QueryUsers = Depends(),
