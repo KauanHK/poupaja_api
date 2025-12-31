@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.core.exceptions import InvalidSearchCriteria
-from app.core.types.user import Username, Email, Phone, PlainPassword
+from app.core.types.user import Username, Email, Phone, PlainPassword, ExpirationDate
 from app.core.types.common import (
     Id,
     CreatedAt,
@@ -28,7 +28,7 @@ class UserCreate(UserBase):
     """
 
     password: PlainPassword
-    expiration: DatetimeUTC
+    expiration: ExpirationDate
     is_admin: bool = False
 
 
@@ -46,7 +46,7 @@ class UserRead(UserBase):
     is_admin: bool
     is_verified: bool
     is_premium: bool
-    expiration: DatetimeUTC | None = None
+    expiration: ExpirationDate | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -63,7 +63,7 @@ class UserUpdate(BaseModel):
     password: PlainPassword | None = None
     is_active: bool | None = None
     is_premium: bool | None = None
-    expiration: DatetimeUTC | None = None
+    expiration: ExpirationDate | None = None
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 

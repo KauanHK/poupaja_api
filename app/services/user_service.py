@@ -101,9 +101,6 @@ async def get_user_by_query(
     if query is None:
         query = UserSearchParams(phone=phone, email=email)
 
-    print(
-        *(getattr(User, k) == v for k, v in query.model_dump(exclude_none=True).items())
-    )
     stmt = select(User).where(
         *(getattr(User, k) == v for k, v in query.model_dump(exclude_none=True).items())
     )
@@ -197,6 +194,14 @@ async def update_user(
         user.password_hash = await hash_password(user_update.password)
 
     db.add(user)
-    await db.commit()
+
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise UserAlreadyExists(
+            "User with given email or phone already exists"
+        ) from exc
+
     await db.refresh(user)
     return user

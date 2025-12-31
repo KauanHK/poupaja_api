@@ -1,6 +1,10 @@
 from fastapi import Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.session import get_db
 from app.models.user import User
+from app.schemas.auth import LoginIn
+from app.services.auth_service import login_user
 
 from .bot import get_bot_user
 from .user import get_current_user
