@@ -9,25 +9,25 @@ from app.schemas.auth import LoginIn
 class Auth(BaseAPIClient):
     """API client for authentication-related endpoints."""
 
-    def register(
+    async def register(
         self,
         payload: UserCreate,
         headers: dict | None = None,
         ) -> Response:
 
-        return self.post(
+        return await self.post(
             '/auth/register',
             headers=headers,
             body=payload,
         )
     
-    def login(
+    async def login(
         self,
         payload: LoginIn,
         headers: dict | None = None,
     ) -> Response:
 
-        return self.post(
+        return await self.post(
             '/auth/login',
             headers=headers,
             body=payload,

@@ -1,6 +1,6 @@
 """Testes completos para endpoints de usuários."""
 
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from httpx import HTTPStatusError
@@ -38,7 +38,7 @@ def user_create() -> UserCreate:
         phone=fake.cellphone_number()[4:],  # Remove +55
         email=fake.email(),
         password=fake.password(length=10),
-        expiration=(date.today() + timedelta(days=365)).isoformat(),
+        expiration=(datetime.today() + timedelta(days=365)).isoformat(),
         is_premium=True,
     )
 
@@ -51,7 +51,7 @@ def user_create_basic() -> UserCreate:
         phone=fake.cellphone_number()[4:],
         email=fake.email(),
         password=fake.password(length=10),
-        expiration=(date.today() + timedelta(days=30)).isoformat(),
+        expiration=(datetime.today() + timedelta(days=30)).isoformat(),
         is_premium=False,
     )
 
@@ -64,7 +64,7 @@ def user_create_admin() -> UserCreate:
         phone=fake.cellphone_number()[4:],
         email=fake.email(),
         password=fake.password(length=10),
-        expiration=(date.today() + timedelta(days=3650)).isoformat(),
+        expiration=(datetime.today() + timedelta(days=3650)).isoformat(),
         is_premium=True,
         is_admin=True,
     )
@@ -74,10 +74,10 @@ def user_create_admin() -> UserCreate:
 # Testes de Criação (Register)
 # ============================================================================
 
-def test_create_user_success(auth: Auth, user_create: UserCreate):
+async def test_create_user_success(auth: Auth, user_create: UserCreate):
     """Testa criação de usuário com sucesso."""
     # Act
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     
     # Assert
     assert response.status_code == 201
@@ -90,13 +90,13 @@ def test_create_user_success(auth: Auth, user_create: UserCreate):
     assert user.id > 0
 
 
-def test_create_user_premium(auth: Auth, user_create: UserCreate):
+async def test_create_user_premium(auth: Auth, user_create: UserCreate):
     """Testa criação de usuário premium."""
     # Arrange
     user_create.is_premium = True
     
     # Act
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     
     # Assert
     user = UserRead.model_validate(response.json())
@@ -104,30 +104,30 @@ def test_create_user_premium(auth: Auth, user_create: UserCreate):
     assert user.expiration is not None
 
 
-def test_create_user_basic(auth: Auth, user_create_basic: UserCreate):
+async def test_create_user_basic(auth: Auth, user_create_basic: UserCreate):
     """Testa criação de usuário básico (não premium)."""
     # Act
-    response = auth.register(payload=user_create_basic)
+    response = await auth.register(payload=user_create_basic)
     
     # Assert
     user = UserRead.model_validate(response.json())
     assert user.is_premium is False
 
 
-def test_create_user_admin(auth: Auth, user_create_admin: UserCreate):
+async def test_create_user_admin(auth: Auth, user_create_admin: UserCreate):
     """Testa criação de usuário admin."""
     # Act
-    response = auth.register(payload=user_create_admin)
+    response = await auth.register(payload=user_create_admin)
     
     # Assert
     user = UserRead.model_validate(response.json())
     assert user.is_admin is True
 
 
-def test_create_user_duplicate_email(auth: Auth, user_create: UserCreate):
+async def test_create_user_duplicate_email(auth: Auth, user_create: UserCreate):
     """Testa que não pode criar usuário com email duplicado."""
     # Arrange - cria primeiro usuário
-    auth.register(payload=user_create)
+    await auth.register(payload=user_create)
     
     # Act - tenta criar com mesmo email
     user_create_2 = UserCreate(
@@ -135,20 +135,20 @@ def test_create_user_duplicate_email(auth: Auth, user_create: UserCreate):
         phone=fake.cellphone_number()[4:],
         email=user_create.email,  # Email duplicado
         password=fake.password(length=10),
-        expiration=(date.today() + timedelta(days=365)).isoformat(),
+        expiration=(datetime.today() + timedelta(days=365)).isoformat(),
     )
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        auth.register(payload=user_create_2)
+        await auth.register(payload=user_create_2)
     
     assert exc_info.value.response.status_code == 409  # Conflict
 
 
-def test_create_user_duplicate_phone(auth: Auth, user_create: UserCreate):
+async def test_create_user_duplicate_phone(auth: Auth, user_create: UserCreate):
     """Testa que não pode criar usuário com telefone duplicado."""
     # Arrange
-    auth.register(payload=user_create)
+    await auth.register(payload=user_create)
     
     # Act
     user_create_2 = UserCreate(
@@ -156,49 +156,49 @@ def test_create_user_duplicate_phone(auth: Auth, user_create: UserCreate):
         phone=user_create.phone,  # Telefone duplicado
         email=fake.email(),
         password=fake.password(length=10),
-        expiration=(date.today() + timedelta(days=365)).isoformat(),
+        expiration=(datetime.today() + timedelta(days=365)).isoformat(),
     )
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        auth.register(payload=user_create_2)
+        await auth.register(payload=user_create_2)
     
     assert exc_info.value.response.status_code == 409
 
 
-def test_create_user_invalid_email(auth: Auth, user_create: UserCreate):
+async def test_create_user_invalid_email(auth: Auth, user_create: UserCreate):
     """Testa criação com email inválido."""
     # Arrange
     user_create.email = "invalid-email"
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        auth.register(payload=user_create)
+        await auth.register(payload=user_create)
     
     assert exc_info.value.response.status_code == 422
 
 
-def test_create_user_weak_password(auth: Auth, user_create: UserCreate):
+async def test_create_user_weak_password(auth: Auth, user_create: UserCreate):
     """Testa criação com senha fraca."""
     # Arrange
     user_create.password = "123"  # Senha muito curta
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        auth.register(payload=user_create)
+        await auth.register(payload=user_create)
     
     assert exc_info.value.response.status_code == 422
 
 
-def test_create_user_past_expiration(auth: Auth, user_create: UserCreate):
+async def test_create_user_past_expiration(auth: Auth, user_create: UserCreate):
     """Testa criação com data de expiração no passado."""
 
     # Arrange
-    user_create.expiration = (date.today() - timedelta(days=1)).isoformat()
+    user_create.expiration = datetime.today() - timedelta(days=1)
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        auth.register(payload=user_create)
+        await auth.register(payload=user_create)
     
     assert exc_info.value.response.status_code == 422
 
@@ -207,10 +207,10 @@ def test_create_user_past_expiration(auth: Auth, user_create: UserCreate):
 # Testes de Atualização
 # ============================================================================
 
-def test_update_user_success(auth: Auth, users: Users, user_create: UserCreate):
+async def test_update_user_success(auth: Auth, users: Users, user_create: UserCreate):
     """Testa atualização de usuário com sucesso."""
     # Arrange - cria usuário
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
     
     # Act - atualiza
@@ -219,7 +219,7 @@ def test_update_user_success(auth: Auth, users: Users, user_create: UserCreate):
         phone='11999999999',
         email='updated@example.com',
     )
-    response = users.update(user_id=user.id, payload=user_update)
+    response = await users.update(user_id=user.id, payload=user_update)
     
     # Assert
     user_updated = UserRead.model_validate(response.json())
@@ -229,16 +229,16 @@ def test_update_user_success(auth: Auth, users: Users, user_create: UserCreate):
     assert user_updated.id == user.id
 
 
-def test_update_user_partial(auth: Auth, users: Users, user_create: UserCreate):
+async def test_update_user_partial(auth: Auth, users: Users, user_create: UserCreate):
     """Testa atualização parcial (apenas alguns campos)."""
     # Arrange
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
     original_email = user.email
     
     # Act - atualiza apenas nome
     user_update = UserUpdate(name='Only Name Changed')
-    response = users.update(user_id=user.id, payload=user_update)
+    response = await users.update(user_id=user.id, payload=user_update)
     
     # Assert
     user_updated = UserRead.model_validate(response.json())
@@ -246,58 +246,58 @@ def test_update_user_partial(auth: Auth, users: Users, user_create: UserCreate):
     assert user_updated.email == original_email  # Não mudou
 
 
-def test_update_user_premium_status(auth: Auth, users: Users, user_create: UserCreate):
+async def test_update_user_premium_status(auth: Auth, users: Users, user_create: UserCreate):
     """Testa mudança de status premium."""
     # Arrange
     user_create.is_premium = False
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
     
     # Act - torna premium
     user_update = UserUpdate(is_premium=True)
-    response = users.update(user_id=user.id, payload=user_update)
+    response = await users.update(user_id=user.id, payload=user_update)
     
     # Assert
     user_updated = UserRead.model_validate(response.json())
     assert user_updated.is_premium is True
 
 
-def test_update_user_expiration(auth: Auth, users: Users, user_create: UserCreate):
+async def test_update_user_expiration(auth: Auth, users: Users, user_create: UserCreate):
     """Testa atualização de data de expiração."""
     # Arrange
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
     
     # Act - estende expiração
-    new_expiration = (date.today() + timedelta(days=730)).isoformat()
+    new_expiration = (datetime.today() + timedelta(days=730)).isoformat()
     user_update = UserUpdate(expiration=new_expiration)
-    response = users.update(user_id=user.id, payload=user_update)
+    response = await users.update(user_id=user.id, payload=user_update)
     
     # Assert
     user_updated = UserRead.model_validate(response.json())
     assert user_updated.expiration is not None
 
 
-def test_update_user_not_found(users: Users):
+async def test_update_user_not_found(users: Users):
     """Testa atualização de usuário inexistente."""
     # Arrange
     user_update = UserUpdate(name='Test')
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        users.update(user_id=99999, payload=user_update)
+        await users.update(user_id=99999, payload=user_update)
     
     assert exc_info.value.response.status_code == 404
 
 
-def test_update_user_duplicate_email(
+async def test_update_user_duplicate_email(
     auth: Auth,
     users: Users,
     user_create: UserCreate,
 ):
     """Testa que não pode atualizar para email já usado."""
     # Arrange - cria dois usuários
-    response1 = auth.register(payload=user_create)
+    response1 = await auth.register(payload=user_create)
     user1 = UserRead.model_validate(response1.json())
     
     user_create_2 = UserCreate(
@@ -305,9 +305,9 @@ def test_update_user_duplicate_email(
         phone=fake.cellphone_number()[4:],
         email=fake.email(),
         password=fake.password(length=10),
-        expiration=(date.today() + timedelta(days=365)).isoformat(),
+        expiration=(datetime.today() + timedelta(days=365)).isoformat(),
     )
-    response2 = auth.register(payload=user_create_2)
+    response2 = await auth.register(payload=user_create_2)
     user2 = UserRead.model_validate(response2.json())
     
     # Act - tenta atualizar user2 com email de user1
@@ -315,7 +315,7 @@ def test_update_user_duplicate_email(
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        users.update(user_id=user2.id, payload=user_update)
+        await users.update(user_id=user2.id, payload=user_update)
     
     assert exc_info.value.response.status_code == 409
 
@@ -324,14 +324,14 @@ def test_update_user_duplicate_email(
 # Testes de Busca
 # ============================================================================
 
-def test_get_user_by_id(auth: Auth, users: Users, user_create: UserCreate):
+async def test_get_user_by_id(auth: Auth, users: Users, user_create: UserCreate):
     """Testa buscar usuário por ID."""
     
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
     
     # Act
-    response = users.get_by_id(user_id=user.id)
+    response = await users.get_by_id(user_id=user.id)
     
     # Assert
     assert response.status_code == 200
@@ -340,16 +340,16 @@ def test_get_user_by_id(auth: Auth, users: Users, user_create: UserCreate):
     assert user_found.email == user.email
 
 
-def test_get_user_not_found(users: Users):
+async def test_get_user_not_found(users: Users):
     """Testa buscar usuário inexistente."""
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        users.get_by_id(user_id=99999)
+        await users.get_by_id(user_id=99999)
     
     assert exc_info.value.response.status_code == 404
 
 
-def test_list_users(auth: Auth, users: Users, user_create: UserCreate):
+async def test_list_users(auth: Auth, users: Users, user_create: UserCreate):
     """Testa listar usuários."""
     # Arrange - cria alguns usuários
     
@@ -359,12 +359,12 @@ def test_list_users(auth: Auth, users: Users, user_create: UserCreate):
             phone=fake.cellphone_number()[4:],
             email=fake.email(),
             password=fake.password(length=10),
-            expiration=(date.today() + timedelta(days=365)).isoformat(),
+            expiration=(datetime.today() + timedelta(days=365)).isoformat(),
         )
-        auth.register(payload=new_user)
+        await auth.register(payload=new_user)
     
     # Act
-    response = users.list()
+    response = await users.list()
     
     # Assert
     assert response.status_code == 200
@@ -376,29 +376,29 @@ def test_list_users(auth: Auth, users: Users, user_create: UserCreate):
 # Testes de Deleção
 # ============================================================================
 
-def test_delete_user_success(auth: Auth, users: Users, user_create: UserCreate):
+async def test_delete_user_success(auth: Auth, users: Users, user_create: UserCreate):
     """Testa deleção de usuário."""
     # Arrange
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
     
     # Act
-    response = users.delete(user_id=user.id)
+    response = await users.delete(user_id=user.id)
     
     # Assert
     assert response.status_code in [200, 204]
     
     # Verifica que não existe mais
     with pytest.raises(HTTPStatusError) as exc_info:
-        users.get_by_id(user_id=user.id)
+        await users.get_by_id(user_id=user.id)
     assert exc_info.value.response.status_code == 404
 
 
-def test_delete_user_not_found(users: Users):
+async def test_delete_user_not_found(users: Users):
     """Testa deleção de usuário inexistente."""
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        users.delete(user_id=99999)
+        await users.delete(user_id=99999)
     
     assert exc_info.value.response.status_code == 404
 
@@ -407,34 +407,34 @@ def test_delete_user_not_found(users: Users):
 # Testes de Ativação/Desativação
 # ============================================================================
 
-def test_deactivate_user(auth: Auth, users: Users, user_create: UserCreate):
+async def test_deactivate_user(auth: Auth, users: Users, user_create: UserCreate):
     """Testa desativar usuário."""
     # Arrange
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
     assert user.is_active is True
     
     # Act
     user_update = UserUpdate(is_active=False)
-    response = users.update(user_id=user.id, payload=user_update)
+    response = await users.update(user_id=user.id, payload=user_update)
     
     # Assert
     user_updated = UserRead.model_validate(response.json())
     assert user_updated.is_active is False
 
 
-def test_reactivate_user(auth: Auth, users: Users, user_create: UserCreate):
+async def test_reactivate_user(auth: Auth, users: Users, user_create: UserCreate):
     """Testa reativar usuário."""
     # Arrange - cria e desativa
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
     
     user_update = UserUpdate(is_active=False)
-    users.update(user_id=user.id, payload=user_update)
+    await users.update(user_id=user.id, payload=user_update)
     
     # Act - reativa
     user_update = UserUpdate(is_active=True)
-    response = users.update(user_id=user.id, payload=user_update)
+    response = await users.update(user_id=user.id, payload=user_update)
     
     # Assert
     user_updated = UserRead.model_validate(response.json())
@@ -445,17 +445,17 @@ def test_reactivate_user(auth: Auth, users: Users, user_create: UserCreate):
 # Testes de Autenticação
 # ============================================================================
 
-def test_login_success(auth: Auth, user_create: UserCreate):
+async def test_login_success(auth: Auth, user_create: UserCreate):
     """Testa login com sucesso."""
     # Arrange
-    auth.register(payload=user_create)
+    await auth.register(payload=user_create)
     
     # Act
     login_data = LoginIn(
         username=user_create.email,
         password=user_create.password,
     )
-    response = auth.login(payload=login_data)
+    response = await auth.login(payload=login_data)
     
     # Assert
     assert response.status_code == 200
@@ -464,10 +464,10 @@ def test_login_success(auth: Auth, user_create: UserCreate):
     assert data["token_type"] == "bearer"
 
 
-def test_login_invalid_password(auth: Auth, user_create: UserCreate):
+async def test_login_invalid_password(auth: Auth, user_create: UserCreate):
     """Testa login com senha incorreta."""
     # Arrange
-    auth.register(payload=user_create)
+    await auth.register(payload=user_create)
     
     # Act
     login_data = LoginIn(
@@ -477,12 +477,12 @@ def test_login_invalid_password(auth: Auth, user_create: UserCreate):
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        auth.login(payload=login_data)
+        await auth.login(payload=login_data)
     
     assert exc_info.value.response.status_code == 401
 
 
-def test_login_nonexistent_user(auth: Auth):
+async def test_login_nonexistent_user(auth: Auth):
     """Testa login com usuário inexistente."""
     
     login_data = LoginIn(
@@ -491,19 +491,19 @@ def test_login_nonexistent_user(auth: Auth):
     )
     
     with pytest.raises(HTTPStatusError) as exc_info:
-        auth.login(payload=login_data)
+        await auth.login(payload=login_data)
     
     assert exc_info.value.response.status_code == 401
 
 
-def test_login_inactive_user(auth: Auth, users: Users, user_create: UserCreate):
+async def test_login_inactive_user(auth: Auth, users: Users, user_create: UserCreate):
     """Testa login com usuário inativo."""
     # Arrange - cria e desativa
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
     
     user_update = UserUpdate(is_active=False)
-    users.update(user_id=user.id, payload=user_update)
+    await users.update(user_id=user.id, payload=user_update)
     
     # Act
     login_data = LoginIn(
@@ -513,7 +513,7 @@ def test_login_inactive_user(auth: Auth, users: Users, user_create: UserCreate):
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        auth.login(payload=login_data)
+        await auth.login(payload=login_data)
     
     assert exc_info.value.response.status_code in [401, 403]
 
@@ -522,13 +522,13 @@ def test_login_inactive_user(auth: Auth, users: Users, user_create: UserCreate):
 # Testes de Expiração
 # ============================================================================
 
-def test_expired_user_cannot_login(auth: Auth, users: Users, user_create: UserCreate):
+async def test_expired_user_cannot_login(auth: Auth, users: Users, user_create: UserCreate):
     """Testa que usuário expirado não pode fazer login."""
-    # Arrange - cria com expiração passada
-    user_create.expiration = (date.today() - timedelta(days=1)).isoformat()
+    
+    user_create.expiration = datetime.today() - timedelta(days=1)
     
     try:
-        response = auth.register(payload=user_create)
+        response = await auth.register(payload=user_create)
         user = UserRead.model_validate(response.json())
         
         # Act
@@ -539,7 +539,7 @@ def test_expired_user_cannot_login(auth: Auth, users: Users, user_create: UserCr
         
         # Assert
         with pytest.raises(HTTPStatusError) as exc_info:
-            auth.login(payload=login_data)
+            await auth.login(payload=login_data)
         
         assert exc_info.value.response.status_code in [401, 403]
     
@@ -552,10 +552,10 @@ def test_expired_user_cannot_login(auth: Auth, users: Users, user_create: UserCr
 # Testes de Permissões Admin
 # ============================================================================
 
-def test_admin_can_manage_users(auth: Auth, users: Users, user_create_admin: UserCreate):
+async def test_admin_can_manage_users(auth: Auth, users: Users, user_create_admin: UserCreate):
     """Testa que admin pode gerenciar usuários."""
     # Arrange - cria admin
-    response = auth.register(payload=user_create_admin)
+    response = await auth.register(payload=user_create_admin)
     admin = UserRead.model_validate(response.json())
     assert admin.is_admin is True
     
@@ -565,14 +565,14 @@ def test_admin_can_manage_users(auth: Auth, users: Users, user_create_admin: Use
         phone=fake.cellphone_number()[4:],
         email=fake.email(),
         password=fake.password(length=10),
-        expiration=(date.today() + timedelta(days=365)).isoformat(),
+        expiration=(datetime.today() + timedelta(days=365)).isoformat(),
     )
-    response = auth.register(payload=user_create_common)
+    response = await auth.register(payload=user_create_common)
     common_user = UserRead.model_validate(response.json())
     
     # Act - admin atualiza usuário comum
     user_update = UserUpdate(is_premium=True)
-    response = users.update(user_id=common_user.id, payload=user_update)
+    response = await users.update(user_id=common_user.id, payload=user_update)
     
     # Assert
     assert response.status_code == 200
@@ -582,10 +582,10 @@ def test_admin_can_manage_users(auth: Auth, users: Users, user_create_admin: Use
 # Testes de Integração (Fluxo Completo)
 # ============================================================================
 
-def test_complete_user_lifecycle(auth: Auth, users: Users, user_create: UserCreate):
+async def test_complete_user_lifecycle(auth: Auth, users: Users, user_create: UserCreate):
     """Testa ciclo completo: criar → atualizar → desativar → deletar."""
     # 1. Criar
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     assert response.status_code == 201
     user = UserRead.model_validate(response.json())
     user_id = user.id
@@ -595,27 +595,27 @@ def test_complete_user_lifecycle(auth: Auth, users: Users, user_create: UserCrea
         username=user_create.email,
         password=user_create.password,
     )
-    response = auth.login(payload=login_data)
+    response = await auth.login(payload=login_data)
     assert response.status_code == 200
     
     # 3. Buscar
-    response = users.get_by_id(user_id=user_id)
+    response = await users.get_by_id(user_id=user_id)
     assert response.status_code == 200
     
     # 4. Atualizar
     user_update = UserUpdate(name="Updated Name")
-    response = users.update(user_id=user_id, payload=user_update)
+    response = await users.update(user_id=user_id, payload=user_update)
     assert response.status_code == 200
     
     # 5. Desativar
     user_update = UserUpdate(is_active=False)
-    response = users.update(user_id=user_id, payload=user_update)
+    response = await users.update(user_id=user_id, payload=user_update)
     assert response.status_code == 200
     
     # 6. Deletar
-    response = users.delete(user_id=user_id)
+    response = await users.delete(user_id=user_id)
     assert response.status_code in [200, 204]
     
     # 7. Verificar que não existe mais
     with pytest.raises(HTTPStatusError):
-        users.get_by_id(user_id=user_id)
+        await users.get_by_id(user_id=user_id)

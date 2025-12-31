@@ -61,10 +61,10 @@ def category_create_no_color() -> CategoryCreate:
 # Testes de Criação
 # ============================================================================
 
-def test_create_category_success(categories: Categories, category_create_expense: CategoryCreate):
+async def test_create_category_success(categories: Categories, category_create_expense: CategoryCreate):
     """Testa criação de categoria com sucesso."""
     # Act
-    response = categories.create(payload=category_create_expense)
+    response = await categories.create(payload=category_create_expense)
     
     # Assert
     assert response.status_code == 201
@@ -75,30 +75,30 @@ def test_create_category_success(categories: Categories, category_create_expense
     assert category.id > 0
 
 
-def test_create_category_expense(categories: Categories, category_create_expense: CategoryCreate):
+async def test_create_category_expense(categories: Categories, category_create_expense: CategoryCreate):
     """Testa criação de categoria de despesa."""
     # Act
-    response = categories.create(payload=category_create_expense)
+    response = await categories.create(payload=category_create_expense)
     
     # Assert
     category = CategoryRead.model_validate(response.json())
     assert category.type == TransactionType.EXPENSE
 
 
-def test_create_category_income(categories: Categories, category_create_income: CategoryCreate):
+async def test_create_category_income(categories: Categories, category_create_income: CategoryCreate):
     """Testa criação de categoria de receita."""
     # Act
-    response = categories.create(payload=category_create_income)
+    response = await categories.create(payload=category_create_income)
     
     # Assert
     category = CategoryRead.model_validate(response.json())
     assert category.type == TransactionType.INCOME
 
 
-def test_create_category_without_color(categories: Categories, category_create_no_color: CategoryCreate):
+async def test_create_category_without_color(categories: Categories, category_create_no_color: CategoryCreate):
     """Testa criação de categoria sem cor."""
     # Act
-    response = categories.create(payload=category_create_no_color)
+    response = await categories.create(payload=category_create_no_color)
     
     # Assert
     assert response.status_code == 201
@@ -106,10 +106,10 @@ def test_create_category_without_color(categories: Categories, category_create_n
     assert category.name == category_create_no_color.name
 
 
-def test_create_category_duplicate_name(categories: Categories, category_create_expense: CategoryCreate):
+async def test_create_category_duplicate_name(categories: Categories, category_create_expense: CategoryCreate):
     """Testa que não pode criar categoria com nome duplicado."""
     # Arrange - cria primeira categoria
-    categories.create(payload=category_create_expense)
+    await categories.create(payload=category_create_expense)
     
     # Act - tenta criar com mesmo nome
     category_create_2 = CategoryCreate(
@@ -120,12 +120,12 @@ def test_create_category_duplicate_name(categories: Categories, category_create_
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.create(payload=category_create_2)
+        await categories.create(payload=category_create_2)
     
     assert exc_info.value.response.status_code == 409  # Conflict
 
 
-def test_create_category_missing_name(categories: Categories):
+async def test_create_category_missing_name(categories: Categories):
     """Testa criação sem nome."""
     # Arrange
     invalid_data = {
@@ -135,14 +135,14 @@ def test_create_category_missing_name(categories: Categories):
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.create(
+        await categories.create(
             payload=invalid_data,
         )
     
     assert exc_info.value.response.status_code == 422
 
 
-def test_create_category_missing_type(categories: Categories):
+async def test_create_category_missing_type(categories: Categories):
     """Testa criação sem tipo."""
     # Arrange
     invalid_data = {
@@ -152,14 +152,14 @@ def test_create_category_missing_type(categories: Categories):
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.create(
+        await categories.create(
             payload=invalid_data,
         )
     
     assert exc_info.value.response.status_code == 422
 
 
-def test_create_category_invalid_type(categories: Categories):
+async def test_create_category_invalid_type(categories: Categories):
     """Testa criação com tipo inválido."""
     # Arrange
     invalid_data = {
@@ -170,14 +170,14 @@ def test_create_category_invalid_type(categories: Categories):
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.create(
+        await categories.create(
             payload=invalid_data,
         )
     
     assert exc_info.value.response.status_code == 422
 
 
-def test_create_category_invalid_color_format(categories: Categories):
+async def test_create_category_invalid_color_format(categories: Categories):
     """Testa criação com formato de cor inválido."""
     # Arrange
     invalid_data = {
@@ -188,14 +188,14 @@ def test_create_category_invalid_color_format(categories: Categories):
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.create(
+        await categories.create(
             payload=invalid_data,
         )
     
     assert exc_info.value.response.status_code == 422
 
 
-def test_create_category_color_without_hash(categories: Categories):
+async def test_create_category_color_without_hash(categories: Categories):
     """Testa criação com cor sem #."""
     # Arrange
     invalid_data = {
@@ -206,14 +206,14 @@ def test_create_category_color_without_hash(categories: Categories):
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.create(
+        await categories.create(
             payload=invalid_data,
         )
     
     assert exc_info.value.response.status_code == 422
 
 
-def test_create_category_color_too_short(categories: Categories):
+async def test_create_category_color_too_short(categories: Categories):
     """Testa criação com cor muito curta."""
     # Arrange
     invalid_data = {
@@ -224,7 +224,7 @@ def test_create_category_color_too_short(categories: Categories):
     
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.create(
+        await categories.create(
             payload=invalid_data,
         )
     
@@ -235,7 +235,7 @@ def test_create_category_color_too_short(categories: Categories):
 # Testes de Listagem
 # ============================================================================
 
-def test_list_categories_success(categories: Categories, category_create_expense: CategoryCreate):
+async def test_list_categories_success(categories: Categories, category_create_expense: CategoryCreate):
     """Testa listagem de categorias com sucesso."""
     # Arrange - cria algumas categorias
     for i in range(3):
@@ -244,10 +244,10 @@ def test_list_categories_success(categories: Categories, category_create_expense
             type=TransactionType.EXPENSE,
             color="#FF5733",
         )
-        categories.create(payload=category)
+        await categories.create(payload=category)
     
     # Act
-    response = categories.list()
+    response = await categories.list()
     
     # Assert
     assert response.status_code == 200
@@ -258,10 +258,10 @@ def test_list_categories_success(categories: Categories, category_create_expense
     assert len(data["items"]) >= 3
 
 
-def test_list_categories_empty(categories: Categories):
+async def test_list_categories_empty(categories: Categories):
     """Testa listagem quando não há categorias (ou lista existentes)."""
     # Act
-    response = categories.list()
+    response = await categories.list()
     
     # Assert
     assert response.status_code == 200
@@ -271,7 +271,7 @@ def test_list_categories_empty(categories: Categories):
     assert isinstance(data["items"], list)
 
 
-def test_list_categories_with_type_filter(categories: Categories):
+async def test_list_categories_with_type_filter(categories: Categories):
     """Testa listagem com filtro de tipo."""
     # Arrange - cria categorias de diferentes tipos
     expense_cat = CategoryCreate(
@@ -285,11 +285,11 @@ def test_list_categories_with_type_filter(categories: Categories):
         color="#00FF00",
     )
     
-    categories.create(payload=expense_cat)
-    categories.create(payload=income_cat)
+    await categories.create(payload=expense_cat)
+    await categories.create(payload=income_cat)
     
     # Act - filtra por expense
-    response = categories.list(params={"type": "expense"})
+    response = await categories.list(params={"type": "expense"})
     
     # Assert
     assert response.status_code == 200
@@ -302,7 +302,7 @@ def test_list_categories_with_type_filter(categories: Categories):
                 assert item["type"] == "expense"
 
 
-def test_list_categories_pagination(categories: Categories):
+async def test_list_categories_pagination(categories: Categories):
     """Testa paginação da listagem."""
     # Arrange - cria várias categorias
     for i in range(25):
@@ -311,10 +311,10 @@ def test_list_categories_pagination(categories: Categories):
             type=TransactionType.EXPENSE,
             color="#FF5733",
         )
-        categories.create(payload=category)
+        await categories.create(payload=category)
     
     # Act - página 1
-    response_page1 = categories.list(params={"page": 1, "page_size": 10})
+    response_page1 = await categories.list(params={"page": 1, "page_size": 10})
     
     # Assert
     assert response_page1.status_code == 200
@@ -323,7 +323,7 @@ def test_list_categories_pagination(categories: Categories):
     assert len(data_page1["items"]) <= 10
 
 
-def test_list_categories_with_search(categories: Categories):
+async def test_list_categories_with_search(categories: Categories):
     """Testa listagem com busca por nome."""
     # Arrange
     unique_name = f"Unique_{fake.word()}"
@@ -332,10 +332,10 @@ def test_list_categories_with_search(categories: Categories):
         type=TransactionType.EXPENSE,
         color="#FF5733",
     )
-    categories.create(payload=category)
+    await categories.create(payload=category)
     
     # Act
-    response = categories.list(params={"name": unique_name})
+    response = await categories.list(params={"name": unique_name})
     
     # Assert
     assert response.status_code == 200
@@ -350,14 +350,14 @@ def test_list_categories_with_search(categories: Categories):
 # Testes de Busca por ID
 # ============================================================================
 
-def test_get_category_by_id_success(categories: Categories, category_create_expense: CategoryCreate):
+async def test_get_category_by_id_success(categories: Categories, category_create_expense: CategoryCreate):
     """Testa buscar categoria por ID."""
     # Arrange
-    response = categories.create(payload=category_create_expense)
+    response = await categories.create(payload=category_create_expense)
     category = CategoryRead.model_validate(response.json())
     
     # Act
-    response = categories.get_by_id(cat_id=category.id)
+    response = await categories.get_by_id(cat_id=category.id)
     
     # Assert
     assert response.status_code == 200
@@ -367,20 +367,20 @@ def test_get_category_by_id_success(categories: Categories, category_create_expe
     assert category_found.type == category.type
 
 
-def test_get_category_not_found(categories: Categories):
+async def test_get_category_not_found(categories: Categories):
     """Testa buscar categoria inexistente."""
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.get_by_id(cat_id=99999)
+        await categories.get_by_id(cat_id=99999)
     
     assert exc_info.value.response.status_code == 404
 
 
-def test_get_category_invalid_id(categories: Categories):
+async def test_get_category_invalid_id(categories: Categories):
     """Testa buscar categoria com ID inválido."""
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.get_by_id(
+        await categories.get_by_id(
             cat_id="invalid",
         )
     
@@ -391,38 +391,38 @@ def test_get_category_invalid_id(categories: Categories):
 # Testes de Deleção
 # ============================================================================
 
-def test_delete_category_success(categories: Categories, category_create_expense: CategoryCreate):
+async def test_delete_category_success(categories: Categories, category_create_expense: CategoryCreate):
     """Testa deleção de categoria com sucesso."""
     # Arrange
-    response = categories.create(payload=category_create_expense)
+    response = await categories.create(payload=category_create_expense)
     category = CategoryRead.model_validate(response.json())
     
     # Act
-    response = categories.delete(cat_id=category.id)
+    response = await categories.delete(cat_id=category.id)
     
     # Assert
     assert response.status_code == 200
     
     # Verifica que não existe mais
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.get_by_id(cat_id=category.id)
+        await categories.get_by_id(cat_id=category.id)
     assert exc_info.value.response.status_code == 404
 
 
-def test_delete_category_not_found(categories: Categories):
+async def test_delete_category_not_found(categories: Categories):
     """Testa deleção de categoria inexistente."""
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.delete(cat_id=99999)
+        await categories.delete(cat_id=99999)
     
     assert exc_info.value.response.status_code == 404
 
 
-def test_delete_category_invalid_id(categories: Categories):
+async def test_delete_category_invalid_id(categories: Categories):
     """Testa deleção com ID inválido."""
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.delete(
+        await categories.delete(
             cat_id="invalid",
         )
     
@@ -433,37 +433,37 @@ def test_delete_category_invalid_id(categories: Categories):
 # Testes de Integração (Fluxo Completo)
 # ============================================================================
 
-def test_complete_category_lifecycle(categories: Categories, category_create_expense: CategoryCreate):
+async def test_complete_category_lifecycle(categories: Categories, category_create_expense: CategoryCreate):
     """Testa ciclo completo: criar → buscar → listar → deletar."""
     # 1. Criar
-    response = categories.create(payload=category_create_expense)
+    response = await categories.create(payload=category_create_expense)
     assert response.status_code == 201
     category = CategoryRead.model_validate(response.json())
     category_id = category.id
     
     # 2. Buscar por ID
-    response = categories.get_by_id(cat_id=category_id)
+    response = await categories.get_by_id(cat_id=category_id)
     assert response.status_code == 200
     found_category = CategoryRead.model_validate(response.json())
     assert found_category.id == category_id
     
     # 3. Listar todas
-    response = categories.list()
+    response = await categories.list()
     assert response.status_code == 200
     data = response.json()
     assert any(item["id"] == category_id for item in data["items"])
     
     # 4. Deletar
-    response = categories.delete(cat_id=category_id)
+    response = await categories.delete(cat_id=category_id)
     assert response.status_code == 200
     
     # 5. Verificar que não existe mais
     with pytest.raises(HTTPStatusError) as exc_info:
-        categories.get_by_id(cat_id=category_id)
+        await categories.get_by_id(cat_id=category_id)
     assert exc_info.value.response.status_code == 404
 
 
-def test_create_multiple_categories_different_types(categories: Categories):
+async def test_create_multiple_categories_different_types(categories: Categories):
     """Testa criar múltiplas categorias de tipos diferentes."""
     # Arrange & Act
     expense_cat = CategoryCreate(
@@ -477,8 +477,8 @@ def test_create_multiple_categories_different_types(categories: Categories):
         color="#00FF00",
     )
     
-    response1 = categories.create(payload=expense_cat)
-    response2 = categories.create(payload=income_cat)
+    response1 = await categories.create(payload=expense_cat)
+    response2 = await categories.create(payload=income_cat)
     
     # Assert
     assert response1.status_code == 201
@@ -502,7 +502,7 @@ def test_create_multiple_categories_different_types(categories: Categories):
     ("invalid_type", False),
     ("", False),
 ])
-def test_create_category_type_validation(categories: Categories, category_type: str, expected_valid: bool):
+async def test_create_category_type_validation(categories: Categories, category_type: str, expected_valid: bool):
     """Testa validação de tipo com múltiplos valores."""
     # Arrange
     data = {
@@ -513,13 +513,13 @@ def test_create_category_type_validation(categories: Categories, category_type: 
     
     # Act & Assert
     if expected_valid:
-        response = categories.create(
+        response = await categories.create(
             payload=data,
         )
         assert response.status_code == 201
     else:
         with pytest.raises(HTTPStatusError) as exc_info:
-            categories.create(
+            await categories.create(
                 payload=data,
             )
         assert exc_info.value.response.status_code == 422
@@ -534,7 +534,7 @@ def test_create_category_type_validation(categories: Categories, category_type: 
     ("invalid", False),   # Inválido
     (None, True),         # Opcional
 ])
-def test_create_category_color_validation(categories: Categories, color: str, expected_valid: bool):
+async def test_create_category_color_validation(categories: Categories, color: str, expected_valid: bool):
     """Testa validação de cor com múltiplos valores."""
     # Arrange
     data = {
@@ -546,13 +546,13 @@ def test_create_category_color_validation(categories: Categories, color: str, ex
     
     # Act & Assert
     if expected_valid:
-        response = categories.create(
+        response = await categories.create(
             payload=data,
         )
         assert response.status_code == 201
     else:
         with pytest.raises(HTTPStatusError) as exc_info:
-            categories.create(
+            await categories.create(
                 payload=data,
             )
         assert exc_info.value.response.status_code == 422
@@ -566,7 +566,7 @@ def test_create_category_color_validation(categories: Categories, color: str, ex
     "A",  # Nome muito curto
     "X" * 100,  # Nome muito longo
 ])
-def test_create_category_various_names(categories: Categories, name: str):
+async def test_create_category_various_names(categories: Categories, name: str):
     """Testa criação com vários tipos de nomes."""
     # Arrange
     category = CategoryCreate(
@@ -577,7 +577,7 @@ def test_create_category_various_names(categories: Categories, name: str):
     
     # Act
     try:
-        response = categories.create(payload=category)
+        response = await categories.create(payload=category)
         
         # Assert
         if len(name) > 0:  # Nomes válidos
@@ -593,7 +593,7 @@ def test_create_category_various_names(categories: Categories, name: str):
 # Testes de Casos Especiais
 # ============================================================================
 
-def test_category_name_case_sensitive(categories: Categories):
+async def test_category_name_case_sensitive(categories: Categories):
     """Testa se nomes são case-sensitive."""
     # Arrange
     cat1 = CategoryCreate(
@@ -608,11 +608,11 @@ def test_category_name_case_sensitive(categories: Categories):
     )
     
     # Act
-    response1 = categories.create(payload=cat1)
+    response1 = await categories.create(payload=cat1)
     
     # Pode ou não aceitar dependendo da implementação
     try:
-        response2 = categories.create(payload=cat2)
+        response2 = await categories.create(payload=cat2)
         # Se aceitar, os IDs devem ser diferentes
         if response2.status_code == 201:
             c1 = CategoryRead.model_validate(response1.json())
@@ -623,7 +623,7 @@ def test_category_name_case_sensitive(categories: Categories):
         assert exc.response.status_code == 409
 
 
-def test_category_with_special_characters_in_name(categories: Categories):
+async def test_category_with_special_characters_in_name(categories: Categories):
     """Testa categoria com caracteres especiais no nome."""
     # Arrange
     category = CategoryCreate(
@@ -633,7 +633,7 @@ def test_category_with_special_characters_in_name(categories: Categories):
     )
     
     # Act
-    response = categories.create(payload=category)
+    response = await categories.create(payload=category)
     
     # Assert
     assert response.status_code == 201
@@ -641,7 +641,7 @@ def test_category_with_special_characters_in_name(categories: Categories):
     assert created.name == "Café & Restaurante"
 
 
-def test_category_with_emoji_in_name(categories: Categories):
+async def test_category_with_emoji_in_name(categories: Categories):
     """Testa categoria com emoji no nome."""
     # Arrange
     category = CategoryCreate(
@@ -651,7 +651,7 @@ def test_category_with_emoji_in_name(categories: Categories):
     )
     
     # Act
-    response = categories.create(payload=category)
+    response = await categories.create(payload=category)
     
     # Assert
     assert response.status_code == 201

@@ -1,6 +1,6 @@
 """
 Fixtures compartilhadas para todos os testes.
-Usa PostgreSQL de testes (mais confiável que SQLite).
+Usa PostgreSQL de testes com transações otimizadas.
 """
 
 import sys
@@ -10,11 +10,10 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import asyncio
 from datetime import date, timedelta
-from typing import AsyncGenerator, Generator
+from typing import AsyncGenerator
 
-from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.ext.asyncio import async_sessionmaker
+from httpx import AsyncClient, ASGITransport
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 from sqlalchemy.pool import NullPool
 import pytest
 from faker import Faker
@@ -25,61 +24,60 @@ from app.db.session import get_db
 from app.db.base import Base
 from app.core.config import settings
 from app.schemas.user import UserCreate
-from app.core.config import settings
 from tests.api_clients import Auth
 
-TEST_DATABASE_URL = settings.database_url.replace(settings.DB_NAME, f'{settings.DB_NAME}_test')
+# URL do banco de testes
+TEST_DATABASE_URL = settings.database_url.replace(
+    settings.DB_NAME, 
+    f'{settings.DB_NAME}_test'
+)
 
+# Engine otimizado
 test_engine = create_async_engine(
     TEST_DATABASE_URL,
     echo=False,
     poolclass=NullPool,
+    future=True,
 )
 
 TestSessionLocal = async_sessionmaker(
     test_engine,
     class_=AsyncSession,
-    autocommit=False,
-    autoflush=False,
     expire_on_commit=False,
 )
 
 
 @pytest.fixture(scope="session")
-def event_loop() -> Generator:
-    """Cria um event loop para toda a sessão de testes."""
+def event_loop():
+    """Event loop para toda a sessão de testes."""
+    
     loop = asyncio.new_event_loop()
     yield loop
     loop.close()
 
 
-@pytest.fixture(scope="function", autouse=True)
+@pytest.fixture(scope="session", autouse=True)
 async def setup_test_database():
     """
-    Configura o banco de testes.
-    - Cria todas as tabelas
+    Prepara o banco de testes UMA VEZ.
+    - Drop/Create tables
     - Inicializa admin user
-    - Limpa após os testes
     """
-
+    # Drop e recria tabelas
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     
-    async with TestSessionLocal() as session:
-        await initialize_admin_user(session)
-    
-    async def get_test_db() -> AsyncGenerator[AsyncSession, None]:
-        async with TestSessionLocal() as session:
-            try:
-                yield session
-            finally:
-                await session.rollback()
-    
-    app.dependency_overrides[get_db] = get_test_db
+    # Cria admin inicial (fora da transação de teste)
+    async with test_engine.connect() as conn:
+        async with conn.begin():
+            session = AsyncSession(bind=conn, expire_on_commit=False)
+            await initialize_admin_user(session)
+            await session.flush()
     
     yield
     
+    # Cleanup final
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
     
@@ -89,30 +87,92 @@ async def setup_test_database():
 @pytest.fixture
 async def db_session() -> AsyncGenerator[AsyncSession, None]:
     """
-    Sessão de banco de dados para testes.
-    Faz rollback automático após cada teste.
+    Sessão com commit mockado para rollback automático.
+    Cada teste é isolado em uma transação.
     """
-    async with TestSessionLocal() as session:
-        yield session
-        await session.rollback()
+    connection = await test_engine.connect()
+    transaction = await connection.begin()
+    
+    session = AsyncSession(
+        bind=connection,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint"
+    )
+    
+    # Mock do commit - transforma em flush
+    async def mock_commit():
+        """Commit vira flush - não persiste de verdade."""
+        await session.flush()
+    
+    original_commit = session.commit
+    session.commit = mock_commit
+    
+    yield session
+    
+    # Restaura commit original
+    session.commit = original_commit
+    
+    # Rollback desfaz tudo
+    await session.close()
+    await transaction.rollback()
+    await connection.close()
 
 
 @pytest.fixture
-def client() -> TestClient:
-    """Cliente de teste do FastAPI."""
-    return TestClient(app)
+async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
+    """
+    Cliente HTTP async para testes.
+    Usa a mesma sessão do db_session (com rollback).
+    """
+    async def override_get_db():
+        yield db_session
+    
+    app.dependency_overrides[get_db] = override_get_db
+    
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+        follow_redirects=True,
+    ) as ac:
+        yield ac
+    
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture
-def auth_headers() -> dict:
-    """Headers de autenticação para testes."""
-    return {
-        "Authorization": "Bearer fake-token-for-testing"
-    }
+def auth(client: AsyncClient) -> Auth:
+    """Client para endpoints de autenticação."""
+    return Auth(
+        client=client,
+        headers={'x-bot-secret': settings.BOT_API_SECRET},
+    )
+
+
+@pytest.fixture(scope="session")
+def fake() -> Faker:
+    """
+    Instância do Faker para gerar dados.
+    Scope session para reutilizar.
+    """
+    Faker.seed(12345)  # Seed fixo para testes determinísticos
+    return Faker('pt_BR')
 
 
 @pytest.fixture
-def sample_category_data():
+def user_create(fake: Faker) -> UserCreate:
+    """Dados válidos para criar usuário."""
+    return UserCreate(
+        name=fake.name(),
+        phone=fake.cellphone_number()[4:],  # Remove +55
+        email=fake.email(),
+        password=fake.password(length=10),
+        expiration=(date.today() + timedelta(days=365)).isoformat(),
+        is_premium=True,
+    )
+
+
+@pytest.fixture
+def sample_category_data() -> dict:
     """Dados de exemplo para criar categoria."""
     return {
         "name": "Test Category",
@@ -122,7 +182,7 @@ def sample_category_data():
 
 
 @pytest.fixture
-def sample_transaction_data():
+def sample_transaction_data() -> dict:
     """Dados de exemplo para criar transação."""
     return {
         "amount": 100.50,
@@ -133,28 +193,13 @@ def sample_transaction_data():
     }
 
 
-@pytest.fixture
-def fake():
-    return Faker('pt_BR')
-
-
-@pytest.fixture
-def user_create(fake: Faker) -> UserCreate:
-    return UserCreate(
-        name=fake.name(),
-        phone=fake.phone_number(),
-        email=fake.email(),
-        password=fake.password(length=10),
-        expiration=(date.today() + timedelta(days=365)).isoformat(),
-        is_premium=True,
+def pytest_configure(config):
+    """Configurações globais do pytest."""
+    config.addinivalue_line(
+        "markers",
+        "slow: marca testes lentos"
     )
-
-
-@pytest.fixture
-def auth(client) -> Auth:
-    return Auth(
-        client=client,
-        headers={
-            'x-bot-secret': settings.BOT_API_SECRET,
-        },
+    config.addinivalue_line(
+        "markers",
+        "integration: marca testes de integração"
     )

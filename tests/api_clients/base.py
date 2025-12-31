@@ -1,5 +1,4 @@
-from fastapi.testclient import TestClient
-from httpx import Response
+from httpx import AsyncClient, Response
 from pydantic import BaseModel
 
 
@@ -8,14 +7,14 @@ class BaseAPIClient:
 
     def __init__(
         self,
-        client: TestClient,
+        client: AsyncClient,
         headers: dict | None = None,
     ) -> None:
         
         self._client = client
         self._headers = headers or {}
     
-    def request(
+    async def request(
         self,
         method: str,
         url: str,
@@ -27,7 +26,7 @@ class BaseAPIClient:
         if body is not None and isinstance(body, BaseModel):
             body = body.model_dump(mode='json', exclude_unset=True)
 
-        response = self._client.request(
+        response = await self._client.request(
             method,
             url,
             headers=headers if headers is not None else self._headers,
@@ -38,7 +37,7 @@ class BaseAPIClient:
         response.raise_for_status()
         return response
     
-    def get(
+    async def get(
         self,
         url: str,
         headers: dict | None = None,
@@ -46,7 +45,7 @@ class BaseAPIClient:
         params: dict | None = None,
     ) -> Response:
 
-        return self.request(
+        return await self.request(
             method='GET',
             url=url,
             headers=headers,
@@ -54,7 +53,7 @@ class BaseAPIClient:
             params=params,
         )
     
-    def post(
+    async def post(
         self,
         url: str,
         headers: dict | None = None,
@@ -62,7 +61,7 @@ class BaseAPIClient:
         params: dict | None = None,
     ) -> Response:
 
-        return self.request(
+        return await self.request(
             method='POST',
             url=url,
             headers=headers,
@@ -70,7 +69,7 @@ class BaseAPIClient:
             params=params,
         )
     
-    def put(
+    async def put(
         self,
         url: str,
         headers: dict | None = None,
@@ -78,7 +77,7 @@ class BaseAPIClient:
         params: dict | None = None,
     ) -> Response:
 
-        return self.request(
+        return await self.request(
             method='PUT',
             url=url,
             headers=headers,
@@ -86,7 +85,7 @@ class BaseAPIClient:
             params=params,
         )
     
-    def delete(
+    async def delete(
         self,
         url: str,
         headers: dict | None = None,
@@ -94,7 +93,7 @@ class BaseAPIClient:
         params: dict | None = None,
     ) -> Response:
 
-        return self.request(
+        return await self.request(
             method='DELETE',
             url=url,
             headers=headers,

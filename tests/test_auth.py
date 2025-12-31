@@ -1,5 +1,3 @@
-from datetime import date, timedelta
-
 import pytest
 from httpx import HTTPStatusError
 from faker import Faker
@@ -13,7 +11,7 @@ from tests.api_clients import Auth
 fake = Faker('pt_BR')
 
 
-def test_admin_user_creation(
+async def test_admin_user_creation(
     auth: Auth
 ):
     """
@@ -22,7 +20,7 @@ def test_admin_user_creation(
     pois ele deve ser criado automaticamente na inicialização da aplicação.
     """
 
-    response = auth.login(
+    response = await auth.login(
         payload=LoginIn(
             username=settings.FIRST_ADMIN_EMAIL,
             password=settings.FIRST_ADMIN_PASSWORD,
@@ -32,12 +30,12 @@ def test_admin_user_creation(
     assert token
 
 
-def test_user_registration(
+async def test_user_registration(
     auth: Auth,
     user_create: UserCreate,
 ):
 
-    response = auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
     assert response.status_code == 201, response.text
     
     user_read = UserRead.model_validate(response.json())
@@ -51,13 +49,13 @@ def test_user_registration(
     assert user_read.is_admin == user_create.is_admin
 
 
-def test_registration_without_bot_secret(
+async def test_registration_without_bot_secret(
     auth: Auth,
     user_create: UserCreate,
 ):
 
     with pytest.raises(HTTPStatusError) as exc_info:
-        auth.register(
+        await auth.register(
             payload=user_create,
             headers={},
         )
@@ -65,14 +63,14 @@ def test_registration_without_bot_secret(
     assert exc_info.value.response.status_code == 401
 
 
-def test_login(
+async def test_login(
     auth: Auth,
     user_create: UserCreate,
 ):
 
-    auth.register(payload=user_create)
+    await auth.register(payload=user_create)
 
-    response = auth.login(
+    response = await auth.login(
         payload=LoginIn(
             username=user_create.email,
             password=user_create.password,
@@ -84,16 +82,16 @@ def test_login(
     assert token
 
 
-def test_login_non_premium_user(
+async def test_login_non_premium_user(
     auth: Auth,
     user_create: UserCreate,
 ):
 
     user_create.is_premium = False
-    auth.register(payload=user_create)
+    await auth.register(payload=user_create)
 
     with pytest.raises(HTTPStatusError) as exc_info:
-        auth.login(
+        await auth.login(
             payload=LoginIn(
                 username=user_create.email,
                 password=user_create.password,

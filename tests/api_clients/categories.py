@@ -1,59 +1,54 @@
 from httpx import Response
 
-from app.schemas.categories import (
-    CategoryCreate,
-    CategoryRead,
-    QueryCategories,
-    PaginatedCategories,
-)
+from app.schemas.categories import CategoryCreate
 from .base import BaseAPIClient
 
 
 class Categories(BaseAPIClient):
     """API client for category-related endpoints."""
 
-    def create(
+    async def create(
         self,
         payload: CategoryCreate,
         headers: dict | None = None,
     ) -> Response:
         """Create a new category."""
-        return self.post(
+        return await self.post(
             url='/categories/',
             headers=headers,
             body=payload,
         )
 
-    def list(
+    async def list(
         self,
         headers: dict | None = None,
         params: dict | None = None,
     ) -> Response:
         """List all categories with optional filters."""
-        return self.get(
+        return await self.get(
             url='/categories/',
             headers=headers,
             params=params,
         )
 
-    def get_by_id(
+    async def get_by_id(
         self,
         cat_id: int,
         headers: dict | None = None,
     ) -> Response:
         """Get a category by ID."""
-        return self.get(
+        return await self.get(
             url=f'/categories/{cat_id}',
             headers=headers,
         )
 
-    def delete(
+    async def delete(
         self,
         cat_id: int,
         headers: dict | None = None,
     ) -> Response:
         """Delete a category by ID."""
-        return super().delete(
+        return await super().delete(
             url=f'/categories/{cat_id}',
             headers=headers,
         )

@@ -6,71 +6,71 @@ from .base import BaseAPIClient
 class Users(BaseAPIClient):
     """API client for user-related endpoints."""
 
-    def list(
+    async def list(
         self,
         headers: dict | None = None,
         params: dict | None = None,
     ) -> Response:
         
-        return self.get(
+        return await self.get(
             url='/users/',
             headers=headers,
             params=params,
         )
 
-    def get_me(
+    async def get_me(
         self,
         headers: dict | None = None,
     ) -> Response:
 
-        return self.get(
+        return await self.get(
             url='/users/me',
             headers=headers,
         )
     
-    def find(
+    async def find(
         self,
         headers: dict | None = None,
         params: dict | None = None,
     ) -> Response:
 
-        return self.get(
+        return await self.get(
             url='/users/find',
             headers=headers,
             params=params,
         )
 
-    def get_by_id(
+    async def get_by_id(
         self,
         user_id: int,
         headers: dict | None = None,
     ) -> Response:
 
-        return self.get(
+        return await self.get(
             url=f'/users/{user_id}',
             headers=headers,
         )
     
-    def update(
+    async def update(
         self,
         user_id: int,
         payload: dict,
         headers: dict | None = None,
     ) -> Response:
 
-        return self.put(
+        return await self.put(
             url=f'/users/{user_id}',
             headers=headers,
             body=payload,
         )
 
-    def delete(
+    async def delete(
         self,
         user_id: int,
         headers: dict | None = None,
     ) -> Response:
 
-        return super().delete(
+        return await super().delete(
             url=f'/users/{user_id}',
             headers=headers,
         )
