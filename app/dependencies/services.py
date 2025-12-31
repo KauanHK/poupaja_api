@@ -7,10 +7,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.repositories.category import CategoryRepository
 from app.repositories.transaction import TransactionRepository
+from app.repositories.users import UserRepository
 from app.services.categories import CategoryService
 from app.services.transaction import TransactionService
+from app.services.users import UserService
 
 DBSession = Annotated[AsyncSession, Depends(get_db)]
+
+
+def get_user_repository(db: DBSession) -> UserRepository:
+    """Factory para criar UserRepository."""
+    return UserRepository(db)
 
 
 def get_transaction_repository(db: DBSession) -> TransactionRepository:
@@ -21,6 +28,13 @@ def get_transaction_repository(db: DBSession) -> TransactionRepository:
 def get_category_repository(db: DBSession) -> CategoryRepository:
     """Factory para criar CategoryRepository."""
     return CategoryRepository(db)
+
+
+def get_user_service(
+    user_repo: UserRepository = Depends(get_user_repository),
+) -> UserService:
+    """Factory para criar UserService."""
+    return UserService(user_repo)
 
 
 def get_transaction_service(
@@ -45,4 +59,9 @@ TransactionServiceDep = Annotated[
 CategoryServiceDep = Annotated[
     CategoryService,
     Depends(get_category_service)
+]
+
+UserServiceDep = Annotated[
+    UserService,
+    Depends(get_user_service)
 ]

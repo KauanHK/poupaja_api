@@ -22,10 +22,6 @@ class NotFound(NotFound):
 
 
 class AlreadyExists(AppException):
-    """Usuário já existe (409)."""
-
-
-class AlreadyExists(AppException):
     """Categoria já existe (409)."""
 
 

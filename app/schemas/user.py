@@ -1,6 +1,7 @@
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.core.exceptions import InvalidSearchCriteria
+from app.schemas.common import Paginated
 from app.core.types.user import Username, Email, Phone, PlainPassword, ExpirationDate
 from app.core.types.common import (
     Id,
@@ -68,7 +69,7 @@ class UserUpdate(BaseModel):
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 
 
-class QueryUsers(BaseModel):
+class QueryUsers(Paginated):
     """Queries para consulta de transações."""
 
     phone: str | None = None
@@ -82,12 +83,11 @@ class UserSearchParams(BaseModel):
     phone: Phone | None = None
     email: Email | None = None
 
-    @model_validator(mode="after")
+    @model_validator(mode='after')
     def check_only_one_param(self):
 
-        provided_params = [v for v in self.model_dump().values() if v is not None]
-
+        provided_params = self.model_dump(exclude_unset=True)
         if not provided_params:
-            raise InvalidSearchCriteria("Você deve fornecer phone ou email.")
+            raise InvalidSearchCriteria('Você deve fornecer phone ou email.')
 
         return self

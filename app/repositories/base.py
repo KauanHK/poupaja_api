@@ -1,5 +1,7 @@
+from abc import ABC, abstractmethod
 from typing import Generic, TypeVar, Type, Sequence, Any
-from sqlalchemy import select
+
+from sqlalchemy import Select, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel
 
@@ -10,7 +12,7 @@ CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel)
 UpdateSchemaType = TypeVar("UpdateSchemaType", bound=BaseModel)
 
 
-class BaseRepository(Generic[ModelType]):
+class BaseRepository(Generic[ModelType], ABC):
     """
     Repository base genérico com operações CRUD comuns.
     
@@ -40,10 +42,11 @@ class BaseRepository(Generic[ModelType]):
             ModelType | None: Registro encontrado ou None.
         """
 
-        return await self.db.get(self.model, id)
+        return await self.db.get_one(self.model, id)
 
     async def get_all(
         self,
+        filters: BaseModel | None = None,
         limit: int | None = None,
         skip: int = 0,
     ) -> Sequence[ModelType]:
@@ -59,6 +62,8 @@ class BaseRepository(Generic[ModelType]):
         """
 
         stmt = select(self.model)
+        if filters is not None:
+            stmt = self.get_select(stmt, filters)
 
         if limit is not None:
             stmt = stmt.limit(limit)
@@ -262,3 +267,30 @@ class BaseRepository(Generic[ModelType]):
 
         obj = await self.get_by_id(id)
         return obj is not None
+    
+    async def count(self, filters: BaseModel | None = None) -> int:
+        """
+        Conta total de registros.
+
+        Args:
+            filters: Filtros opcionais.
+
+        Returns:
+            int: Total de usuários.
+        """
+
+        stmt = select(func.count(self.model.id))
+
+        if filters is not None:
+            stmt = self.get_select(stmt, filters)
+
+        result = await self.db.execute(stmt)
+        return result.scalar() or 0
+    
+    @abstractmethod
+    def get_select(
+        self,
+        stmt: Select,
+        filters: BaseModel,
+    ) -> Select:
+        ...
