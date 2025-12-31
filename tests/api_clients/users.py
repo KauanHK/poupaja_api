@@ -6,7 +6,7 @@ from .base import BaseAPIClient
 class Users(BaseAPIClient):
     """API client for user-related endpoints."""
 
-    def list_users(
+    def list(
         self,
         headers: dict | None = None,
         params: dict | None = None,
@@ -40,7 +40,7 @@ class Users(BaseAPIClient):
             params=params,
         )
 
-    def get_user_by_id(
+    def get_by_id(
         self,
         user_id: int,
         headers: dict | None = None,
@@ -70,7 +70,7 @@ class Users(BaseAPIClient):
         headers: dict | None = None,
     ) -> Response:
 
-        return self.delete(
+        return super().delete(
             url=f'/users/{user_id}',
             headers=headers,
         )
