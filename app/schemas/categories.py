@@ -1,6 +1,12 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.types.common import Id, Description, ColorHex
+from app.core.types.common import (
+    Id,
+    Description,
+    ColorHex,
+    PageSize,
+    Page,
+)
 from app.core.types.transaction import TransactionType
 from app.core.types.category import NameContainsStr
 
@@ -19,13 +25,16 @@ class CategoryRead(BaseModel):
     id: Id
     name: Description
     type: TransactionType
-    color: ColorHex
+    color: ColorHex | None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class QueryCategories(BaseModel):
     """Filtros para consulta de categorias."""
+
+    page: Page = 1
+    page_size: PageSize = 20
 
     type: TransactionType | None = None
     name_contains: NameContainsStr | None = None

@@ -111,19 +111,6 @@ class CategoryRepository(BaseRepository[TransactionCategory]):
         result = await self.db.execute(stmt)
         return result.scalars().all()
 
-    async def create(self, data: CategoryCreate) -> TransactionCategory:
-        """
-        Cria uma categoria.
-
-        Args:
-            data: Dados da categoria.
-
-        Returns:
-            TransactionCategory: Categoria criada.
-        """
-
-        return await self.create_from_schema(schema=data)
-
     async def update(self, category: TransactionCategory) -> TransactionCategory:
         """
         Atualiza uma categoria.

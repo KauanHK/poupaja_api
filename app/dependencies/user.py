@@ -6,7 +6,7 @@ from jose.exceptions import JWTError
 from app.models.user import User
 from app.db.session import get_db
 from app.core.security import decode_access_token
-from app.core.exceptions import UserNotFound
+from app.core.exceptions import NotFound
 from app.services import user_service
 
 auth_scheme = HTTPBearer(auto_error=False)
@@ -77,7 +77,7 @@ async def get_current_user(
             db=db,
             user_id=user_id,
         )
-    except UserNotFound:
+    except NotFound:
         return None
 
 

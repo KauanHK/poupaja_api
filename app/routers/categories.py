@@ -48,6 +48,8 @@ async def list_categories(
 
     return await service.get_categories_paginated(
         filters=query,
+        page_size=query.page_size,
+        page=query.page,
     )
 
 

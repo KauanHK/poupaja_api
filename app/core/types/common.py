@@ -42,9 +42,11 @@ Description = Annotated[
 ColorHex = Annotated[
     str,
     Field(
-        ...,
-        description="Cor em formato hexadecimal",
-        pattern="^#(?:[0-9a-fA-F]{3}){1,2}$",
+        description="Cor em formato hexadecimal (ex: #FF5733 ou #FF5733FF com alpha)",
+        examples=["#FF5733", "#00FF00", "#0000FFFF"],
+        min_length=7,
+        max_length=9,
+        pattern=r"^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$",
     ),
 ]
 
@@ -57,4 +59,14 @@ MoneyAmount = Annotated[
         max_digits=12,
         decimal_places=2,
     ),
+]
+
+PageSize = Annotated[
+    PositiveInt,
+    Field(description="Número de itens por página"),
+]
+
+Page = Annotated[
+    PositiveInt,
+    Field(description="Número da página"),
 ]

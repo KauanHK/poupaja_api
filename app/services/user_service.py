@@ -9,8 +9,8 @@ from app.models.user import User
 from app.schemas.user import QueryUsers, UserCreate, UserUpdate, UserSearchParams
 from app.utils.hashing import hash_password
 from app.core.exceptions import (
-    UserNotFound,
-    UserAlreadyExists,
+    NotFound,
+    AlreadyExists,
     ForbiddenAction,
 )
 
@@ -38,7 +38,7 @@ async def get_user(
 
     user = await db.get(User, user_id)
     if user is None:
-        raise UserNotFound("User not found")
+        raise NotFound("User not found")
     return user
 
 
@@ -76,7 +76,7 @@ async def create_user(
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
-        raise UserAlreadyExists(
+        raise AlreadyExists(
             "User with given email or phone already exists"
         ) from exc
 
@@ -108,7 +108,7 @@ async def get_user_by_query(
     result = await db.execute(stmt)
     user = result.scalars().first()
     if user is None:
-        raise UserNotFound("User not found")
+        raise NotFound("User not found")
     return user
 
 
@@ -159,7 +159,7 @@ async def delete_user(db: AsyncSession, user_id: int) -> bool:
 
     user = await get_user(db, user_id)
     if user is None:
-        raise UserNotFound("User not found")
+        raise NotFound("User not found")
 
     await db.delete(user)
     await db.commit()
@@ -199,7 +199,7 @@ async def update_user(
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
-        raise UserAlreadyExists(
+        raise AlreadyExists(
             "User with given email or phone already exists"
         ) from exc
 

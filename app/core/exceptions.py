@@ -17,15 +17,15 @@ class ForbiddenAction(AppException):
     """Acesso proibido (403)."""
 
 
-class UserNotFound(NotFound):
+class NotFound(NotFound):
     """Usuário não encontrado."""
 
 
-class UserAlreadyExists(AppException):
+class AlreadyExists(AppException):
     """Usuário já existe (409)."""
 
 
-class CategoryAlreadyExists(AppException):
+class AlreadyExists(AppException):
     """Categoria já existe (409)."""
 
 

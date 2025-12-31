@@ -6,8 +6,8 @@ from app.core.exceptions import (
     InvalidSearchCriteria,
     NotFound,
     PermissionDenied,
-    UserAlreadyExists,
-    UserNotFound,
+    AlreadyExists,
+    NotFound,
 )
 
 
@@ -23,9 +23,9 @@ def register_exception_handlers(app: FastAPI) -> None:
     """Registra todos os manipuladores de exceção personalizados."""
 
     exception_mappings: list[tuple[type[Exception], int]] = [
-        (UserNotFound, status.HTTP_404_NOT_FOUND),
         (NotFound, status.HTTP_404_NOT_FOUND),
-        (UserAlreadyExists, status.HTTP_409_CONFLICT),
+        (NotFound, status.HTTP_404_NOT_FOUND),
+        (AlreadyExists, status.HTTP_409_CONFLICT),
         (InvalidSearchCriteria, status.HTTP_400_BAD_REQUEST),
         (InvalidCredentials, status.HTTP_401_UNAUTHORIZED),
         (PermissionDenied, status.HTTP_403_FORBIDDEN),

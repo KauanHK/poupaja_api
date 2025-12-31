@@ -5,7 +5,7 @@ from app.services.user_service import get_user_by_query
 from app.utils.hashing import verify_password
 from app.core.security import create_access_token
 from app.models.user import User
-from app.core.exceptions import InvalidCredentials, UserNotFound, PermissionDenied
+from app.core.exceptions import InvalidCredentials, NotFound, PermissionDenied
 
 
 async def authenticate_user(
@@ -25,7 +25,7 @@ async def authenticate_user(
             db=db,
             email=username,
         )
-    except UserNotFound as exc:
+    except NotFound as exc:
         raise InvalidCredentials('User not found') from exc
     
     if not user.is_premium:
