@@ -7,11 +7,14 @@ from app.schemas.transactions import TransactionCreate, QueryTransactions
 from app.models.user import User
 from app.models.transactions import Transaction
 from app.dependencies.auth import get_bot_or_logged_user
+from app.dependencies.services import CategoryServiceDep
 from app.utils.bot import is_bot
 
 
-def get_transaction_create(
-    tx_in: TransactionCreate, user: User = Depends(get_bot_or_logged_user)
+async def get_transaction_create(
+    tx_in: TransactionCreate,
+    user: User = Depends(get_bot_or_logged_user),
+    category_service: CategoryServiceDep = None,
 ) -> TransactionCreate:
     """
     Valida se o user_id na criação da transação é válido.
@@ -36,6 +39,9 @@ def get_transaction_create(
                 "uma transação para outro usuário.",
             )
         tx_in.user_id = user.id
+
+    if tx_in.category_id is not None:
+        await category_service.get_by_id(tx_in.category_id)
 
     return tx_in
 

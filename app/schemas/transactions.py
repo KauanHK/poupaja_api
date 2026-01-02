@@ -28,7 +28,7 @@ class TransactionBase(BaseModel):
 class TransactionCreate(TransactionBase):
     """Dados para criar uma transação."""
 
-    category_id: Id | None = None
+    category_id: Id
 
 
 class TransactionUpdate(BaseModel):
