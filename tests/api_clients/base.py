@@ -41,7 +41,7 @@ class BaseAPIClient:
         self,
         url: str,
         headers: dict | None = None,
-        body: dict | None = None,
+        body: BaseModel | dict | None = None,
         params: dict | None = None,
     ) -> Response:
 
@@ -57,7 +57,7 @@ class BaseAPIClient:
         self,
         url: str,
         headers: dict | None = None,
-        body: dict | None = None,
+        body: BaseModel | dict | None = None,
         params: dict | None = None,
     ) -> Response:
 
@@ -73,7 +73,7 @@ class BaseAPIClient:
         self,
         url: str,
         headers: dict | None = None,
-        body: dict | None = None,
+        body: BaseModel | dict | None = None,
         params: dict | None = None,
     ) -> Response:
 
@@ -85,11 +85,23 @@ class BaseAPIClient:
             params=params,
         )
     
+    async def patch(
+        self,
+        url: str,
+        headers: dict | None = None,
+        body: BaseModel | dict | None = None,
+    ) -> Response:
+        """Faz requisição PATCH."""
+        merged_headers = {**self.headers, **(headers or {})}
+        response = await self.client.patch(url, headers=merged_headers, json=body)
+        response.raise_for_status()
+        return response
+    
     async def delete(
         self,
         url: str,
         headers: dict | None = None,
-        body: dict | None = None,
+        body: BaseModel | dict | None = None,
         params: dict | None = None,
     ) -> Response:
 
