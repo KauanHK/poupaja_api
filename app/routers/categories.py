@@ -43,6 +43,7 @@ async def create_category(
 
 @router.get("/", response_model=List[CategoryRead])
 async def list_categories(
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -60,6 +61,7 @@ async def list_categories(
 @router.get("/{cat_id}", response_model=CategoryRead)
 async def get_category(
     cat_id: int,
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
