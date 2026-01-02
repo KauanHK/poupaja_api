@@ -35,7 +35,7 @@ async def create(
 
     return await create_scheduled_payment(
         db=db,
-        user=user,
+        user_id=user.id,
         sp_in=sp_in
     )
 
