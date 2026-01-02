@@ -49,8 +49,8 @@ class UserService:
             self.repo.count(filters),
             self.repo.get_all(
                 filters=filters,
-                limit=page_size,
-                offset=offset,
+                page_size=page_size,
+                page=offset,
             )
         )
 

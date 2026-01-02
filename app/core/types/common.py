@@ -19,7 +19,7 @@ def force_utc(v: datetime) -> datetime:
 DatetimeUTC = Annotated[
     datetime,
     AfterValidator(force_utc),
-    PlainSerializer(lambda x: x.isoformat().replace("+00:00", "Z"), return_type=str),
+    # PlainSerializer(lambda x: x.isoformat().replace("+00:00", "Z"), return_type=str),
     Field(description="Data em formato ISO 8601 (UTC)"),
 ]
 

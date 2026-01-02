@@ -70,10 +70,4 @@ class ResponsePaginated(BaseModel, Generic[T]):
         """Indica se há próxima página."""
         return self.page < self.total_pages
     
-    @computed_field
-    @property
-    def has_previous(self) -> bool:
-        """Indica se há página anterior."""
-        return self.page > 1
-    
     model_config = ConfigDict(from_attributes=True)

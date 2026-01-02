@@ -63,5 +63,7 @@ class Transaction(Base):
     user: Mapped[User] = relationship("User", back_populates="transactions")
 
     category: Mapped[TransactionCategory] = relationship(
-        "TransactionCategory", back_populates="transactions"
+        "TransactionCategory",
+        lazy='selectin',
+        back_populates="transactions",
     )

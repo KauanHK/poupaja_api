@@ -10,12 +10,11 @@ from app.schemas.transactions import (
     TransactionUpdate,
     QueryTransactions,
     TransactionSummary,
-    CursorPaginatedTransactions,
+    PaginatedTransactions,
 )
 from app.dependencies.services import TransactionServiceDep
 from app.dependencies.auth import (
     get_bot_or_logged_user,
-    get_bot_or_current_admin_user,
 )
 from app.dependencies.transactions import (
     get_transaction_create,
@@ -25,10 +24,8 @@ from app.dependencies.transactions import (
 router = APIRouter(prefix='/transactions', tags=['transactions'])
 
 
-@router.get('/', response_model=CursorPaginatedTransactions)
-async def list_transactions_cursor(
-    cursor: int | None = Query(None, description='ID da última transação'),
-    limit: int = Query(20, ge=1, le=100),
+@router.get('/', response_model=PaginatedTransactions)
+async def list_transactions(
     query: QueryTransactions = Depends(query_transactions),
     current_user: User = Depends(get_bot_or_logged_user),
     service: TransactionServiceDep = None,
@@ -39,33 +36,16 @@ async def list_transactions_cursor(
     Mais eficiente para grandes volumes de dados.
     """
     
-    if cursor:
-        query.start_id = cursor
-    
-    transactions = await service.get_user_transactions(
-        user=current_user,
+    return await service.get_paginated(
         filters=query,
-        limit=limit + 1,
+        page=query.page,
+        page_size=query.page_size,
     )
-    
-    has_more = len(transactions) > limit
-    if has_more:
-        transactions = transactions[:limit]
-    
-    next_cursor = transactions[-1].id if has_more and transactions else None
-    
-    return CursorPaginatedTransactions(
-        items=transactions,
-        next_cursor=next_cursor,
-        has_more=has_more,
-    )
-
 
 
 @router.post('/', response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
 async def create_transaction(
     data: TransactionCreate = Depends(get_transaction_create),
-    current_user: User = Depends(get_bot_or_logged_user),
     service: TransactionServiceDep = None,
 ):
     """
@@ -83,9 +63,8 @@ async def create_transaction(
         TransactionRead: Transação criada.
     """
 
-    return await service.create_transaction(
-        data=data,
-        user=current_user,
+    return await service.create(
+        transaction_create=data,
     )
 
 
@@ -113,7 +92,7 @@ async def get_transaction(
         PermissionDenied: Se transação não pertence ao usuário.
     """
 
-    return await service.get_transaction(
+    return await service.get(
         transaction_id=transaction_id,
         user=current_user,
     )
@@ -147,14 +126,14 @@ async def update_transaction(
         ValidationError: Se dados inválidos.
     """
 
-    return await service.update_transaction(
+    return await service.update(
         transaction_id=transaction_id,
         data=data,
         user=current_user,
     )
 
 
-@router.delete('/{transaction_id}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete('/{transaction_id}', status_code=status.HTTP_200_OK)
 async def delete_transaction(
     transaction_id: int,
     current_user: User = Depends(get_bot_or_logged_user),
@@ -175,120 +154,9 @@ async def delete_transaction(
         PermissionDenied: Se transação não pertence ao usuário.
     """
 
-    await service.delete_transaction(
+    await service.delete(
         transaction_id=transaction_id,
         user=current_user,
     )
 
-
-@router.get('/recent/list', response_model=List[TransactionRead])
-async def get_recent_transactions(
-    limit: int = Query(
-        default=10,
-        ge=1,
-        le=50,
-        description='Número de transações'
-    ),
-    current_user: User = Depends(get_bot_or_logged_user),
-    service: TransactionServiceDep = None,
-):
-    """
-    Retorna as transações mais recentes do usuário.
-
-    Útil para dashboards e visualizações rápidas.
-
-    Args:
-        limit: Quantidade de transações (1-50).
-        current_user: Usuário autenticado.
-        service: Service de transações.
-
-    Returns:
-        List[TransactionRead]: Transações recentes.
-    """
-
-    return await service.get_recent_transactions(
-        user=current_user,
-        limit=limit,
-    )
-
-
-@router.get('/summary/current', response_model=TransactionSummary)
-async def get_summary(
-    current_user: User = Depends(get_bot_or_logged_user),
-    service: TransactionServiceDep = None,
-):
-    """
-    Retorna resumo financeiro geral do usuário.
-
-    Calcula total de receitas, despesas e saldo.
-
-    Args:
-        current_user: Usuário autenticado.
-        service: Service de transações.
-
-    Returns:
-        TransactionSummary: Resumo com totais.
-    """
-
-    return await service.get_user_summary(
-        user=current_user,
-    )
-
-
-@router.get('/summary/monthly', response_model=TransactionSummary)
-async def get_monthly_summary(
-    year: int | None = Query(None, description='Ano (padrão: atual)'),
-    month: int | None = Query(None, ge=1, le=12, description='Mês (padrão: atual)'),
-    current_user: User = Depends(get_bot_or_logged_user),
-    service: TransactionServiceDep = None,
-):
-    """
-    Retorna resumo financeiro de um mês específico.
-
-    Se ano/mês não forem fornecidos, usa o mês atual.
-
-    Args:
-        year: Ano desejado.
-        month: Mês desejado (1-12).
-        current_user: Usuário autenticado.
-        service: Service de transações.
-
-    Returns:
-        TransactionSummary: Resumo do mês.
-    """
-
-    return await service.get_monthly_summary(
-        user=current_user,
-        year=year,
-        month=month,
-    )
-
-
-@router.post('/bulk', response_model=List[TransactionRead], status_code=status.HTTP_201_CREATED)
-async def bulk_create_transactions(
-    transactions: List[TransactionCreate],
-    current_user: User = Depends(get_bot_or_logged_user),
-    service: TransactionServiceDep = None,
-):
-    """
-    Cria múltiplas transações de uma vez.
-
-    Útil para importação de dados (ex: CSV).
-    Todas as transações são validadas antes da criação.
-
-    Args:
-        transactions: Lista de transações a criar.
-        current_user: Usuário autenticado.
-        service: Service de transações.
-
-    Returns:
-        List[TransactionRead]: Transações criadas.
-
-    Raises:
-        ValidationError: Se alguma transação for inválida.
-    """
-
-    return await service.bulk_create_transactions(
-        transactions_data=transactions,
-        user=current_user,
-    )
+    return {"detail": "Transaction deleted successfully."}

@@ -1,11 +1,10 @@
 import logging
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.db.session import get_session
 from app.models.user import User
 from app.utils.hashing import hash_password
 
@@ -16,24 +15,17 @@ async def initialize_admin_user(db: AsyncSession) -> None:
     """Inicializa o usuário admin padrão se não existir."""
 
     try:
-        if await _admin_exists(db):
-            logger.info("Admin user already exists. offsetping creation.")
-            return
-
         await _create_admin_user(db)
         logger.info("Admin user created successfully!")
+    
+    except IntegrityError:
+        logger.info("Admin user already exists. Skipping creation.")
+        await db.rollback()
 
     except Exception as e:
         logger.error("Error creating admin user: %s", e)
         await db.rollback()
         raise
-
-
-async def _admin_exists(db) -> bool:
-    """Verifica se o usuário admin já existe."""
-    query = select(User).where(User.email == settings.FIRST_ADMIN_EMAIL)
-    result = await db.execute(query)
-    return result.scalars().first() is not None
 
 
 async def _create_admin_user(db) -> None:

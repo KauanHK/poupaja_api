@@ -1,8 +1,9 @@
 """Schemas Pydantic para transações."""
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from app.schemas.categories import CategoryRead
+from app.schemas.common import ResponsePaginated, QueryPaginated
 from app.core.types.common import (
     Id,
     Description,
@@ -40,21 +41,6 @@ class TransactionUpdate(BaseModel):
     transaction_date: DatetimeUTC | None = None
 
 
-class QueryTransactions(BaseModel):
-    """Filtros para consulta de transações."""
-
-    start_id: Id | None = None
-
-    user_id: Id | None = None
-    start_date: DatetimeUTC | None = None
-    end_date: DatetimeUTC | None = None
-    min_amount: MoneyAmount | None = None
-    max_amount: MoneyAmount | None = None
-    description_contains: Description | None = None
-    transaction_type: TransactionType | None = None
-    category_id: Id | None = None
-
-
 class TransactionRead(TransactionBase):
     """Formato de resposta da API com todos os campos."""
 
@@ -81,9 +67,18 @@ class TransactionSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class CursorPaginatedTransactions(BaseModel):
-    """Paginação baseada em cursor."""
+class QueryTransactions(QueryPaginated):
+    """Filtros para consulta de transações."""
 
-    items: list[TransactionRead]
-    next_cursor: int | None = None
-    has_more: bool = False
+    user_id: Id | None = None
+    start_date: DatetimeUTC | None = None
+    end_date: DatetimeUTC | None = None
+    min_amount: MoneyAmount | None = None
+    max_amount: MoneyAmount | None = None
+    description_contains: Description | None = None
+    transaction_type: TransactionType | None = None
+    category_id: Id | None = None
+
+
+class PaginatedTransactions(ResponsePaginated[TransactionRead]):
+    """Paginação baseada em cursor."""

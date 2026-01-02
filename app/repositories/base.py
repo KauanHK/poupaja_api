@@ -51,9 +51,9 @@ class BaseRepository(Generic[ModelType], ABC):
 
     async def get_all(
         self,
-        filters: BaseModel | None = None,
-        limit: int | None = None,
-        offset: int = 0,
+        filters: BaseModel = None,
+        page: int = 1,
+        page_size: int = 20,
     ) -> Sequence[ModelType]:
         """
         Retorna todos os registros com paginação opcional.
@@ -66,14 +66,13 @@ class BaseRepository(Generic[ModelType], ABC):
             Sequence[ModelType]: Lista de registros.
         """
 
-        stmt = select(self.model)
-        if filters is not None:
-            stmt = self.get_select(stmt, filters)
+        page = max(page, 1)
+        page_size = min(max(page_size, 1), 100)
 
-        if limit is not None:
-            stmt = stmt.limit(limit)
-        if offset > 0:
-            stmt = stmt.offset(offset)
+        stmt = select(self.model)
+        stmt = self.get_select(stmt, filters)
+        stmt = stmt.limit(page_size)
+        stmt = stmt.offset((page - 1) * page_size)
 
         result = await self.db.execute(stmt)
         return result.scalars().all()
@@ -123,7 +122,9 @@ class BaseRepository(Generic[ModelType], ABC):
             ```
         """
 
-        data = schema.model_dump()
+        print(f'{type(schema.transaction_date) = }')
+        data = schema.model_dump(mode='python')
+        print(f'{type(data["transaction_date"]) = }')
         data.update(extra_fields)
         obj = self.model(**data)
         return await self.create(obj)
@@ -289,10 +290,12 @@ class BaseRepository(Generic[ModelType], ABC):
             int: Total de usuários.
         """
 
-        stmt = select(func.count(self.model.id))
+        stmt = select(self.model)
 
         if filters is not None:
             stmt = self.get_select(stmt, filters)
+        
+        stmt = select(func.count()).select_from(stmt.subquery())
 
         result = await self.db.execute(stmt)
         return result.scalar() or 0
