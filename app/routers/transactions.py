@@ -1,7 +1,6 @@
 """Router para endpoints de transações."""
 
-from typing import List
-from fastapi import APIRouter, Depends, status, Query
+from fastapi import APIRouter, Depends, status
 
 from app.models.user import User
 from app.schemas.transactions import (
@@ -9,7 +8,6 @@ from app.schemas.transactions import (
     TransactionRead,
     TransactionUpdate,
     QueryTransactions,
-    TransactionSummary,
     PaginatedTransactions,
 )
 from app.dependencies.services import TransactionServiceDep
@@ -21,7 +19,7 @@ from app.dependencies.transactions import (
     query_transactions,
 )
 
-router = APIRouter(prefix='/transactions', tags=['transactions'])
+router = APIRouter()
 
 
 @router.get('/', response_model=PaginatedTransactions)

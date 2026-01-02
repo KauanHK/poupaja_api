@@ -122,9 +122,7 @@ class BaseRepository(Generic[ModelType], ABC):
             ```
         """
 
-        print(f'{type(schema.transaction_date) = }')
         data = schema.model_dump(mode='python')
-        print(f'{type(data["transaction_date"]) = }')
         data.update(extra_fields)
         obj = self.model(**data)
         return await self.create(obj)
