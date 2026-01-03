@@ -7,6 +7,9 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
+    PROJECT_NAME: str
+    VERSION: str
+
     DB_SCHEME: str
     DB_USER: str
     DB_PASSWORD: str
@@ -22,9 +25,6 @@ class Settings(BaseSettings):
     FIRST_ADMIN_PASSWORD: str
 
     BOT_API_SECRET: str
-
-    PROJECT_NAME: str = "Poupa Já"
-    VERSION: str = "0.0.2"
 
     CORS_ORIGINS: list[str] = ["*"]
 
