@@ -10,8 +10,9 @@ from app.schemas.transactions import (
 from app.models.transactions import Transaction
 from app.models.user import User
 from app.core.exceptions import (
-    PermissionDenied,
+    NotFound,
 )
+from app.utils.bot import is_bot
 
 
 class TransactionService(BaseService):
@@ -71,8 +72,9 @@ class TransactionService(BaseService):
 
         transaction = await self.repo.get_by_id(transaction_id)
 
-        if transaction.user_id != user.id:
-            raise PermissionDenied("This transaction does not belong to you")
+        if not is_bot(user) and transaction.user_id != user.id:
+            # 404, não 403, para não vazar existência da transação
+            raise NotFound("This transaction does not belong to you")
 
         return transaction
 
