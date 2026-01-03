@@ -1,4 +1,4 @@
-from httpx import AsyncClient, Response
+from httpx import AsyncClient, Response, HTTPStatusError
 from pydantic import BaseModel
 
 
@@ -34,7 +34,8 @@ class BaseAPIClient:
             params=params,
         )
 
-        response.raise_for_status()
+        if not (200 <= response.status_code <= 299):
+            raise HTTPStatusError(response.text, request=response.request, response=response)
         return response
     
     async def get(
@@ -92,10 +93,13 @@ class BaseAPIClient:
         body: BaseModel | dict | None = None,
     ) -> Response:
         """Faz requisição PATCH."""
-        merged_headers = {**self.headers, **(headers or {})}
-        response = await self.client.patch(url, headers=merged_headers, json=body)
-        response.raise_for_status()
-        return response
+
+        return await self.request(
+            method='PATCH',
+            url=url,
+            headers=headers,
+            body=body,
+        )
     
     async def delete(
         self,

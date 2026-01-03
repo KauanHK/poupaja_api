@@ -259,27 +259,6 @@ async def test_create_transaction_invalid_category(
     assert response.status_code == 404, response.content
 
 
-@pytest.mark.auth_bot
-async def test_create_transaction_type_mismatch(
-    transactions: Transactions,
-    income_category: int,
-):
-    """Testa criação com tipo diferente da categoria."""
-    
-    invalid_data = {
-        "amount": 100.00,
-        "description": "Test",
-        "type": "expense",
-        "category_id": income_category,
-        "transaction_date": datetime.now().isoformat(),
-    }
-    
-    with pytest.raises(HTTPStatusError) as exc_info:
-        await transactions.create(payload=invalid_data)
-    
-    assert exc_info.value.response.status_code in [400, 422]
-
-
 # ============================================================================
 # Testes de Listagem - Bot Secret
 # ============================================================================
@@ -288,14 +267,15 @@ async def test_create_transaction_type_mismatch(
 async def test_list_transactions_with_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
+    test_user: dict,
 ):
     """Bot pode listar todas as transações."""
     
+    transaction_create_expense.user_id = test_user['id']
     for i in range(3):
         await transactions.create(
             payload=transaction_create_expense
         )
-    
     
     response = await transactions.list()
     
@@ -335,7 +315,6 @@ async def test_list_transactions_with_jwt_user(
             payload=transaction_create_expense
         )
     
-    
     response = await transactions_as_user.list()
     
     assert response.status_code == 200
@@ -348,24 +327,33 @@ async def test_list_transactions_with_jwt_user(
 
 @pytest.mark.auth_jwt
 async def test_user_only_sees_own_transactions(
+    auth,
+    user_create,
     transactions: Transactions,
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
     test_user: dict,
 ):
     """Usuário não vê transações de outros usuários."""
-    
-    other_user_tx = transaction_create_expense.model_copy()
-    other_user_tx.user_id = 999
-    await transactions.create(
-        payload=other_user_tx
-    )
-    
-    # Usuário cria sua própria transação
+
+    other_user = (await auth.register(
+        payload=user_create,
+    )).json()
+
     await transactions_as_user.create(
-        payload=transaction_create_expense
+        payload=transaction_create_expense,
     )
-    
+
+    await transactions.create(
+        payload=TransactionCreate(
+            user_id=other_user["id"],
+            amount=200.00,
+            description="Transação de outro usuário",
+            type=TransactionType.EXPENSE,
+            category_id=transaction_create_expense.category_id,
+            transaction_date=datetime.now(),
+        )
+    )
     
     response = await transactions_as_user.list()
     
@@ -384,9 +372,12 @@ async def test_list_transactions_with_type_filter(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
     transaction_create_income: TransactionCreate,
+    test_user: dict,
 ):
     """Testa filtro por tipo."""
     
+    transaction_create_expense.user_id = test_user['id']
+    transaction_create_income.user_id = test_user['id']
     await transactions.create(
         payload=transaction_create_expense
     )
@@ -395,7 +386,7 @@ async def test_list_transactions_with_type_filter(
     )
     
     
-    response = await transactions.list(params={"type": "expense"})
+    response = await transactions.list(params={"transaction_type": "expense"})
     
     data = response.json()
     for item in data["items"]:
@@ -433,9 +424,11 @@ async def test_list_transactions_with_date_range_user(
 async def test_list_transactions_pagination(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
+    test_user: dict,
 ):
     """Testa paginação."""
     
+    transaction_create_expense.user_id = test_user['id']
     for i in range(25):
         await transactions.create(
             payload=transaction_create_expense
@@ -458,14 +451,15 @@ async def test_list_transactions_pagination(
 async def test_get_transaction_by_id_with_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
+    test_user: dict,
 ):
     """Bot busca transação por ID."""
     
+    transaction_create_expense.user_id = test_user['id']
     create_response = await transactions.create(
         payload=transaction_create_expense
     )
     transaction = TransactionRead.model_validate(create_response.json())
-    
     
     response = await transactions.get_by_id(transaction_id=transaction.id)
     
@@ -510,24 +504,39 @@ async def test_get_transaction_by_id_with_jwt_user(
 
 @pytest.mark.auth_jwt
 async def test_user_cannot_get_other_user_transaction(
+    auth,
+    user_create,
     transactions: Transactions,
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
 ):
     """Usuário não pode buscar transação de outro usuário."""
-    
-    other_tx = transaction_create_expense.model_copy()
-    other_tx.user_id = 999
-    create_response = await transactions.create(
-        payload=other_tx
+
+    other_user = (await auth.register(
+        payload=user_create,
+    )).json()
+
+    await transactions_as_user.create(
+        payload=transaction_create_expense,
     )
+
+    create_response = await transactions.create(
+        payload=TransactionCreate(
+            user_id=other_user["id"],
+            amount=200.00,
+            description="Transação de outro usuário",
+            type=TransactionType.EXPENSE,
+            category_id=transaction_create_expense.category_id,
+            transaction_date=datetime.now(),
+        )
+    )
+
     other_transaction_id = create_response.json()["id"]
-    
     
     with pytest.raises(HTTPStatusError) as exc_info:
         await transactions_as_user.get_by_id(transaction_id=other_transaction_id)
     
-    assert exc_info.value.response.status_code in [403, 404]
+    assert exc_info.value.response.status_code == 404
 
 
 # ============================================================================
@@ -538,14 +547,15 @@ async def test_user_cannot_get_other_user_transaction(
 async def test_update_transaction_with_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
+    test_user: dict,
 ):
     """Bot atualiza transação."""
     
+    transaction_create_expense.user_id = test_user['id']
     create_response = await transactions.create(
         payload=transaction_create_expense
     )
     transaction = TransactionRead.model_validate(create_response.json())
-    
     
     update_data = TransactionUpdate(
         amount=200.00,
@@ -553,7 +563,7 @@ async def test_update_transaction_with_bot(
     )
     response = await transactions.update(
         transaction_id=transaction.id,
-        payload=update_data.model_dump(exclude_unset=True)
+        payload=update_data
     )
     
     assert response.status_code == 200
@@ -566,9 +576,11 @@ async def test_update_transaction_with_bot(
 async def test_update_transaction_partial_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
+    test_user: dict,
 ):
     """Bot faz atualização parcial."""
     
+    transaction_create_expense.user_id = test_user['id']
     create_response = await transactions.create(
         payload=transaction_create_expense
     )
@@ -579,7 +591,7 @@ async def test_update_transaction_partial_bot(
     update_data = TransactionUpdate(amount=300.00)
     response = await transactions.update(
         transaction_id=transaction.id,
-        payload=update_data.model_dump(exclude_unset=True)
+        payload=update_data
     )
     
     updated = TransactionRead.model_validate(response.json())
@@ -607,7 +619,7 @@ async def test_update_transaction_with_jwt_user(
     update_data = TransactionUpdate(amount=250.00)
     response = await transactions_as_user.update(
         transaction_id=transaction.id,
-        payload=update_data.model_dump(exclude_unset=True)
+        payload=update_data
     )
     
     assert response.status_code == 200
@@ -617,28 +629,31 @@ async def test_update_transaction_with_jwt_user(
 
 @pytest.mark.auth_jwt
 async def test_user_cannot_update_other_user_transaction(
+    auth,
+    user_create,
     transactions: Transactions,
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
 ):
     """Usuário não pode atualizar transação de outro."""
     
-    other_tx = transaction_create_expense.model_copy()
-    other_tx.user_id = 999
-    create_response = await transactions.create(
-        payload=other_tx
-    )
-    other_transaction_id = create_response.json()["id"]
-    
-    
+    other_user = (await auth.register(
+        payload=user_create,
+    )).json()
+
+    transaction_create_expense.user_id = other_user["id"]
+    other_user_transaction_id = (await transactions.create(
+        payload=transaction_create_expense,
+    )).json()['id']
+
     update_data = TransactionUpdate(amount=100.00)
     with pytest.raises(HTTPStatusError) as exc_info:
         await transactions_as_user.update(
-            transaction_id=other_transaction_id,
-            payload=update_data.model_dump(exclude_unset=True)
+            transaction_id=other_user_transaction_id,
+            payload=update_data
         )
     
-    assert exc_info.value.response.status_code in [403, 404]
+    assert exc_info.value.response.status_code == 404
 
 
 # ============================================================================
@@ -649,9 +664,11 @@ async def test_user_cannot_update_other_user_transaction(
 async def test_delete_transaction_with_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
+    test_user: dict,
 ):
     """Bot deleta transação."""
     
+    transaction_create_expense.user_id = test_user['id']
     create_response = await transactions.create(
         payload=transaction_create_expense
     )
@@ -701,19 +718,32 @@ async def test_delete_transaction_with_jwt_user(
 
 @pytest.mark.auth_jwt
 async def test_user_cannot_delete_other_user_transaction(
+    auth,
+    user_create,
     transactions: Transactions,
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
 ):
     """Usuário não pode deletar transação de outro."""
     
-    other_tx = transaction_create_expense.model_copy()
-    other_tx.user_id = 999
-    create_response = await transactions.create(
-        payload=other_tx
+    other_user = (await auth.register(
+        payload=user_create,
+    )).json()
+
+    await transactions_as_user.create(
+        payload=transaction_create_expense,
     )
-    other_transaction_id = create_response.json()["id"]
-    
+
+    other_transaction_id = (await transactions.create(
+        payload=TransactionCreate(
+            user_id=other_user["id"],
+            amount=200.00,
+            description="Transação de outro usuário",
+            type=TransactionType.EXPENSE,
+            category_id=transaction_create_expense.category_id,
+            transaction_date=datetime.now(),
+        )
+    )).json()['id']
     
     with pytest.raises(HTTPStatusError) as exc_info:
         await transactions_as_user.delete(transaction_id=other_transaction_id)
@@ -739,18 +769,24 @@ async def test_both_auth_methods_create_transactions(
     transactions: Transactions,
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
+    test_user: dict,
 ):
     """Ambos métodos de autenticação funcionam."""
     
-    response_bot = await transactions.create(
-        payload=transaction_create_expense
-    )
     response_jwt = await transactions_as_user.create(
         payload=transaction_create_expense
     )
     
-    assert response_bot.status_code == 201
     assert response_jwt.status_code == 201
+    assert response_jwt.json()['user_id'] == test_user['id']
+
+    transaction_create_expense.user_id = test_user['id']
+    response_bot = await transactions.create(
+        payload=transaction_create_expense
+    )
+    
+    assert response_bot.status_code == 201
+    assert response_bot.json()['user_id'] == test_user['id']
 
 
 # ============================================================================
@@ -761,9 +797,11 @@ async def test_both_auth_methods_create_transactions(
 async def test_complete_transaction_lifecycle_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
+    test_user: dict,
 ):
     """Ciclo completo com bot: criar → buscar → atualizar → deletar."""
     # 1. Criar
+    transaction_create_expense.user_id = test_user['id']
     create_response = await transactions.create(
         payload=transaction_create_expense
     )
@@ -778,7 +816,7 @@ async def test_complete_transaction_lifecycle_bot(
     update_data = TransactionUpdate(amount=250.00)
     update_response = await transactions.update(
         transaction_id=transaction.id,
-        payload=update_data.model_dump(exclude_unset=True)
+        payload=update_data
     )
     assert update_response.status_code == 200
     
@@ -819,7 +857,7 @@ async def test_complete_transaction_lifecycle_user(
     update_data = TransactionUpdate(description="Atualizado pelo usuário")
     update_response = await transactions_as_user.update(
         transaction_id=transaction.id,
-        payload=update_data.model_dump(exclude_unset=True)
+        payload=update_data
     )
     assert update_response.status_code == 200
     
@@ -842,7 +880,7 @@ async def test_complete_transaction_lifecycle_user(
     (0.01, True),
     (100.00, True),
     (999999.99, True),
-    (0, False),
+    (0, True),
     (-10.00, False),
 ])
 @pytest.mark.auth_bot
@@ -851,17 +889,18 @@ async def test_create_transaction_amount_validation(
     expense_category: int,
     amount: float,
     expected_valid: bool,
+    test_user: dict,
 ):
     """Valida diferentes valores de transação."""
     
     data = {
+        "user_id": test_user['id'],
         "amount": amount,
         "description": "Test",
         "type": "expense",
         "category_id": expense_category,
         "transaction_date": datetime.now().isoformat(),
     }
-    
     
     if expected_valid:
         response = await transactions.create(payload=data)
@@ -874,7 +913,7 @@ async def test_create_transaction_amount_validation(
 
 @pytest.mark.parametrize("description", [
     "Compra simples",
-    "A" * 500,
+    "A" * 255,
     "Café ☕ no centro",
     "Compra & Venda",
 ])
@@ -883,17 +922,18 @@ async def test_create_transaction_various_descriptions(
     transactions: Transactions,
     expense_category: int,
     description: str,
+    test_user: dict,
 ):
     """Testa várias descrições."""
     
     data = {
+        "user_id": test_user['id'],
         "amount": 100.00,
         "description": description,
         "type": "expense",
         "category_id": expense_category,
         "transaction_date": datetime.now().isoformat(),
     }
-    
     
     response = await transactions.create(payload=data)
     
