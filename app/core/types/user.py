@@ -18,6 +18,8 @@ def validate_expiration_date(value: datetime) -> datetime:
 
     min_date = now + timedelta(days=1)
 
+    return value
+
     if value < min_date:
         raise ValueError(
             f"Expiration date must be at least 1 day in the future. "
