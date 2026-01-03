@@ -36,7 +36,6 @@ async def list_sp(
             ID do usuário atual. Padrão é Depends(get_current_user_id).
     """
 
-    print(query.model_dump_json(indent=4))
     return await get_scheduled_payments(
         db=db,
         filters=query,

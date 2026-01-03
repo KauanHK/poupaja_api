@@ -47,7 +47,7 @@ def do_run_migrations(connection: Connection) -> None:
 
 async def run_async_migrations() -> None:
     """Cria a Engine Async e executa as migrações."""
-    
+
     # Cria a engine usando a configuração do .ini + a URL injetada
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),

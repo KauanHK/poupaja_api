@@ -11,9 +11,9 @@ class Users(BaseAPIClient):
         headers: dict | None = None,
         params: dict | None = None,
     ) -> Response:
-        
+
         return await self.get(
-            url='/users/',
+            url="/users/",
             headers=headers,
             params=params,
         )
@@ -24,10 +24,10 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await self.get(
-            url='/users/me',
+            url="/users/me",
             headers=headers,
         )
-    
+
     async def find(
         self,
         headers: dict | None = None,
@@ -35,7 +35,7 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await self.get(
-            url='/users/find',
+            url="/users/find",
             headers=headers,
             params=params,
         )
@@ -47,10 +47,10 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await self.get(
-            url=f'/users/{user_id}',
+            url=f"/users/{user_id}",
             headers=headers,
         )
-    
+
     async def update(
         self,
         user_id: int,
@@ -59,7 +59,7 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await self.put(
-            url=f'/users/{user_id}',
+            url=f"/users/{user_id}",
             headers=headers,
             body=payload,
         )
@@ -71,6 +71,6 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await super().delete(
-            url=f'/users/{user_id}',
+            url=f"/users/{user_id}",
             headers=headers,
         )

@@ -7,23 +7,23 @@ from pydantic import Field, EmailStr, AfterValidator
 def validate_expiration_date(value: datetime) -> datetime:
     """
     Valida data de expiração.
-    
+
     - Não pode ser no passado
     - Deve ter pelo menos 1 dia no futuro
     - Não pode ser mais de 10 anos no futuro
     """
-    
+
     value = value.astimezone(timezone.utc)
     now = datetime.now(timezone.utc)
 
     min_date = now + timedelta(days=1)
-    
+
     if value < min_date:
         raise ValueError(
             f"Expiration date must be at least 1 day in the future. "
             f"Minimum: {min_date.date()}"
         )
-    
+
     return value
 
 

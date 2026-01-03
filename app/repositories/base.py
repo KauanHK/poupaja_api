@@ -17,7 +17,7 @@ UpdateSchemaType = TypeVar("UpdateSchemaType", bound=BaseModel)
 class BaseRepository(Generic[ModelType], ABC):
     """
     Repository base genérico com operações CRUD comuns.
-    
+
     Todos os repositories específicos devem herdar desta classe.
     """
 
@@ -47,7 +47,7 @@ class BaseRepository(Generic[ModelType], ABC):
         try:
             return await self.db.get_one(self.model, id)
         except NoResultFound:
-            raise NotFound(f'{self.model.__name__} with id {id} not found')
+            raise NotFound(f"{self.model.__name__} with id {id} not found")
 
     async def get_all(
         self,
@@ -94,9 +94,7 @@ class BaseRepository(Generic[ModelType], ABC):
         return obj
 
     async def create_from_schema(
-        self, 
-        schema: BaseModel,
-        **extra_fields: Any
+        self, schema: BaseModel, **extra_fields: Any
     ) -> ModelType:
         """
         Cria um registro a partir de um Pydantic schema.
@@ -112,7 +110,7 @@ class BaseRepository(Generic[ModelType], ABC):
             ```python
             # Com apenas o schema
             user = await repo.create_from_schema(UserCreate(name="John"))
-            
+
             # Com campos extras (útil para FKs, timestamps, etc)
             transaction = await repo.create_from_schema(
                 TransactionCreate(amount=100),
@@ -122,7 +120,7 @@ class BaseRepository(Generic[ModelType], ABC):
             ```
         """
 
-        data = schema.model_dump(mode='python')
+        data = schema.model_dump(mode="python")
         data.update(extra_fields)
         obj = self.model(**data)
         return await self.create(obj)
@@ -137,20 +135,18 @@ class BaseRepository(Generic[ModelType], ABC):
         Returns:
             list[ModelType]: Lista de objetos criados.
         """
-        
+
         self.db.add_all(objs)
         await self.db.commit()
-        
+
         # Refresh todos os objetos
         for obj in objs:
             await self.db.refresh(obj)
-        
+
         return objs
 
     async def create_many_from_schemas(
-        self,
-        schemas: list[BaseModel],
-        **extra_fields: Any
+        self, schemas: list[BaseModel], **extra_fields: Any
     ) -> list[ModelType]:
         """
         Cria múltiplos registros a partir de Pydantic schemas (bulk insert).
@@ -173,13 +169,13 @@ class BaseRepository(Generic[ModelType], ABC):
             )
             ```
         """
-        
+
         objs = []
         for schema in schemas:
             data = schema.model_dump()
             data.update(extra_fields)
             objs.append(self.model(**data))
-        
+
         return await self.create_many(objs)
 
     async def update(self, obj: ModelType) -> ModelType:
@@ -197,7 +193,7 @@ class BaseRepository(Generic[ModelType], ABC):
             await self.db.commit()
         except IntegrityError as exc:
             await self.db.rollback()
-            raise UniqueConstraintViolation('Unique constraint violated') from exc
+            raise UniqueConstraintViolation("Unique constraint violated") from exc
 
         await self.db.refresh(obj)
         return obj
@@ -230,10 +226,10 @@ class BaseRepository(Generic[ModelType], ABC):
         """
 
         update_data = schema.model_dump(exclude_unset=exclude_unset)
-        
+
         for field, value in update_data.items():
             setattr(obj, field, value)
-        
+
         return await self.update(obj)
 
     async def delete(self, obj: ModelType) -> None:
@@ -276,7 +272,7 @@ class BaseRepository(Generic[ModelType], ABC):
 
         obj = await self.get_by_id(id)
         return obj is not None
-    
+
     async def count(self, filters: BaseModel | None = None) -> int:
         """
         Conta total de registros.
@@ -292,16 +288,15 @@ class BaseRepository(Generic[ModelType], ABC):
 
         if filters is not None:
             stmt = self.get_select(stmt, filters)
-        
+
         stmt = select(func.count()).select_from(stmt.subquery())
 
         result = await self.db.execute(stmt)
         return result.scalar() or 0
-    
+
     @abstractmethod
     def get_select(
         self,
         stmt: Select,
         filters: BaseModel,
-    ) -> Select:
-        ...
+    ) -> Select: ...

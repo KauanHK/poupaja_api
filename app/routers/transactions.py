@@ -22,7 +22,7 @@ from app.dependencies.transactions import (
 router = APIRouter()
 
 
-@router.get('/', response_model=PaginatedTransactions)
+@router.get("/", response_model=PaginatedTransactions)
 async def list_transactions(
     query: QueryTransactions = Depends(query_transactions),
     current_user: User = Depends(get_bot_or_logged_user),
@@ -30,10 +30,10 @@ async def list_transactions(
 ):
     """
     Lista transações com paginação por cursor.
-    
+
     Mais eficiente para grandes volumes de dados.
     """
-    
+
     return await service.get_paginated(
         filters=query,
         page=query.page,
@@ -41,7 +41,7 @@ async def list_transactions(
     )
 
 
-@router.post('/', response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
 async def create_transaction(
     data: TransactionCreate = Depends(get_transaction_create),
     service: TransactionServiceDep = None,
@@ -66,7 +66,7 @@ async def create_transaction(
     )
 
 
-@router.get('/{transaction_id}', response_model=TransactionRead)
+@router.get("/{transaction_id}", response_model=TransactionRead)
 async def get_transaction(
     transaction_id: int,
     current_user: User = Depends(get_bot_or_logged_user),
@@ -96,7 +96,7 @@ async def get_transaction(
     )
 
 
-@router.patch('/{transaction_id}', response_model=TransactionRead)
+@router.patch("/{transaction_id}", response_model=TransactionRead)
 async def update_transaction(
     transaction_id: int,
     data: TransactionUpdate,
@@ -131,7 +131,7 @@ async def update_transaction(
     )
 
 
-@router.delete('/{transaction_id}', status_code=status.HTTP_200_OK)
+@router.delete("/{transaction_id}", status_code=status.HTTP_200_OK)
 async def delete_transaction(
     transaction_id: int,
     current_user: User = Depends(get_bot_or_logged_user),

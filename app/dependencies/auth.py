@@ -43,8 +43,6 @@ async def get_bot_or_current_admin_user(
             Usuário obtido a partir de get_bot_or_logged_user.
     """
 
-    print("test")
-
     if not bot_or_user.is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

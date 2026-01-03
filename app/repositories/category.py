@@ -34,9 +34,7 @@ class CategoryRepository(BaseRepository[TransactionCategory]):
             Sequence[TransactionCategory]: Lista de categorias.
         """
 
-        base_stmt = select(TransactionCategory).order_by(
-            TransactionCategory.name.asc()
-        )
+        base_stmt = select(TransactionCategory).order_by(TransactionCategory.name.asc())
 
         if filters:
             base_stmt = self.get_select(base_stmt, filters)
@@ -78,9 +76,7 @@ class CategoryRepository(BaseRepository[TransactionCategory]):
         Returns:
             TransactionCategory | None: Categoria ou None se não existir.
         """
-        stmt = select(TransactionCategory).where(
-            TransactionCategory.name.ilike(name)
-        )
+        stmt = select(TransactionCategory).where(TransactionCategory.name.ilike(name))
         result = await self.db.execute(stmt)
         return result.scalars().first()
 

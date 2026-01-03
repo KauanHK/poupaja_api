@@ -10,10 +10,10 @@ class BaseAPIClient:
         client: AsyncClient,
         headers: dict | None = None,
     ) -> None:
-        
+
         self._client = client
         self._headers = headers or {}
-    
+
     async def request(
         self,
         method: str,
@@ -24,7 +24,7 @@ class BaseAPIClient:
     ) -> Response:
 
         if body is not None and isinstance(body, BaseModel):
-            body = body.model_dump(mode='json', exclude_unset=True)
+            body = body.model_dump(mode="json", exclude_unset=True)
 
         response = await self._client.request(
             method,
@@ -35,9 +35,11 @@ class BaseAPIClient:
         )
 
         if not (200 <= response.status_code <= 299):
-            raise HTTPStatusError(response.text, request=response.request, response=response)
+            raise HTTPStatusError(
+                response.text, request=response.request, response=response
+            )
         return response
-    
+
     async def get(
         self,
         url: str,
@@ -47,13 +49,13 @@ class BaseAPIClient:
     ) -> Response:
 
         return await self.request(
-            method='GET',
+            method="GET",
             url=url,
             headers=headers,
             body=body,
             params=params,
         )
-    
+
     async def post(
         self,
         url: str,
@@ -63,13 +65,13 @@ class BaseAPIClient:
     ) -> Response:
 
         return await self.request(
-            method='POST',
+            method="POST",
             url=url,
             headers=headers,
             body=body,
             params=params,
         )
-    
+
     async def put(
         self,
         url: str,
@@ -79,13 +81,13 @@ class BaseAPIClient:
     ) -> Response:
 
         return await self.request(
-            method='PUT',
+            method="PUT",
             url=url,
             headers=headers,
             body=body,
             params=params,
         )
-    
+
     async def patch(
         self,
         url: str,
@@ -95,12 +97,12 @@ class BaseAPIClient:
         """Faz requisição PATCH."""
 
         return await self.request(
-            method='PATCH',
+            method="PATCH",
             url=url,
             headers=headers,
             body=body,
         )
-    
+
     async def delete(
         self,
         url: str,
@@ -110,7 +112,7 @@ class BaseAPIClient:
     ) -> Response:
 
         return await self.request(
-            method='DELETE',
+            method="DELETE",
             url=url,
             headers=headers,
             body=body,

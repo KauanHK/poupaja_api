@@ -49,16 +49,10 @@ class TransactionRepository(BaseRepository[Transaction]):
 
         stmt = select(
             func.sum(
-                case(
-                    (Transaction.type == "income", Transaction.amount),
-                    else_=0
-                )
+                case((Transaction.type == "income", Transaction.amount), else_=0)
             ).label("total_income"),
             func.sum(
-                case(
-                    (Transaction.type == "expense", Transaction.amount),
-                    else_=0
-                )
+                case((Transaction.type == "expense", Transaction.amount), else_=0)
             ).label("total_expense"),
         ).where(Transaction.user_id == user_id)
 
@@ -125,8 +119,6 @@ class TransactionRepository(BaseRepository[Transaction]):
             base_stmt = base_stmt.where(Transaction.type == filters.transaction_type)
 
         if filters.category_id is not None:
-            base_stmt = base_stmt.where(
-                Transaction.category_id == filters.category_id
-            )
+            base_stmt = base_stmt.where(Transaction.category_id == filters.category_id)
 
         return base_stmt

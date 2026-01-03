@@ -13,14 +13,14 @@ class Auth(BaseAPIClient):
         self,
         payload: UserCreate,
         headers: dict | None = None,
-        ) -> Response:
+    ) -> Response:
 
         return await self.post(
-            '/auth/register',
+            "/auth/register",
             headers=headers,
             body=payload,
         )
-    
+
     async def login(
         self,
         payload: LoginIn,
@@ -28,7 +28,7 @@ class Auth(BaseAPIClient):
     ) -> Response:
 
         return await self.post(
-            '/auth/login',
+            "/auth/login",
             headers=headers,
             body=payload,
         )

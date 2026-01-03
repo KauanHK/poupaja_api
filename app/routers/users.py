@@ -15,7 +15,7 @@ from app.dependencies.services import UserServiceDep
 router = APIRouter()
 
 
-@router.get('/', response_model=UserPaginated)
+@router.get("/", response_model=UserPaginated)
 async def list_users(
     _: User = Depends(get_bot_or_current_admin_user),
     query: QueryUsers = Depends(),
@@ -35,7 +35,7 @@ async def list_users(
     )
 
 
-@router.get('/me', response_model=UserRead)
+@router.get("/me", response_model=UserRead)
 async def read_me(
     user: User = Depends(get_logged_user),
 ):
@@ -50,7 +50,7 @@ async def read_me(
     return user
 
 
-@router.get('/find', response_model=UserRead)
+@router.get("/find", response_model=UserRead)
 async def find_user(
     _: User = Depends(get_bot_or_current_admin_user),
     query: UserSearchParams = Depends(),
@@ -68,7 +68,7 @@ async def find_user(
     )
 
 
-@router.get('/{user_id}', response_model=UserRead)
+@router.get("/{user_id}", response_model=UserRead)
 async def get_user_by_id(
     user_id: int,
     _: User = Depends(get_bot_or_current_admin_user),
@@ -86,7 +86,7 @@ async def get_user_by_id(
     )
 
 
-@router.put('/{user_id}', response_model=UserRead)
+@router.put("/{user_id}", response_model=UserRead)
 async def update(
     user_update: UserUpdate,
     _: User = Depends(get_bot_or_current_admin_user),
@@ -103,7 +103,7 @@ async def update(
     )
 
 
-@router.delete('/{user_id}', status_code=status.HTTP_200_OK)
+@router.delete("/{user_id}", status_code=status.HTTP_200_OK)
 async def delete(
     user_id: int,
     _: User = Depends(get_bot_or_current_admin_user),
@@ -124,4 +124,4 @@ async def delete(
     await service.delete_by_id(
         user_id=user_id,
     )
-    return {'detail': 'User deleted successfully'}
+    return {"detail": "User deleted successfully"}

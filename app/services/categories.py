@@ -115,9 +115,7 @@ class CategoryService:
 
         existing = await self.category_repo.get_by_name(data.name)
         if existing:
-            raise AlreadyExists(
-                f"Category with name '{data.name}' already exists"
-            )
+            raise AlreadyExists(f"Category with name '{data.name}' already exists")
 
         return await self.category_repo.create_from_schema(data)
 

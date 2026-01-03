@@ -28,8 +28,7 @@ from tests.api_clients import Auth, Users, Categories, Transactions
 
 # URL do banco de testes
 TEST_DATABASE_URL = settings.database_url.replace(
-    settings.DB_NAME, 
-    f'{settings.DB_NAME}_test'
+    settings.DB_NAME, f"{settings.DB_NAME}_test"
 )
 
 # Engine otimizado
@@ -66,20 +65,20 @@ async def setup_test_database():
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
-    
+
     # Cria admin inicial (fora da transação de teste)
     async with test_engine.connect() as conn:
         async with conn.begin():
             session = AsyncSession(bind=conn, expire_on_commit=False)
             await initialize_admin_user(session)
             await session.flush()
-    
+
     yield
-    
+
     # Cleanup final
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
-    
+
     await test_engine.dispose()
 
 
@@ -91,26 +90,26 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
     """
     connection = await test_engine.connect()
     transaction = await connection.begin()
-    
+
     session = AsyncSession(
         bind=connection,
         expire_on_commit=False,
-        join_transaction_mode="create_savepoint"
+        join_transaction_mode="create_savepoint",
     )
-    
+
     # Mock do commit - transforma em flush
     async def mock_commit():
         """Commit vira flush - não persiste de verdade."""
         await session.flush()
-    
+
     original_commit = session.commit
     session.commit = mock_commit
-    
+
     yield session
-    
+
     # Restaura commit original
     session.commit = original_commit
-    
+
     # Rollback desfaz tudo
     await session.close()
     await transaction.rollback()
@@ -123,25 +122,26 @@ async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
     Cliente HTTP async para testes.
     Usa a mesma sessão do db_session (com rollback).
     """
+
     async def override_get_db():
         yield db_session
-    
+
     app.dependency_overrides[get_db] = override_get_db
-    
+
     async with AsyncClient(
         transport=ASGITransport(app=app),
         base_url="http://test",
         follow_redirects=True,
     ) as ac:
         yield ac
-    
+
     app.dependency_overrides.clear()
 
 
 @pytest.fixture
 def bot_headers() -> dict:
     """Headers com bot secret para testes."""
-    return {'x-bot-secret': settings.BOT_API_SECRET}
+    return {"x-bot-secret": settings.BOT_API_SECRET}
 
 
 @pytest.fixture
@@ -150,8 +150,8 @@ async def test_user(client: AsyncClient) -> dict:
     Cria um usuário de teste e retorna seus dados com token.
     """
     # Cria usuário usando bot secret
-    auth_client = Auth(client=client, headers={'x-bot-secret': settings.BOT_API_SECRET})
-    
+    auth_client = Auth(client=client, headers={"x-bot-secret": settings.BOT_API_SECRET})
+
     user_data = UserCreate(
         name="Test User",
         phone="11999999999",
@@ -160,18 +160,20 @@ async def test_user(client: AsyncClient) -> dict:
         expiration=(date.today() + timedelta(days=365)).isoformat(),
         is_premium=True,
     )
-    
+
     # Registra usuário
     register_response = await auth_client.register(payload=user_data)
     user = register_response.json()
-    
+
     # Faz login para pegar token
-    login_response = await auth_client.login(payload={
-        "username": user_data.email,
-        "password": user_data.password,
-    })
+    login_response = await auth_client.login(
+        payload={
+            "username": user_data.email,
+            "password": user_data.password,
+        }
+    )
     token_data = login_response.json()
-    
+
     return {
         "id": user["id"],
         "email": user_data.email,
@@ -186,15 +188,17 @@ async def admin_user(client: AsyncClient) -> dict:
     """
     Retorna dados do usuário admin com token.
     """
-    auth_client = Auth(client=client, headers={'x-bot-secret': settings.BOT_API_SECRET})
-    
+    auth_client = Auth(client=client, headers={"x-bot-secret": settings.BOT_API_SECRET})
+
     # Faz login como admin
-    login_response = await auth_client.login(payload={
-        "username": settings.FIRST_ADMIN_EMAIL,
-        "password": settings.FIRST_ADMIN_PASSWORD,
-    })
+    login_response = await auth_client.login(
+        payload={
+            "username": settings.FIRST_ADMIN_EMAIL,
+            "password": settings.FIRST_ADMIN_PASSWORD,
+        }
+    )
     token_data = login_response.json()
-    
+
     return {
         "email": settings.FIRST_ADMIN_EMAIL,
         "token": token_data["access_token"],
@@ -206,41 +210,39 @@ async def admin_user(client: AsyncClient) -> dict:
 @pytest.fixture
 def user_headers(test_user: dict) -> dict:
     """Headers com token JWT de usuário comum."""
-    return {
-        "Authorization": f"{test_user['token_type']} {test_user['token']}"
-    }
+    return {"Authorization": f"{test_user['token_type']} {test_user['token']}"}
 
 
 @pytest.fixture
 def admin_headers(admin_user: dict) -> dict:
     """Headers com token JWT de admin."""
-    return {
-        "Authorization": f"{admin_user['token_type']} {admin_user['token']}"
-    }
+    return {"Authorization": f"{admin_user['token_type']} {admin_user['token']}"}
 
 
 @pytest.fixture
 def auth(client: AsyncClient) -> Auth:
     """Client de autenticação com bot secret."""
-    return Auth(client=client, headers={'x-bot-secret': settings.BOT_API_SECRET})
+    return Auth(client=client, headers={"x-bot-secret": settings.BOT_API_SECRET})
 
 
 @pytest.fixture
 def users(client: AsyncClient) -> Users:
     """Client de usuários com bot secret."""
-    return Users(client=client, headers={'x-bot-secret': settings.BOT_API_SECRET})
+    return Users(client=client, headers={"x-bot-secret": settings.BOT_API_SECRET})
 
 
 @pytest.fixture
 def categories(client: AsyncClient) -> Categories:
     """Client de categorias com bot secret."""
-    return Categories(client=client, headers={'x-bot-secret': settings.BOT_API_SECRET})
+    return Categories(client=client, headers={"x-bot-secret": settings.BOT_API_SECRET})
 
 
 @pytest.fixture
 def transactions(client: AsyncClient) -> Transactions:
     """Client de transações com bot secret."""
-    return Transactions(client=client, headers={'x-bot-secret': settings.BOT_API_SECRET})
+    return Transactions(
+        client=client, headers={"x-bot-secret": settings.BOT_API_SECRET}
+    )
 
 
 @pytest.fixture
@@ -286,7 +288,7 @@ def fake() -> Faker:
     Scope session para reutilizar.
     """
     Faker.seed(12345)
-    return Faker('pt_BR')
+    return Faker("pt_BR")
 
 
 @pytest.fixture
@@ -304,19 +306,7 @@ def user_create(fake: Faker) -> UserCreate:
 
 def pytest_configure(config):
     """Configurações globais do pytest."""
-    config.addinivalue_line(
-        "markers",
-        "slow: marca testes lentos"
-    )
-    config.addinivalue_line(
-        "markers",
-        "integration: marca testes de integração"
-    )
-    config.addinivalue_line(
-        "markers",
-        "auth_bot: testes usando bot secret"
-    )
-    config.addinivalue_line(
-        "markers",
-        "auth_jwt: testes usando JWT token"
-    )
+    config.addinivalue_line("markers", "slow: marca testes lentos")
+    config.addinivalue_line("markers", "integration: marca testes de integração")
+    config.addinivalue_line("markers", "auth_bot: testes usando bot secret")
+    config.addinivalue_line("markers", "auth_jwt: testes usando JWT token")

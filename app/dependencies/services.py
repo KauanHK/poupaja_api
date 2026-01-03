@@ -51,17 +51,8 @@ def get_category_service(
     return CategoryService(category_repo)
 
 
-TransactionServiceDep = Annotated[
-    TransactionService,
-    Depends(get_transaction_service)
-]
+TransactionServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]
 
-CategoryServiceDep = Annotated[
-    CategoryService,
-    Depends(get_category_service)
-]
+CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
 
-UserServiceDep = Annotated[
-    UserService,
-    Depends(get_user_service)
-]
+UserServiceDep = Annotated[UserService, Depends(get_user_service)]

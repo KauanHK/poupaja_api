@@ -16,7 +16,7 @@ from app.dependencies.auth import (
 router = APIRouter()
 
 
-@router.post('/', response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
 async def create_category(
     payload: CategoryCreate,
     _: User = Depends(get_bot_or_current_admin_user),
@@ -33,7 +33,7 @@ async def create_category(
     return await service.create(data=payload)
 
 
-@router.get('/', response_model=PaginatedCategories)
+@router.get("/", response_model=PaginatedCategories)
 async def list_categories(
     _: User = Depends(get_bot_or_logged_user),
     service: CategoryServiceDep = None,
@@ -53,7 +53,7 @@ async def list_categories(
     )
 
 
-@router.get('/{cat_id}', response_model=CategoryRead)
+@router.get("/{cat_id}", response_model=CategoryRead)
 async def get_category(
     cat_id: int,
     _: User = Depends(get_bot_or_logged_user),
@@ -72,7 +72,7 @@ async def get_category(
     )
 
 
-@router.delete('/{cat_id}')
+@router.delete("/{cat_id}")
 async def delete_category(
     cat_id: int,
     _: User = Depends(get_bot_or_current_admin_user),

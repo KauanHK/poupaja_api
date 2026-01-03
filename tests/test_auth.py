@@ -8,15 +8,13 @@ from app.core.config import settings
 
 from tests.api_clients import Auth
 
-fake = Faker('pt_BR')
+fake = Faker("pt_BR")
 
 
-async def test_admin_user_creation(
-    auth: Auth
-):
+async def test_admin_user_creation(auth: Auth):
     """
     Verificar se o usuário admin inicial foi criado.
-    O teste não o cria, apenas verifica sua existência, 
+    O teste não o cria, apenas verifica sua existência,
     pois ele deve ser criado automaticamente na inicialização da aplicação.
     """
 
@@ -26,7 +24,7 @@ async def test_admin_user_creation(
             password=settings.FIRST_ADMIN_PASSWORD,
         )
     )
-    token = response.json().get('access_token')
+    token = response.json().get("access_token")
     assert token
 
 
@@ -37,7 +35,7 @@ async def test_user_registration(
 
     response = await auth.register(payload=user_create)
     assert response.status_code == 201, response.text
-    
+
     user_read = UserRead.model_validate(response.json())
 
     assert user_read.name == user_create.name
@@ -78,7 +76,7 @@ async def test_login(
     )
 
     assert response.status_code == 200, response.text
-    token = response.json().get('access_token')
+    token = response.json().get("access_token")
     assert token
 
 

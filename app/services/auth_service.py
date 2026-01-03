@@ -26,17 +26,17 @@ async def authenticate_user(
             email=username,
         )
     except NotFound as exc:
-        raise InvalidCredentials('User not found') from exc
-    
+        raise InvalidCredentials("User not found") from exc
+
     if not user.is_premium:
-        raise PermissionDenied('Acesso negado. Usuário não é premium.')
-    
+        raise PermissionDenied("Acesso negado. Usuário não é premium.")
+
     if not user.is_active:
-        raise PermissionDenied('Acesso negado. Usuário não está ativo.')
-    
+        raise PermissionDenied("Acesso negado. Usuário não está ativo.")
+
     if not await verify_password(password, user.password_hash):
         raise InvalidCredentials("Invalid username or password")
-    
+
     return user
 
 

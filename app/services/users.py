@@ -51,7 +51,7 @@ class UserService:
                 filters=filters,
                 page_size=page_size,
                 page=offset,
-            )
+            ),
         )
 
         return UserPaginated(
@@ -76,7 +76,7 @@ class UserService:
         """
 
         return await self.repo.get_by_id(user_id)
-    
+
     async def create(
         self,
         data: UserCreate,
@@ -97,12 +97,10 @@ class UserService:
 
         existing = await self.repo.get_by_name(data.name)
         if existing:
-            raise AlreadyExists(
-                f"User with name '{data.name}' already exists"
-            )
+            raise AlreadyExists(f"User with name '{data.name}' already exists")
 
         return await self.repo.create_from_schema(data)
-    
+
     async def update(
         self,
         user: User,
@@ -122,7 +120,7 @@ class UserService:
         return await self.repo.update_from_schema(
             obj=user,
             schema=user_update,
-    )
+        )
 
     async def delete_by_id(self, user_id: int) -> None:
         """
@@ -152,6 +150,5 @@ class UserService:
         """
 
         return await self.repo.find(
-            **search.model_dump(exclude_unset=True)   
+            **search.model_dump(exclude_unset=True, exclude_none=True)
         )
-    

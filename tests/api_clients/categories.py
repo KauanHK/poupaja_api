@@ -14,7 +14,7 @@ class Categories(BaseAPIClient):
     ) -> Response:
         """Create a new category."""
         return await self.post(
-            url='/categories/',
+            url="/categories/",
             headers=headers,
             body=payload,
         )
@@ -26,7 +26,7 @@ class Categories(BaseAPIClient):
     ) -> Response:
         """List all categories with optional filters."""
         return await self.get(
-            url='/categories/',
+            url="/categories/",
             headers=headers,
             params=params,
         )
@@ -38,7 +38,7 @@ class Categories(BaseAPIClient):
     ) -> Response:
         """Get a category by ID."""
         return await self.get(
-            url=f'/categories/{cat_id}',
+            url=f"/categories/{cat_id}",
             headers=headers,
         )
 
@@ -49,6 +49,6 @@ class Categories(BaseAPIClient):
     ) -> Response:
         """Delete a category by ID."""
         return await super().delete(
-            url=f'/categories/{cat_id}',
+            url=f"/categories/{cat_id}",
             headers=headers,
         )

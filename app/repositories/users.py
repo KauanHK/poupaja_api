@@ -2,6 +2,7 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, Select, func
+from sqlalchemy.exc import NoResultFound
 from typing import Sequence
 
 from app.repositories.base import BaseRepository
@@ -15,7 +16,7 @@ class UserRepository(BaseRepository[User]):
 
     def __init__(self, db: AsyncSession) -> None:
         super().__init__(db, User)
-    
+
     async def find(
         self,
         **search,
@@ -36,7 +37,11 @@ class UserRepository(BaseRepository[User]):
             stmt = stmt.where(getattr(User, k) == v)
 
         result = await self.db.execute(stmt)
-        return result.scalars().one()
+
+        try:
+            return result.scalars().one()
+        except NoResultFound:
+            raise NotFound("Usuário não encontrado.")
 
     async def get_by_name(self, name: str) -> User | None:
         """
@@ -48,9 +53,7 @@ class UserRepository(BaseRepository[User]):
         Returns:
             User | None: Usuário ou None se não existir.
         """
-        stmt = select(User).where(
-            User.name.ilike(name)
-        )
+        stmt = select(User).where(User.name.ilike(name))
         result = await self.db.execute(stmt)
         return result.scalars().first()
 
@@ -69,7 +72,7 @@ class UserRepository(BaseRepository[User]):
         Returns:
             Select: Statement com filtros aplicados.
         """
-        
+
         if filters.phone is not None:
             stmt = stmt.where(User.phone == filters.phone)
         if filters.email is not None:
@@ -80,5 +83,5 @@ class UserRepository(BaseRepository[User]):
             stmt = stmt.where(User.is_verified == filters.is_verified)
         if filters.is_active is not None:
             stmt = stmt.where(User.is_active == filters.is_active)
-        
+
         return stmt

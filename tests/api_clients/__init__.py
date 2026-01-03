@@ -3,9 +3,4 @@ from .users import Users
 from .categories import Categories
 from .transactions import Transactions
 
-__all__ = [
-    'Auth',
-    'Users',
-    'Categories',
-    'Transactions'
-]
+__all__ = ["Auth", "Users", "Categories", "Transactions"]

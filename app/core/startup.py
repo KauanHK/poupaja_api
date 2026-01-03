@@ -17,7 +17,7 @@ async def initialize_admin_user(db: AsyncSession) -> None:
     try:
         await _create_admin_user(db)
         logger.info("Admin user created successfully!")
-    
+
     except IntegrityError:
         logger.info("Admin user already exists. Skipping creation.")
         await db.rollback()

@@ -86,6 +86,4 @@ async def get_valid_transaction(
     if is_bot(user) or user.is_admin:
         return await transaction.get_transaction(db=db, tx_id=tx_id)
 
-    return await transaction.get_user_transaction(
-        db=db, user_id=user.id, tx_id=tx_id
-    )
+    return await transaction.get_user_transaction(db=db, user_id=user.id, tx_id=tx_id)

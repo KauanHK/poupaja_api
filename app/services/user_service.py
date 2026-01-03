@@ -76,9 +76,7 @@ async def create_user(
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
-        raise AlreadyExists(
-            "User with given email or phone already exists"
-        ) from exc
+        raise AlreadyExists("User with given email or phone already exists") from exc
 
     await db.refresh(user)
     return user
@@ -199,9 +197,7 @@ async def update_user(
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
-        raise AlreadyExists(
-            "User with given email or phone already exists"
-        ) from exc
+        raise AlreadyExists("User with given email or phone already exists") from exc
 
     await db.refresh(user)
     return user

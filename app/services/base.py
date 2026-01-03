@@ -16,12 +16,12 @@ class BaseService:
     def __init__(
         self,
         repo: BaseRepository[ModelType],
-        paginated_model: ResponsePaginated[ModelType]
+        paginated_model: ResponsePaginated[ModelType],
     ) -> None:
-        
+
         self.repo = repo
         self.paginated_model = paginated_model
-    
+
     async def get_paginated(
         self,
         filters: QueryPaginated,
@@ -56,12 +56,10 @@ class BaseService:
             page=page,
             page_size=page_size,
         )
-    
+
     async def create(
-        self, 
+        self,
         transaction_create: TransactionCreate,
     ) -> ModelType:
-        
-        return await self.repo.create_from_schema(
-            schema=transaction_create
-        )
+
+        return await self.repo.create_from_schema(schema=transaction_create)

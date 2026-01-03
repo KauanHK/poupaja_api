@@ -1,26 +1,16 @@
 from typing import Annotated, Generic, TypeVar
 
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    PositiveInt,
-    Field,
-    computed_field
-)
+from pydantic import BaseModel, ConfigDict, PositiveInt, Field, computed_field
 
 Page = Annotated[
     PositiveInt,
     Field(
         description="Número da página",
-    )
+    ),
 ]
 
 PageSize = Annotated[
-    PositiveInt,
-    Field(
-        description="Número de itens por página",
-        le=100
-    )
+    PositiveInt, Field(description="Número de itens por página", le=100)
 ]
 
 
@@ -29,23 +19,23 @@ class QueryPaginated(BaseModel):
 
     page: Page = 1
     page_size: PageSize = 20
-    
+
     @computed_field
     @property
     def offset(self) -> int:
         """Calcula o offset baseado na página."""
         return (self.page - 1) * self.page_size
-    
+
     @computed_field
     @property
     def limit(self) -> int:
         """Alias para page_size."""
         return self.page_size
-    
+
     model_config = ConfigDict(from_attributes=True)
 
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 class ResponsePaginated(BaseModel, Generic[T]):
@@ -55,7 +45,7 @@ class ResponsePaginated(BaseModel, Generic[T]):
     total: int = Field(description="Total de registros no banco")
     page: Page = Field(description="Página atual")
     page_size: PageSize = Field(description="Itens por página")
-    
+
     @computed_field
     @property
     def total_pages(self) -> int:
@@ -63,11 +53,11 @@ class ResponsePaginated(BaseModel, Generic[T]):
         if self.page_size == 0:
             return 0
         return (self.total + self.page_size - 1) // self.page_size
-    
+
     @computed_field
     @property
     def has_next(self) -> bool:
         """Indica se há próxima página."""
         return self.page < self.total_pages
-    
+
     model_config = ConfigDict(from_attributes=True)

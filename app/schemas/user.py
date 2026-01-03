@@ -87,11 +87,14 @@ class UserSearchParams(BaseModel):
     phone: Phone | None = None
     email: Email | None = None
 
-    @model_validator(mode='after')
+    @model_validator(mode="after")
     def check_only_one_param(self):
 
-        provided_params = self.model_dump(exclude_unset=True)
+        provided_params = self.model_dump(
+            exclude_unset=True,
+            exclude_none=True,
+        )
         if not provided_params:
-            raise InvalidSearchCriteria('Você deve fornecer phone ou email.')
+            raise InvalidSearchCriteria("Você deve fornecer phone ou email.")
 
         return self
