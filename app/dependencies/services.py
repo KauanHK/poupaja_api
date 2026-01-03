@@ -44,11 +44,19 @@ def get_auth_repository(db: DBSession) -> AuthRepository:
 
 def get_user_service(
     user_repo: UserRepository = Depends(get_user_repository),
-    user: User = Depends(get_bot_or_logged_user),
 ) -> UserService:
     """Factory para criar UserService."""
 
     return UserService(user_repo)
+
+
+def get_bot_or_admin_user_service(
+    service: UserService = Depends(get_user_service),
+    user: User = Depends(get_bot_or_current_admin_user),
+) -> UserService:
+    """Factory para criar UserService."""
+
+    return service
 
 
 def get_transaction_service(
@@ -73,20 +81,22 @@ def get_auth_service(
     
     return AuthService(user_service=user_service, auth_repository=auth_repository)
 
-def get_admin_auth_service(
-    user_service: AuthServiceDep,
-    auth_repository: AuthRepository = Depends(get_auth_repository),
+
+def get_bot_or_admin_auth_service(
+    service: AuthService = Depends(get_auth_service),
     current_user: User = Depends(get_bot_or_current_admin_user),
 ) -> AuthService:
     """Factory para criar AuthService com verificação de admin."""
     
-    return AuthService(user_service=user_service, auth_repository=auth_repository)
+    return service
+
 
 TransactionServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]
 
 CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
 
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
+BotAdminUserServiceDep = Annotated[UserService, Depends(get_bot_or_admin_user_service)]
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
-AdminAuthServiceDep = Annotated[AuthService, Depends(get_admin_auth_service)]
+BotAdminAuthServiceDep = Annotated[AuthService, Depends(get_bot_or_admin_auth_service)]

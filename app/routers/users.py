@@ -10,7 +10,7 @@ from app.schemas.user import (
 )
 from app.dependencies.user import get_valid_user, get_logged_user
 from app.dependencies.auth import get_bot_or_current_admin_user
-from app.dependencies.services import UserServiceDep
+from app.dependencies.services import BotAdminUserServiceDep
 
 router = APIRouter()
 
@@ -19,7 +19,7 @@ router = APIRouter()
 async def list_users(
     _: User = Depends(get_bot_or_current_admin_user),
     query: QueryUsers = Depends(),
-    service: UserServiceDep = None,
+    service: BotAdminUserServiceDep = None,
 ):
     """
     Lista todos os usuários.
@@ -54,7 +54,7 @@ async def read_me(
 async def find_user(
     _: User = Depends(get_bot_or_current_admin_user),
     query: UserSearchParams = Depends(),
-    service: UserServiceDep = None,
+    service: BotAdminUserServiceDep = None,
 ):
     """
     Encontra um usuário por telefone ou email.
@@ -72,7 +72,7 @@ async def find_user(
 async def get_user_by_id(
     user_id: int,
     _: User = Depends(get_bot_or_current_admin_user),
-    service: UserServiceDep = None,
+    service: BotAdminUserServiceDep = None,
 ):
     """
     Obtém os dados de um usuário pelo ID.
@@ -91,7 +91,7 @@ async def update(
     user_update: UserUpdate,
     _: User = Depends(get_bot_or_current_admin_user),
     user: User = Depends(get_valid_user),
-    service: UserServiceDep = None,
+    service: BotAdminUserServiceDep = None,
 ):
     """
     Atualiza os dados de um usuário pelo ID.
@@ -107,7 +107,7 @@ async def update(
 async def delete(
     user_id: int,
     _: User = Depends(get_bot_or_current_admin_user),
-    service: UserServiceDep = None,
+    service: BotAdminUserServiceDep = None,
 ):
     """
     Deleta um usuário pelo ID.

@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from app.schemas.user import UserRead, UserCreate
 from app.schemas.auth import LoginIn, Token
-from app.dependencies.services import AuthServiceDep, AdminAuthServiceDep
+from app.dependencies.services import AuthServiceDep, BotAdminAuthServiceDep
 
 router = APIRouter()
 
@@ -10,7 +10,7 @@ router = APIRouter()
 @router.post("/register", response_model=UserRead, status_code=201)
 async def register(
     user_in: UserCreate,
-    service: AdminAuthServiceDep,
+    service: BotAdminAuthServiceDep,
 ):
     """Registra um usuário."""
 
