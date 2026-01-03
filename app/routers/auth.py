@@ -1,15 +1,8 @@
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter
 
 from app.schemas.user import UserRead, UserCreate
 from app.schemas.auth import LoginIn, Token
-from app.services import user_service
-from app.services.auth_service import login_user
-from app.db.session import get_db
-from app.models.user import User
-from app.dependencies.auth import (
-    get_bot_or_logged_user,
-)
+from app.dependencies.services import AuthServiceDep, AdminAuthServiceDep
 
 router = APIRouter()
 
@@ -17,31 +10,21 @@ router = APIRouter()
 @router.post("/register", response_model=UserRead, status_code=201)
 async def register(
     user_in: UserCreate,
-    user: User = Depends(get_bot_or_logged_user),
-    db: AsyncSession = Depends(get_db),
+    service: AdminAuthServiceDep,
 ):
-    """
-    Registra um usuário.
+    """Registra um usuário."""
 
-    Args:
-        user_in (UserCreate): Dados do usuário a ser registrado.
-        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
-    """
-
-    return await user_service.create_user(db, user_in, user)
+    return await service.register(data=user_in)
 
 
-@router.post("/login", response_model=Token, status_code=200)
+@router.post("/login", response_model=Token)
 async def login(
     payload: LoginIn,
-    db: AsyncSession = Depends(get_db),
+    service: AuthServiceDep,
 ):
-    """
-    Realiza o login de um usuário.
+    """Realiza o login de um usuário."""
 
-    Args:
-        payload (LoginIn): Dados de login do usuário.
-        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
-    """
-
-    return await login_user(db=db, username=payload.username, password=payload.password)
+    return await service.login(
+        username=payload.username,
+        password=payload.password
+    )

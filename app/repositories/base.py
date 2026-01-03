@@ -14,7 +14,69 @@ CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel)
 UpdateSchemaType = TypeVar("UpdateSchemaType", bound=BaseModel)
 
 
-class BaseRepository(Generic[ModelType], ABC):
+class BaseDBRepository(Generic[ModelType]):
+    """
+    Repository base genérico com acesso direto ao banco de dados.
+
+    Todos os repositories específicos devem herdar desta classe.
+    """
+
+    def __init__(self, db: AsyncSession, model: type[ModelType]):
+        """
+        Inicializa o repository.
+
+        Args:
+            db: Sessão do banco de dados.
+            model: Classe do modelo SQLAlchemy.
+        """
+
+        self.db = db
+        self.model = model
+
+
+class BaseCreateRepository(BaseDBRepository[ModelType]):
+    """
+    Repository base genérico com operações de criação.
+
+    Todos os repositories específicos devem herdar desta classe.
+    """
+
+    def __init__(self, db: AsyncSession, model: type[ModelType]):
+        """
+        Inicializa o repository.
+
+        Args:
+            db: Sessão do banco de dados.
+            model: Classe do modelo SQLAlchemy.
+        """
+
+        self.db = db
+        self.model = model
+
+    async def create(self, obj: ModelType) -> ModelType:
+        """
+        Cria um novo registro no banco de dados.
+
+        Args:
+            obj: Objeto a ser criado.
+
+        Returns:
+            ModelType: Objeto criado com ID atribuído.
+        """
+
+        self.db.add(obj)
+
+        try:
+            await self.db.commit()
+        except IntegrityError as exc:
+            await self.db.rollback()
+            raise UniqueConstraintViolation("Unique constraint violated") from exc
+
+        await self.db.refresh(obj)
+        return obj
+
+
+class BaseRepository(BaseCreateRepository[ModelType], ABC):
     """
     Repository base genérico com operações CRUD comuns.
 
@@ -76,22 +138,6 @@ class BaseRepository(Generic[ModelType], ABC):
 
         result = await self.db.execute(stmt)
         return result.scalars().all()
-
-    async def create(self, obj: ModelType) -> ModelType:
-        """
-        Cria um novo registro no banco de dados.
-
-        Args:
-            obj: Objeto a ser criado.
-
-        Returns:
-            ModelType: Objeto criado com ID atribuído.
-        """
-
-        self.db.add(obj)
-        await self.db.commit()
-        await self.db.refresh(obj)
-        return obj
 
     async def create_from_schema(
         self, schema: BaseModel, **extra_fields: Any

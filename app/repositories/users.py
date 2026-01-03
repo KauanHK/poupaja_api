@@ -20,7 +20,7 @@ class UserRepository(BaseRepository[User]):
     async def find(
         self,
         **search,
-    ) -> Sequence[User]:
+    ) -> User:
         """
         Busca usuários por nome contendo o termo de busca.
 

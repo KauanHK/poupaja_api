@@ -1,7 +1,6 @@
 """Service para lógica de negócio de usuários."""
 
 import asyncio
-from typing import Sequence
 
 from app.repositories.users import UserRepository
 from app.schemas.user import UserPaginated
@@ -13,6 +12,7 @@ from app.schemas.user import (
 )
 from app.core.exceptions import (
     AlreadyExists,
+    UniqueConstraintViolation,
 )
 
 
@@ -95,11 +95,12 @@ class UserService:
             AlreadyExists: Se usuário já existe.
         """
 
-        existing = await self.repo.get_by_name(data.name)
-        if existing:
-            raise AlreadyExists(f"User with name '{data.name}' already exists")
+        raise NotImplementedError("Utilize o AuthService para registrar usuários.")
 
-        return await self.repo.create_from_schema(data)
+        try:
+            return await self.repo.create_from_schema(data)
+        except UniqueConstraintViolation as exc:
+            raise AlreadyExists(f"Email ou phone já existe") from exc
 
     async def update(
         self,
@@ -136,8 +137,9 @@ class UserService:
 
     async def find(
         self,
-        search: UserSearchParams,
-    ) -> Sequence[User]:
+        search: UserSearchParams | None = None,
+        **kwargs,
+    ) -> User:
         """
         Busca usuários por termo no nome.
 
@@ -149,6 +151,9 @@ class UserService:
             Sequence[User]: Usuários encontrados.
         """
 
-        return await self.repo.find(
-            **search.model_dump(exclude_unset=True, exclude_none=True)
-        )
+        if search is not None and kwargs:
+            raise ValueError("Use apenas um dos parâmetros: search ou kwargs.")
+        
+        if search is not None:
+            return await self.repo.find(**search.model_dump(exclude_unset=True, exclude_none=True))
+        return await self.repo.find(**kwargs)

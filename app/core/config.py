@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int
 
+    FIRST_ADMIN_USERNAME: str
+    FIRST_ADMIN_PHONE: str
     FIRST_ADMIN_EMAIL: str
     FIRST_ADMIN_PASSWORD: str
 
@@ -28,7 +30,7 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: list[str] = ["*"]
 
-    ADMIN_EXPIRATION_DAYS: int = 36500
+    ADMIN_EXPIRATION_DAYS: int
 
     @computed_field
     def database_url(self) -> str:

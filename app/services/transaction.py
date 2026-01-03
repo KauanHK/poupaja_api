@@ -3,6 +3,8 @@
 from app.repositories.transaction import TransactionRepository
 from app.services.base import BaseService
 from app.schemas.transactions import (
+    TransactionCreate,
+    TransactionRead,
     TransactionUpdate,
     QueryTransactions,
     PaginatedTransactions,
@@ -77,6 +79,13 @@ class TransactionService(BaseService):
             raise NotFound("This transaction does not belong to you")
 
         return transaction
+    
+    async def create(
+        self,
+        transaction_create: TransactionCreate,
+    ) -> TransactionRead:
+
+        return await self.repo.create_from_schema(schema=transaction_create)
 
     async def update(
         self,

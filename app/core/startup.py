@@ -1,14 +1,27 @@
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
+from fastapi import FastAPI
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.user import User
 from app.utils.hashing import hash_password
+from app.db.session import SessionLocal
 
 logger = logging.getLogger("uvicorn")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Gerencia o ciclo de vida da aplicação."""
+
+    async with SessionLocal() as session:
+        await initialize_admin_user(session)
+
+    yield
 
 
 async def initialize_admin_user(db: AsyncSession) -> None:
@@ -28,16 +41,17 @@ async def initialize_admin_user(db: AsyncSession) -> None:
         raise
 
 
-async def _create_admin_user(db) -> None:
+async def _create_admin_user(db: AsyncSession) -> None:
     """Cria o usuário admin no banco de dados."""
+    
     logger.info("Creating default admin user...")
 
     admin = User(
-        name="Admin System",
-        phone="000000000000",
+        name=settings.FIRST_ADMIN_USERNAME,
+        phone=settings.FIRST_ADMIN_PHONE,
         email=settings.FIRST_ADMIN_EMAIL,
         password_hash=await hash_password(settings.FIRST_ADMIN_PASSWORD),
-        expiration=datetime.now(timezone.utc) + timedelta(days=36500),
+        expiration=datetime.now(timezone.utc) + timedelta(days=settings.ADMIN_EXPIRATION_DAYS),
         is_admin=True,
         is_premium=True,
     )

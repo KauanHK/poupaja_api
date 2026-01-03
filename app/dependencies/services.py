@@ -5,12 +5,19 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.models.user import User
 from app.repositories.category import CategoryRepository
 from app.repositories.transaction import TransactionRepository
 from app.repositories.users import UserRepository
+from app.repositories.auth import AuthRepository
 from app.services.categories import CategoryService
 from app.services.transaction import TransactionService
 from app.services.users import UserService
+from app.services.auth import AuthService
+from app.dependencies.auth import (
+    get_bot_or_logged_user,
+    get_bot_or_current_admin_user,
+)
 
 DBSession = Annotated[AsyncSession, Depends(get_db)]
 
@@ -30,10 +37,17 @@ def get_category_repository(db: DBSession) -> CategoryRepository:
     return CategoryRepository(db)
 
 
+def get_auth_repository(db: DBSession) -> AuthRepository:
+    """Factory para criar AuthRepository."""
+    return AuthRepository(db=db, model=User)
+
+
 def get_user_service(
     user_repo: UserRepository = Depends(get_user_repository),
+    user: User = Depends(get_bot_or_logged_user),
 ) -> UserService:
     """Factory para criar UserService."""
+
     return UserService(user_repo)
 
 
@@ -51,8 +65,28 @@ def get_category_service(
     return CategoryService(category_repo)
 
 
+def get_auth_service(
+    user_service: UserServiceDep,
+    auth_repository: AuthRepository = Depends(get_auth_repository),
+) -> AuthService:
+    """Factory para criar AuthService."""
+    
+    return AuthService(user_service=user_service, auth_repository=auth_repository)
+
+def get_admin_auth_service(
+    user_service: AuthServiceDep,
+    auth_repository: AuthRepository = Depends(get_auth_repository),
+    current_user: User = Depends(get_bot_or_current_admin_user),
+) -> AuthService:
+    """Factory para criar AuthService com verificação de admin."""
+    
+    return AuthService(user_service=user_service, auth_repository=auth_repository)
+
 TransactionServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]
 
 CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
 
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
+
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+AdminAuthServiceDep = Annotated[AuthService, Depends(get_admin_auth_service)]

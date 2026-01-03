@@ -4,7 +4,6 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from app.repositories.base import BaseRepository
-from app.schemas.transactions import TransactionCreate
 from app.schemas.common import QueryPaginated, ResponsePaginated
 
 
@@ -56,10 +55,3 @@ class BaseService:
             page=page,
             page_size=page_size,
         )
-
-    async def create(
-        self,
-        transaction_create: TransactionCreate,
-    ) -> ModelType:
-
-        return await self.repo.create_from_schema(schema=transaction_create)

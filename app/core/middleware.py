@@ -6,9 +6,8 @@ from app.core.config import settings
 
 def setup_middleware(app: FastAPI) -> None:
     """Configura todos os middlewares da aplicação."""
-
+    
     setup_cors(app)
-    # Adicione outros middlewares aqui conforme necessário
 
 
 def setup_cors(app: FastAPI) -> None:

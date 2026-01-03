@@ -88,7 +88,6 @@ class User(Base):
 
     expiration: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
-        default=None,
         index=True,
         comment="Data de expiração do plano premium",
     )
@@ -134,11 +133,12 @@ class User(Base):
     @property
     def is_premium_active(self) -> bool:
         """Verifica se o plano premium está ativo e não expirado."""
+
         if not self.is_premium:
             return False
 
-        if self.expiration is None:
-            return True
+        if not self.is_active:
+            return False
 
         return datetime.now(timezone.utc) < self.expiration
 
