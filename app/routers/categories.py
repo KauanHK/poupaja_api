@@ -6,11 +6,9 @@ from app.schemas.categories import (
     QueryCategories,
     PaginatedCategories,
 )
-from app.models.user import User
-from app.dependencies.services import CategoryServiceDep
-from app.dependencies.auth import (
-    get_bot_or_current_admin_user,
-    get_bot_or_logged_user,
+from app.dependencies.categories import (
+    BotOrUserCategoryServiceDep,
+    BotOrAdminCategoryServiceDep,
 )
 
 router = APIRouter()
@@ -19,15 +17,14 @@ router = APIRouter()
 @router.post("/", response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
 async def create_category(
     payload: CategoryCreate,
-    _: User = Depends(get_bot_or_current_admin_user),
-    service: CategoryServiceDep = None,
+    service: BotOrAdminCategoryServiceDep,
 ):
     """
     Cria uma nova categoria de transação.
 
     Args:
         payload (CategoryCreate): Dados da categoria a ser criada.
-        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+        service (CategoryService, optional): Serviço de categoria. Padrão é Depends(get_bot_or_admin_category_service).
     """
 
     return await service.create(data=payload)
@@ -35,15 +32,14 @@ async def create_category(
 
 @router.get("/", response_model=PaginatedCategories)
 async def list_categories(
-    _: User = Depends(get_bot_or_logged_user),
-    service: CategoryServiceDep = None,
+    service: BotOrUserCategoryServiceDep,
     query: QueryCategories = Depends(),
 ):
     """
     lista todas as categorias de transação.
 
     Args:
-        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+        service (CategoryService, optional): Serviço de categoria. Padrão é Depends(get_logged_user_category_service).
     """
 
     return await service.get_categories_paginated(
@@ -56,15 +52,14 @@ async def list_categories(
 @router.get("/{cat_id}", response_model=CategoryRead)
 async def get_category(
     cat_id: int,
-    _: User = Depends(get_bot_or_logged_user),
-    service: CategoryServiceDep = None,
+    service: BotOrUserCategoryServiceDep,
 ):
     """
     lista uma categoria de transação.
 
     Args:
         cat_id (int): ID da categoria a ser obtida.
-        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+        service (CategoryService, optional): Serviço de categoria. Padrão é Depends(get_logged_user_category_service).
     """
 
     return await service.get_by_id(
@@ -75,15 +70,14 @@ async def get_category(
 @router.delete("/{cat_id}")
 async def delete_category(
     cat_id: int,
-    _: User = Depends(get_bot_or_current_admin_user),
-    service: CategoryServiceDep = None,
+    service: BotOrAdminCategoryServiceDep,
 ):
     """
     Deleta uma categoria de transação.
 
     Args:
         cat_id (int): ID da categoria a ser deletada.
-        db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
+        service (CategoryService, optional): Serviço de categoria. Padrão é Depends(get_bot_or_admin_category_service).
     """
 
     return await service.delete(

@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.models.scheduled_payments import ScheduledPayment
-from app.services import scheduled_payment_service
+from app.services import scheduled_payment
 from app.schemas.scheduled_payments import (
     ScheduledPaymentCreate,
     QueryScheduledPayments,
@@ -73,8 +73,8 @@ async def get_valid_scheduled_payment(
     """
 
     if is_bot(user) or user.is_admin:
-        return await scheduled_payment_service.get_scheduled_payment(db=db, sp_id=sp_id)
+        return await scheduled_payment.get_scheduled_payment(db=db, sp_id=sp_id)
 
-    return await scheduled_payment_service.get_user_scheduled_payment(
+    return await scheduled_payment.get_user_scheduled_payment(
         db=db, user_id=user.id, sp_id=sp_id
     )

@@ -1,22 +1,24 @@
+from typing import Annotated
+
+
 from fastapi import (
-    Header,
     HTTPException,
     status,
     Depends,
+    Header,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.session import get_db
 from app.models.user import User
 from app.core.config import settings
+from app.dependencies.db import DBSession
 
 
 async def get_bot_user(
+    db: DBSession,
     x_bot_secret: str = Header(None),
-    db: AsyncSession = Depends(get_db),
 ) -> User | None:
 
-    if x_bot_secret != settings.BOT_API_SECRET:
+    if x_bot_secret is None or x_bot_secret != settings.BOT_API_SECRET:
         return None
     return await db.get(User, 1)
 
@@ -32,3 +34,7 @@ async def get_bot_user_required(
             detail="Unauthorized bot",
         )
     return bot_user
+
+
+BotUserDep = Annotated[User, Depends(get_bot_user)]
+BotUserRequiredDep = Annotated[User, Depends(get_bot_user_required)]

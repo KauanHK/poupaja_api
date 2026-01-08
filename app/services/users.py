@@ -3,10 +3,11 @@
 import asyncio
 
 from app.repositories.users import UserRepository
-from app.schemas.user import UserPaginated
 from app.models.user import User
 from app.schemas.user import (
     UserCreate,
+    UserUpdate,
+    UserPaginated,
     QueryUsers,
     UserSearchParams,
 )
@@ -24,10 +25,10 @@ class UserService:
 
     async def get_paginated(
         self,
-        filters: QueryUsers | None = None,
+        filters: QueryUsers,
         page: int = 1,
         page_size: int = 20,
-    ) -> dict:
+    ) -> UserPaginated:
         """
         Retorna usuários paginados.
 
@@ -105,7 +106,7 @@ class UserService:
     async def update(
         self,
         user: User,
-        user_update: UserCreate,
+        user_update: UserUpdate,
     ) -> User:
         """
         Atualiza um usuário.
@@ -153,7 +154,9 @@ class UserService:
 
         if search is not None and kwargs:
             raise ValueError("Use apenas um dos parâmetros: search ou kwargs.")
-        
+
         if search is not None:
-            return await self.repo.find(**search.model_dump(exclude_unset=True, exclude_none=True))
+            return await self.repo.find(
+                **search.model_dump(exclude_unset=True, exclude_none=True)
+            )
         return await self.repo.find(**kwargs)

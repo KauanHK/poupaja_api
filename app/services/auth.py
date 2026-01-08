@@ -18,10 +18,10 @@ class AuthService:
         auth_repository: AuthRepository,
         user_service: UserService,
     ) -> None:
-        
+
         self.repo = auth_repository
         self.user_service = user_service
-    
+
     async def register(
         self,
         data: UserCreate,
@@ -62,13 +62,14 @@ class AuthService:
             raise InvalidCredentials("User not found") from exc
 
         if not user.is_premium_active:
-            raise PermissionDenied("Acesso negado. Usuário não é premium ou está inativo.")
+            raise PermissionDenied(
+                "Acesso negado. Usuário não é premium ou está inativo."
+            )
 
         if not await verify_password(password, user.password_hash):
             raise InvalidCredentials("Invalid email or password")
 
         return user
-
 
     async def login(self, username: str, password: str) -> dict:
         """

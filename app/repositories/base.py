@@ -41,18 +41,6 @@ class BaseCreateRepository(BaseDBRepository[ModelType]):
     Todos os repositories específicos devem herdar desta classe.
     """
 
-    def __init__(self, db: AsyncSession, model: type[ModelType]):
-        """
-        Inicializa o repository.
-
-        Args:
-            db: Sessão do banco de dados.
-            model: Classe do modelo SQLAlchemy.
-        """
-
-        self.db = db
-        self.model = model
-
     async def create(self, obj: ModelType) -> ModelType:
         """
         Cria um novo registro no banco de dados.
@@ -83,19 +71,7 @@ class BaseRepository(BaseCreateRepository[ModelType], ABC):
     Todos os repositories específicos devem herdar desta classe.
     """
 
-    def __init__(self, db: AsyncSession, model: Type[ModelType]):
-        """
-        Inicializa o repository.
-
-        Args:
-            db: Sessão do banco de dados.
-            model: Classe do modelo SQLAlchemy.
-        """
-
-        self.db = db
-        self.model = model
-
-    async def get_by_id(self, id: int) -> ModelType | None:
+    async def get_by_id(self, id: int) -> ModelType:
         """
         Busca um registro por ID.
 

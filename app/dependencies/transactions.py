@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -6,15 +8,46 @@ from app.services import transaction
 from app.schemas.transactions import TransactionCreate, QueryTransactions
 from app.models.user import User
 from app.models.transactions import Transaction
-from app.dependencies.auth import get_bot_or_logged_user
-from app.dependencies.services import CategoryServiceDep
+from app.dependencies.auth import BotOrAdminUserDep, BotOrUserDep
 from app.utils.bot import is_bot
+from app.repositories.transaction import TransactionRepository
+from app.services.transaction import TransactionService
+from app.dependencies.db import DBSession
+from app.dependencies.categories import CategoryServiceDep
+
+
+def get_transaction_repository(db: DBSession) -> TransactionRepository:
+    """Factory para criar TransactionRepository."""
+    return TransactionRepository(db)
+
+
+def get_transaction_service(
+    transaction_repo: TransactionRepository = Depends(get_transaction_repository),
+) -> TransactionService:
+    """Factory para criar TransactionService."""
+    return TransactionService(transaction_repo)
+
+
+def get_logged_user_transaction_service(
+    _: BotOrUserDep,
+    service: TransactionService = Depends(get_transaction_service),
+) -> TransactionService:
+    """Factory para criar TransactionService para usuários logados."""
+    return service
+
+
+def get_bot_or_admin_transaction_service(
+    _: BotOrAdminUserDep,
+    service: TransactionService = Depends(get_transaction_service),
+) -> TransactionService:
+    """Factory para criar TransactionService para bots ou administradores."""
+    return service
 
 
 async def get_transaction_create(
     tx_in: TransactionCreate,
-    user: User = Depends(get_bot_or_logged_user),
-    category_service: CategoryServiceDep = None,
+    category_service: CategoryServiceDep,
+    user: BotOrUserDep,
 ) -> TransactionCreate:
     """
     Valida se o user_id na criação da transação é válido.
@@ -46,8 +79,8 @@ async def get_transaction_create(
     return tx_in
 
 
-def query_transactions(
-    user: User = Depends(get_bot_or_logged_user),
+def get_query_transactions(
+    user: BotOrUserDep,
     query: QueryTransactions = Depends(),
 ) -> QueryTransactions:
     """
@@ -69,10 +102,10 @@ def query_transactions(
     return query
 
 
-async def get_valid_transaction(
+async def get_by_id_in_query(
     tx_id: int,
-    user: User = Depends(get_bot_or_logged_user),
-    db: AsyncSession = Depends(get_db),
+    user: BotOrUserDep,
+    service: TransactionService = Depends(get_transaction_service),
 ) -> Transaction:
     """
     Obtém uma transação específica de um usuário.
@@ -84,6 +117,21 @@ async def get_valid_transaction(
     """
 
     if is_bot(user) or user.is_admin:
-        return await transaction.get_transaction(db=db, tx_id=tx_id)
+        return await service.repo.get_by_id(id=tx_id)
 
-    return await transaction.get_user_transaction(db=db, user_id=user.id, tx_id=tx_id)
+    return await service.get(transaction_id=tx_id, user=user)
+
+
+TransactionsServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]
+
+BotOrAdminTransactionServiceDep = Annotated[
+    TransactionService, Depends(get_bot_or_admin_transaction_service)
+]
+
+BotOrUserTransactionServiceDep = Annotated[
+    TransactionService, Depends(get_logged_user_transaction_service)
+]
+
+TransactionCreateDep = Annotated[TransactionCreate, Depends(get_transaction_create)]
+QueryTransactionsDep = Annotated[QueryTransactions, Depends(get_query_transactions)]
+TransactionDep = Annotated[Transaction, Depends(get_by_id_in_query)]

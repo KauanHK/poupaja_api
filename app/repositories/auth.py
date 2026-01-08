@@ -8,7 +8,7 @@ from app.core.exceptions import AlreadyExists, UniqueConstraintViolation
 
 
 class AuthRepository(BaseCreateRepository[User]):
-    
+
     async def create(
         self,
         data: UserCreate,

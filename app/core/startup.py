@@ -43,7 +43,7 @@ async def initialize_admin_user(db: AsyncSession) -> None:
 
 async def _create_admin_user(db: AsyncSession) -> None:
     """Cria o usuário admin no banco de dados."""
-    
+
     logger.info("Creating default admin user...")
 
     admin = User(
@@ -51,7 +51,8 @@ async def _create_admin_user(db: AsyncSession) -> None:
         phone=settings.FIRST_ADMIN_PHONE,
         email=settings.FIRST_ADMIN_EMAIL,
         password_hash=await hash_password(settings.FIRST_ADMIN_PASSWORD),
-        expiration=datetime.now(timezone.utc) + timedelta(days=settings.ADMIN_EXPIRATION_DAYS),
+        expiration=datetime.now(timezone.utc)
+        + timedelta(days=settings.ADMIN_EXPIRATION_DAYS),
         is_admin=True,
         is_premium=True,
     )

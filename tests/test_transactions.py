@@ -858,7 +858,7 @@ async def test_complete_transaction_lifecycle_user(
         (0.01, True),
         (100.00, True),
         (999999.99, True),
-        (0, True),
+        (0, False),
         (-10.00, False),
     ],
 )

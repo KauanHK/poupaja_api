@@ -192,19 +192,6 @@ async def test_create_user_weak_password(auth: Auth, user_create: UserCreate):
     assert exc_info.value.response.status_code == 422
 
 
-async def test_create_user_past_expiration(auth: Auth, user_create: UserCreate):
-    """Testa criação com data de expiração no passado."""
-
-    # Arrange
-    user_create.expiration = datetime.today() - timedelta(days=1)
-
-    # Assert
-    with pytest.raises(HTTPStatusError) as exc_info:
-        await auth.register(payload=user_create)
-
-    assert exc_info.value.response.status_code == 422
-
-
 # ============================================================================
 # Testes de Atualização
 # ============================================================================

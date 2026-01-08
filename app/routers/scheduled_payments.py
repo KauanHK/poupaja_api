@@ -7,7 +7,7 @@ from app.schemas.scheduled_payments import (
     QueryScheduledPayments,
 )
 from app.db.session import get_db
-from app.services.scheduled_payment_service import (
+from app.services.scheduled_payment import (
     get_scheduled_payments,
     create_scheduled_payment,
     delete_scheduled_payment,

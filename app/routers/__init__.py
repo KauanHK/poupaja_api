@@ -15,9 +15,7 @@ router.include_router(
     transactions.router, prefix="/transactions", tags=["transactions"]
 )
 router.include_router(
-    scheduled_payments.router,
-    prefix="/scheduled-payments",
-    tags=["scheduled_payments"]
+    scheduled_payments.router, prefix="/scheduled-payments", tags=["scheduled_payments"]
 )
 
 __all__ = [

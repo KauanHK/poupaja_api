@@ -4,29 +4,25 @@ from fastapi import APIRouter, Depends, status
 
 from app.models.user import User
 from app.schemas.transactions import (
-    TransactionCreate,
     TransactionRead,
     TransactionUpdate,
-    QueryTransactions,
     PaginatedTransactions,
 )
-from app.dependencies.services import TransactionServiceDep
-from app.dependencies.auth import (
-    get_bot_or_logged_user,
-)
 from app.dependencies.transactions import (
-    get_transaction_create,
-    query_transactions,
+    BotOrAdminUserDep,
+    BotOrUserTransactionServiceDep,
+    TransactionCreateDep,
+    QueryTransactionsDep,
 )
+from app.dependencies.auth import BotOrUserDep
 
 router = APIRouter()
 
 
 @router.get("/", response_model=PaginatedTransactions)
 async def list_transactions(
-    query: QueryTransactions = Depends(query_transactions),
-    current_user: User = Depends(get_bot_or_logged_user),
-    service: TransactionServiceDep = None,
+    service: BotOrUserTransactionServiceDep,
+    query: QueryTransactionsDep,
 ):
     """
     Lista transações com paginação por cursor.
@@ -43,8 +39,8 @@ async def list_transactions(
 
 @router.post("/", response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
 async def create_transaction(
-    data: TransactionCreate = Depends(get_transaction_create),
-    service: TransactionServiceDep = None,
+    data: TransactionCreateDep,
+    service: BotOrUserTransactionServiceDep,
 ):
     """
     Cria uma nova transação.
@@ -69,8 +65,8 @@ async def create_transaction(
 @router.get("/{transaction_id}", response_model=TransactionRead)
 async def get_transaction(
     transaction_id: int,
-    current_user: User = Depends(get_bot_or_logged_user),
-    service: TransactionServiceDep = None,
+    current_user: BotOrUserDep,
+    service: BotOrUserTransactionServiceDep,
 ):
     """
     Obtém uma transação específica do usuário.
@@ -100,8 +96,8 @@ async def get_transaction(
 async def update_transaction(
     transaction_id: int,
     data: TransactionUpdate,
-    current_user: User = Depends(get_bot_or_logged_user),
-    service: TransactionServiceDep = None,
+    current_user: BotOrUserDep,
+    service: BotOrUserTransactionServiceDep,
 ):
     """
     Atualiza uma transação existente.
@@ -134,8 +130,8 @@ async def update_transaction(
 @router.delete("/{transaction_id}", status_code=status.HTTP_200_OK)
 async def delete_transaction(
     transaction_id: int,
-    current_user: User = Depends(get_bot_or_logged_user),
-    service: TransactionServiceDep = None,
+    current_user: BotOrUserDep,
+    service: BotOrUserTransactionServiceDep,
 ):
     """
     Remove uma transação específica.
