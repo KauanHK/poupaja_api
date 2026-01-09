@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.services import transaction
 from app.schemas.transactions import TransactionCreate, QueryTransactions
-from app.models.user import User
+from app.models.users import User
 from app.models.transactions import Transaction
 from app.dependencies.auth import BotOrAdminUserDep, BotOrUserDep
 from app.utils.bot import is_bot

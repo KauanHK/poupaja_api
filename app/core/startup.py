@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.models.user import User
+from app.models.users import User
 from app.utils.hashing import hash_password
 from app.db.session import SessionLocal
 

@@ -6,7 +6,7 @@ from sqlalchemy.exc import NoResultFound
 from typing import Sequence
 
 from app.repositories.base import BaseRepository
-from app.models.user import User
+from app.models.users import User
 from app.schemas.user import UserCreate, QueryUsers
 from app.core.exceptions import NotFound
 

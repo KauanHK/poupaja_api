@@ -1,7 +1,7 @@
 from sqlalchemy.exc import IntegrityError
 
 from app.repositories.base import BaseCreateRepository
-from app.models.user import User
+from app.models.users import User
 from app.schemas.user import UserCreate
 from app.utils.hashing import hash_password
 from app.core.exceptions import AlreadyExists, UniqueConstraintViolation

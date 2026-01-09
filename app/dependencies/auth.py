@@ -6,7 +6,7 @@ from fastapi import Depends, HTTPException, status, Header
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose.exceptions import JWTError
 
-from app.models.user import User
+from app.models.users import User
 from app.repositories.auth import AuthRepository
 from app.services.auth import AuthService
 from app.services.users import UserService

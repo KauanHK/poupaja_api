@@ -55,3 +55,7 @@ class LimitExceeded(BusinessRuleError):
 
 class UniqueConstraintViolation(BusinessRuleError):
     """Violação de restrição de unicidade."""
+
+
+class CaktoError(AppException):
+    """Erro genérico relacionado ao Cakto."""

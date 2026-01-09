@@ -16,7 +16,7 @@ class BaseService(Generic[_ModelType, _SchemaType]):
         self,
         repo: BaseRepository[_ModelType],
         schema_model: type[_SchemaType],
-        paginated_model: type[ResponsePaginated[_SchemaType]],
+        paginated_model: type[ResponsePaginated],
     ) -> None:
 
         self.repo = repo
@@ -30,7 +30,7 @@ class BaseService(Generic[_ModelType, _SchemaType]):
         page_size: int = 20,
     ) -> ResponsePaginated[_SchemaType]:
         """
-        Retorna usuários paginados.
+        Retorna itens paginados.
 
         Args:
             filters: Filtros opcionais.

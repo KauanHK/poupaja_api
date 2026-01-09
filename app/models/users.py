@@ -9,6 +9,7 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.models.transactions import Transaction
     from app.models.scheduled_payments import ScheduledPayment
+    from app.models.cakto.payments import Payment
 
 
 class User(Base):
@@ -122,6 +123,15 @@ class User(Base):
         lazy="select",
         cascade="all, delete-orphan",
         passive_deletes=True,
+    )
+
+    payments: Mapped[list["Payment"]] = relationship(
+        "Payment",
+        back_populates="user",
+        lazy="select",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Payment.created_at.desc()",
     )
 
     def __repr__(self) -> str:

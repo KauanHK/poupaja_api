@@ -18,7 +18,7 @@ from app.models.categories import TransactionCategory
 from app.models.transaction_type import TransactionType
 
 if TYPE_CHECKING:
-    from app.models.user import User
+    from app.models.users import User
 
 
 class Transaction(Base):

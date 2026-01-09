@@ -1,5 +1,5 @@
 from app.schemas.user import UserCreate
-from app.models.user import User
+from app.models.users import User
 from app.repositories.auth import AuthRepository
 from app.services.users import UserService
 from app.core.exceptions import (

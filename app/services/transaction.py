@@ -10,7 +10,7 @@ from app.schemas.transactions import (
     PaginatedTransactions,
 )
 from app.models.transactions import Transaction
-from app.models.user import User
+from app.models.users import User
 from app.core.exceptions import (
     NotFound,
 )

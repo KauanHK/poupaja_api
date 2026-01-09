@@ -3,7 +3,7 @@
 import asyncio
 
 from app.repositories.users import UserRepository
-from app.models.user import User
+from app.models.users import User
 from app.schemas.user import (
     UserCreate,
     UserUpdate,

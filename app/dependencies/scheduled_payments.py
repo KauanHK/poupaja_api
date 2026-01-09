@@ -8,7 +8,7 @@ from app.schemas.scheduled_payments import (
     ScheduledPaymentCreate,
     QueryScheduledPayments,
 )
-from app.models.user import User
+from app.models.users import User
 from app.dependencies.auth import get_bot_or_logged_user
 from app.utils.bot import is_bot
 

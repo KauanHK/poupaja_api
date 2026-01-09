@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, status
 
-from app.models.user import User
+from app.models.users import User
 from app.schemas.user import (
     UserRead,
     UserUpdate,

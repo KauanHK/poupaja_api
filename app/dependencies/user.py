@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Depends
 from fastapi.security import HTTPBearer
 
-from app.models.user import User
+from app.models.users import User
 from app.repositories.users import UserRepository
 from app.services.users import UserService
 from app.dependencies.db import DBSession

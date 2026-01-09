@@ -8,7 +8,7 @@ from fastapi import (
     Header,
 )
 
-from app.models.user import User
+from app.models.users import User
 from app.core.config import settings
 from app.dependencies.db import DBSession
 
