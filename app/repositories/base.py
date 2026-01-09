@@ -89,7 +89,7 @@ class BaseRepository(BaseCreateRepository[ModelType], ABC):
 
     async def get_all(
         self,
-        filters: BaseModel = None,
+        filters: BaseModel,
         page: int = 1,
         page_size: int = 20,
     ) -> Sequence[ModelType]:
@@ -292,8 +292,11 @@ class BaseRepository(BaseCreateRepository[ModelType], ABC):
             bool: True se existe, False caso contrário.
         """
 
-        obj = await self.get_by_id(id)
-        return obj is not None
+        try:
+            await self.get_by_id(id)
+        except NotFound:
+            return False
+        return True
 
     async def count(self, filters: BaseModel | None = None) -> int:
         """

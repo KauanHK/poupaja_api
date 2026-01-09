@@ -14,21 +14,6 @@ class TransactionRepository(BaseRepository[Transaction]):
     def __init__(self, db: AsyncSession) -> None:
         super().__init__(db, Transaction)
 
-    async def delete_by_id(self, transaction_id: int) -> None:
-        """
-        Deleta uma transação específica por ID.
-
-        Args:
-            transaction_id: ID da transação a ser deletada.
-
-        Raises:
-            NotFound: Se a transação não for encontrada.
-        """
-
-        transaction = await self.get_by_id(transaction_id, load_relations=False)
-        await self.db.delete(transaction)
-        await self.db.commit()
-
     async def get_user_summary(
         self,
         user_id: int,

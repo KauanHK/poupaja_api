@@ -27,6 +27,7 @@ class TransactionService(BaseService):
 
         super().__init__(
             repo=transaction_repo,
+            schema_model=TransactionRead,
             paginated_model=PaginatedTransactions,
         )
 

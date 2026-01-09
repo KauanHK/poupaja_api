@@ -86,10 +86,10 @@ class User(Base):
         DateTime(timezone=True), default=None, comment="Último login do usuário"
     )
 
-    expiration: Mapped[datetime | None] = mapped_column(
+    expiration: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         index=True,
-        comment="Data de expiração do plano premium",
+        comment="Data de expiração do plano",
     )
 
     created_at: Mapped[datetime] = mapped_column(
