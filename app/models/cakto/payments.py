@@ -76,6 +76,10 @@ class Payment(Base):
         DateTime(timezone=True), comment="Data em que o pagamento foi reembolsado"
     )
 
+    reminded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), comment="Data do último lembrete enviado"
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

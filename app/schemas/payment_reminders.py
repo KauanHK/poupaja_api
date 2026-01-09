@@ -2,7 +2,7 @@
 
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, model_validator, computed_field
+from pydantic import BaseModel, ConfigDict, computed_field
 
 from app.core.types.common import (
     Id,
@@ -16,14 +16,6 @@ class PaymentReminderBase(BaseModel):
     """Campos comuns para criar e ler lembretes."""
 
     payment_id: Id
-    error_message: str | None = None
-    sent_at: DatetimeUTC
-
-    @computed_field
-    @property
-    def success(self) -> bool:
-        """Indica se o lembrete foi enviado com sucesso."""
-        return self.error_message is None
 
 
 PaymentReminderCreate = PaymentReminderBase
@@ -33,8 +25,16 @@ class PaymentReminderRead(PaymentReminderBase):
     """Formato de resposta da API com todos os campos."""
 
     id: Id
+    error_message: str | None = None
+    sent_at: DatetimeUTC | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @computed_field
+    @property
+    def success(self) -> bool:
+        """Indica se o lembrete foi enviado com sucesso."""
+        return self.error_message is None
 
 
 class QueryPaymentReminders(QueryPaginated):

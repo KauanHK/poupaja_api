@@ -33,6 +33,7 @@ class PaymentUpdate(BaseModel):
     status: str | None = None
     paid_at: DatetimeUTC | None = None
     refunded_at: DatetimeUTC | None = None
+    reminded_at: DatetimeUTC | None = None
 
 
 class PaymentRead(PaymentBase):
@@ -44,6 +45,7 @@ class PaymentRead(PaymentBase):
     expires_at: DatetimeUTC
     paid_at: DatetimeUTC | None = None
     refunded_at: DatetimeUTC | None = None
+    reminded_at: DatetimeUTC | None = None
     created_at: CreatedAt
     updated_at: UpdatedAt | None = None
 
@@ -55,6 +57,7 @@ class QueryPayments(QueryPaginated):
 
     user_id: Id | None = None
     status: str | None = None
+    reminded: bool | None = None
 
 
 PaginatedPayments = ResponsePaginated[PaymentRead]

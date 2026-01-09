@@ -42,6 +42,11 @@ class PaymentRepository(BaseRepository[Payment]):
                 base_stmt = base_stmt.where(Payment.user_id == filters.user_id)
             if filters.status:
                 base_stmt = base_stmt.where(Payment.status == filters.status)
+            if filters.reminded is not None:
+                if filters.reminded:
+                    base_stmt = base_stmt.where(Payment.reminded_at.is_not(None))
+                else:
+                    base_stmt = base_stmt.where(Payment.reminded_at.is_(None))
 
         if limit is not None:
             base_stmt = base_stmt.limit(limit)

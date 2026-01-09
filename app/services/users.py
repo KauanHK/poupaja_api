@@ -6,6 +6,7 @@ from app.repositories.users import UserRepository
 from app.models.users import User
 from app.schemas.user import (
     UserCreate,
+    UserRead,
     UserUpdate,
     UserPaginated,
     QueryUsers,
@@ -44,19 +45,19 @@ class UserService:
         page = max(page, 1)
         page_size = min(max(page_size, 1), 100)
 
-        offset = (page - 1) * page_size
-
         total, users = await asyncio.gather(
             self.repo.count(filters),
             self.repo.get_all(
                 filters=filters,
                 page_size=page_size,
-                page=offset,
+                page=page,
             ),
         )
 
+        items = [UserRead.model_validate(item) for item in users]
+
         return UserPaginated(
-            items=list(users),
+            items=items,
             total=total,
             page=page,
             page_size=page_size,
