@@ -55,7 +55,7 @@ MoneyAmount = Annotated[
     Field(
         ...,
         description="Valor monetário",
-        gt=0,
+        ge=0,
         max_digits=12,
         decimal_places=2,
     ),
