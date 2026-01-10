@@ -12,15 +12,12 @@ from app.schemas.payments import (
 from app.models.cakto.payments import Payment, PaymentStatus
 from app.models.users import User
 from app.core.exceptions import CaktoError
-from app.services.payment_reminders import PaymentReminderService
 
 
 class PaymentService(BaseService):
     """Service para operações de negócio com pagamentos."""
 
-    def __init__(
-        self, payment_repo: PaymentRepository, reminder_service: PaymentReminderService
-    ) -> None:
+    def __init__(self, payment_repo: PaymentRepository) -> None:
 
         super().__init__(
             repo=payment_repo,
@@ -29,7 +26,6 @@ class PaymentService(BaseService):
         )
 
         self.repo: PaymentRepository
-        self.reminder_service = reminder_service
 
     async def create(self, data: PaymentCreate) -> PaymentRead:
         """

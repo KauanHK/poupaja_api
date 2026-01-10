@@ -6,7 +6,6 @@ from . import (
     transactions,
     users,
     payments,
-    payment_reminders,
 )
 
 router = APIRouter()
@@ -20,9 +19,6 @@ router.include_router(
     scheduled_payments.router, prefix="/scheduled-payments", tags=["scheduled_payments"]
 )
 router.include_router(payments.router, prefix="/payments", tags=["payments"])
-router.include_router(
-    payment_reminders.router, prefix="/payment-reminders", tags=["payment_reminders"]
-)
 
 __all__ = [
     "router",

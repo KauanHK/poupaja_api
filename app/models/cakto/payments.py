@@ -9,7 +9,6 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.users import User
-    from app.models.cakto.payment_reminders import PaymentReminder
 
 
 class PaymentStatus(str, Enum):
@@ -98,14 +97,6 @@ class Payment(Base):
     # Relacionamentos
     user: Mapped["User"] = relationship(
         "User", back_populates="payments", lazy="select"
-    )
-
-    reminders: Mapped[list["PaymentReminder"]] = relationship(
-        "PaymentReminder",
-        back_populates="payment",
-        lazy="select",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
     )
 
     def __repr__(self) -> str:

@@ -30,7 +30,6 @@ from tests.api_clients import (
     Categories,
     Transactions,
     Payments,
-    PaymentReminders,
 )
 
 # URL do banco de testes
@@ -286,20 +285,6 @@ def payments(client: AsyncClient, bot_headers: dict) -> Payments:
 def payments_as_user(client: AsyncClient, user_headers: dict) -> Payments:
     """Client de pagamentos com token de usuário."""
     return Payments(client=client, headers=user_headers)
-
-
-@pytest.fixture
-def payment_reminders(client: AsyncClient, bot_headers: dict) -> PaymentReminders:
-    """Client de lembretes de pagamento com bot secret."""
-    return PaymentReminders(client=client, headers=bot_headers)
-
-
-@pytest.fixture
-def payment_reminders_as_user(
-    client: AsyncClient, user_headers: dict
-) -> PaymentReminders:
-    """Client de lembretes de pagamento com token de usuário."""
-    return PaymentReminders(client=client, headers=user_headers)
 
 
 @pytest.fixture
