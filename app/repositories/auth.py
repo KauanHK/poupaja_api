@@ -35,6 +35,7 @@ class AuthRepository(BaseCreateRepository[User]):
             expiration=data.expiration,
             is_admin=data.is_admin,
             is_premium=data.is_premium,
+            is_active=data.is_active,
         )
 
         try:

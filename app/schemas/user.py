@@ -19,8 +19,7 @@ class UserBase(BaseModel):
     name: Username
     phone: Phone
     email: Email
-    is_active: bool = True
-    is_premium: bool = False
+    is_active: bool = False
 
 
 class UserCreate(UserBase):
@@ -31,6 +30,7 @@ class UserCreate(UserBase):
     password: PlainPassword
     expiration: ExpirationDate
     is_admin: bool = False
+    is_premium: bool = False
 
 
 class UserRead(UserBase):
