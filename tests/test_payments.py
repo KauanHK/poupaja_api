@@ -6,12 +6,12 @@ import pytest
 from httpx import HTTPStatusError
 from faker import Faker
 
-from app.payments.schemas import (
+from app.modules.payments.schemas import (
     PaymentCreate,
     PaymentRead,
     PaymentUpdate,
 )
-from app.payments.model import PaymentStatus
+from app.modules.payments.model import PaymentStatus
 
 from tests.api_clients.payments import Payments
 
@@ -323,12 +323,10 @@ async def test_list_payments_with_user_token(
     await payments.create(payload=payment_create)
 
     # Lista com token de usuário
-    response = await payments_as_user.list()
+    with pytest.raises(HTTPStatusError) as exc_info:
+        await payments_as_user.list()
 
-    assert response.status_code == 200
-    data = response.json()
-    assert "items" in data
-
+    assert exc_info.value.response.status_code == 403
 
 @pytest.mark.auth_jwt
 async def test_get_payment_by_id_with_user_token(
@@ -343,12 +341,10 @@ async def test_get_payment_by_id_with_user_token(
     payment_id = create_response.json()["id"]
 
     # Busca com token de usuário
-    response = await payments_as_user.get_by_id(payment_id=payment_id)
+    with pytest.raises(HTTPStatusError) as exc_info:
+        await payments_as_user.get_by_id(payment_id=payment_id)
 
-    assert response.status_code == 200
-    payment = PaymentRead.model_validate(response.json())
-    assert payment.id == payment_id
-
+    assert exc_info.value.response.status_code == 403
 
 @pytest.mark.auth_jwt
 async def test_create_payment_with_user_token_forbidden(

@@ -10,7 +10,7 @@ from alembic import context
 # 1. Importe suas configurações e modelos
 from app.core.config import settings
 from app.db.base import Base
-from app.models import *
+import app.modules
 
 config = context.config
 

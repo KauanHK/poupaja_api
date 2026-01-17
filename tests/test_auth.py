@@ -2,8 +2,8 @@ import pytest
 from httpx import HTTPStatusError
 from faker import Faker
 
-from app.users.schemas import UserCreate, UserRead
-from app.auth.schemas import LoginIn
+from app.modules.users.schemas import UserCreate, UserRead
+from app.modules.auth.schemas import LoginIn
 from app.core.config import settings
 
 from tests.api_clients import Auth
@@ -66,6 +66,8 @@ async def test_login(
     user_create: UserCreate,
 ):
 
+    user_create.is_premium = True
+    user_create.is_active = True
     await auth.register(payload=user_create)
 
     response = await auth.login(

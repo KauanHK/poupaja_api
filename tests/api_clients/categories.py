@@ -1,11 +1,21 @@
-from httpx import Response
+from httpx import AsyncClient, Response
 
-from app.categories.schemas import CategoryCreate
+from app.modules.categories.schemas import CategoryCreate
 from .base import BaseAPIClient
 
 
 class Categories(BaseAPIClient):
     """API client for category-related endpoints."""
+
+    def __init__(
+        self,
+        client: AsyncClient,
+        headers: dict | None = None
+    ) -> None:
+    
+        super().__init__(client, headers)
+        self.public_url = "/public/categories"
+        self.internal_url = "/internal/categories"
 
     async def create(
         self,
@@ -14,7 +24,7 @@ class Categories(BaseAPIClient):
     ) -> Response:
         """Create a new category."""
         return await self.post(
-            url="/categories/",
+            url=self.internal_url,
             headers=headers,
             body=payload,
         )
@@ -26,7 +36,7 @@ class Categories(BaseAPIClient):
     ) -> Response:
         """List all categories with optional filters."""
         return await self.get(
-            url="/categories/",
+            url=self.public_url,
             headers=headers,
             params=params,
         )
@@ -38,7 +48,7 @@ class Categories(BaseAPIClient):
     ) -> Response:
         """Get a category by ID."""
         return await self.get(
-            url=f"/categories/{cat_id}",
+            url=f"{self.public_url}/{cat_id}",
             headers=headers,
         )
 
@@ -49,6 +59,6 @@ class Categories(BaseAPIClient):
     ) -> Response:
         """Delete a category by ID."""
         return await super().delete(
-            url=f"/categories/{cat_id}",
+            url=f"{self.internal_url}/{cat_id}",
             headers=headers,
         )

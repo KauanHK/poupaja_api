@@ -6,8 +6,8 @@ import pytest
 from httpx import HTTPStatusError
 from faker import Faker
 
-from app.users.schemas import UserCreate, UserRead, UserUpdate
-from app.auth.schemas import LoginIn
+from app.modules.users.schemas import UserCreate, UserRead, UserUpdate
+from app.modules.auth.schemas import LoginIn
 from app.core.config import settings
 
 from tests.api_clients import Auth, Users
@@ -88,7 +88,7 @@ async def test_create_user_success(auth: Auth, user_create: UserCreate):
     assert user.email == user_create.email
     assert user.phone == user_create.phone
     assert user.is_premium == user_create.is_premium
-    assert user.is_active is True
+    assert not user.is_active
     assert user.id > 0
 
 
@@ -407,9 +407,10 @@ async def test_delete_user_not_found(users: Users):
 async def test_deactivate_user(auth: Auth, users: Users, user_create: UserCreate):
     """Testa desativar usuário."""
     # Arrange
+    user_create.is_active = True
     response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
-    assert user.is_active is True
+    assert user.is_active
 
     # Act
     user_update = UserUpdate(is_active=False)
@@ -446,6 +447,8 @@ async def test_reactivate_user(auth: Auth, users: Users, user_create: UserCreate
 async def test_login_success(auth: Auth, user_create: UserCreate):
     """Testa login com sucesso."""
     # Arrange
+    user_create.is_premium = True
+    user_create.is_active = True
     await auth.register(payload=user_create)
 
     # Act
@@ -465,6 +468,8 @@ async def test_login_success(auth: Auth, user_create: UserCreate):
 async def test_login_invalid_password(auth: Auth, user_create: UserCreate):
     """Testa login com senha incorreta."""
     # Arrange
+    user_create.is_premium = True
+    user_create.is_active = True
     await auth.register(payload=user_create)
 
     # Act
@@ -592,6 +597,8 @@ async def test_complete_user_lifecycle(
 ):
     """Testa ciclo completo: criar → atualizar → desativar → deletar."""
     # 1. Criar
+    user_create.is_active = True
+    user_create.is_premium = True
     response = await auth.register(payload=user_create)
     assert response.status_code == 201
     user = UserRead.model_validate(response.json())

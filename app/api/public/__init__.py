@@ -1,13 +1,52 @@
-from app.api.public.auth.router import router as auth_router
-from app.api.public.categories.router import router as categories_router
-from app.api.public.scheduled_payments.router import router as scheduled_payments_router
-from app.api.public.transactions.router import router as transactions_router
-from app.api.public.users.router import router as users_router
+from fastapi import APIRouter
+
+from app.api.public import auth
+from app.api.public import categories
+from app.api.public import scheduled_payments
+from app.api.public import transactions
+from app.api.public import users
+from app.modules.auth.deps import LoginRequired
+
+router = APIRouter(
+    prefix="/public",
+)
+
+router.include_router(
+    auth.router,
+    prefix="/auth",
+    tags=["Auth"],
+)
+
+login_required_router = APIRouter(
+    dependencies=[LoginRequired],
+)
+
+login_required_router.include_router(
+    categories.router,
+    prefix="/categories",
+    tags=["Categories"],
+)
+
+login_required_router.include_router(
+    scheduled_payments.router,
+    prefix="/scheduled-payments",
+    tags=["Scheduled Payments"],
+)
+
+login_required_router.include_router(
+    transactions.router,
+    prefix="/transactions",
+    tags=["Transactions"],
+)
+
+login_required_router.include_router(
+    users.router,
+    prefix="/users",
+    tags=["Users"],
+)
+
+router.include_router(login_required_router)
 
 __all__ = [
-    "auth_router",
-    "categories_router",
-    "scheduled_payments_router",
-    "transactions_router",
-    "users_router",
+    "router",
 ]

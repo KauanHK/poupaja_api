@@ -2,8 +2,8 @@ from httpx import Response
 
 from .base import BaseAPIClient
 
-from app.users.schemas import UserCreate
-from app.auth.schemas import LoginIn
+from app.modules.users.schemas import UserCreate
+from app.modules.auth.schemas import LoginIn
 
 
 class Auth(BaseAPIClient):
@@ -16,7 +16,7 @@ class Auth(BaseAPIClient):
     ) -> Response:
 
         return await self.post(
-            "/auth/register",
+            "/internal/auth/register",
             headers=headers,
             body=payload,
         )
@@ -28,7 +28,7 @@ class Auth(BaseAPIClient):
     ) -> Response:
 
         return await self.post(
-            "/auth/login",
+            "/public/auth/login",
             headers=headers,
             body=payload,
         )

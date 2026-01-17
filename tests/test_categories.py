@@ -4,8 +4,8 @@ import pytest
 from httpx import HTTPStatusError
 from faker import Faker
 
-from app.categories.schemas import CategoryCreate, CategoryRead
-from app.models.transaction_type import TransactionType
+from app.modules.categories.schemas import CategoryCreate, CategoryRead
+from app.modules.types import TransactionType
 from app.core.config import settings
 
 from tests.api_clients import Categories

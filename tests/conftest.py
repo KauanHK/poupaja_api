@@ -23,7 +23,7 @@ from app.core.startup import initialize_admin_user
 from app.db.session import get_db
 from app.db.base import Base
 from app.core.config import settings
-from app.users.schemas import UserCreate
+from app.modules.users.schemas import UserCreate
 from tests.api_clients import (
     Auth,
     Users,
@@ -165,6 +165,7 @@ async def test_user(client: AsyncClient) -> dict:
         password="SecurePass123!",
         expiration=(date.today() + timedelta(days=365)).isoformat(),
         is_premium=True,
+        is_active=True
     )
 
     # Registra usuário

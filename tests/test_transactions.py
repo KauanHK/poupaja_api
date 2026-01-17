@@ -5,13 +5,13 @@ import pytest
 from httpx import HTTPStatusError
 from faker import Faker
 
-from app.transactions.schemas import (
+from app.modules.transactions.schemas import (
     TransactionCreate,
     TransactionRead,
     TransactionUpdate,
 )
-from app.categories.schemas import CategoryCreate
-from app.models.transaction_type import TransactionType
+from app.modules.categories.schemas import CategoryCreate
+from app.modules.types import TransactionType
 
 from tests.api_clients.transactions import Transactions
 
@@ -741,11 +741,11 @@ async def test_user_cannot_delete_other_user_transaction(
 # ============================================================================
 
 
-async def test_unauthorized_without_credentials(client):
+async def test_unauthorized_without_credentials(transactions: Transactions):
     """Requisição sem credenciais falha."""
 
     with pytest.raises(HTTPStatusError) as exc_info:
-        response = await client.get("/transactions/")
+        response = await transactions.list(headers={})
         response.raise_for_status()
 
     assert exc_info.value.response.status_code == 401

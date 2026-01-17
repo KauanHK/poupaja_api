@@ -1,4 +1,4 @@
-from app.users.model import User
+from app.modules.users.model import User
 
 
 def is_bot(user: User) -> bool:

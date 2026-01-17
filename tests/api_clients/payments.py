@@ -1,6 +1,6 @@
 """API Client para testes de pagamentos."""
 
-from httpx import Response
+from httpx import AsyncClient, Response
 from pydantic import BaseModel
 
 from tests.api_clients.base import BaseAPIClient
@@ -9,6 +9,15 @@ from tests.api_clients.base import BaseAPIClient
 class Payments(BaseAPIClient):
     """Client para endpoints de pagamentos."""
 
+    def __init__(
+        self,
+        client: AsyncClient,
+        headers: dict | None = None
+    ) -> None:
+    
+        super().__init__(client, headers)
+        self.internal_url = "/internal/payments"
+
     async def create(
         self,
         payload: BaseModel | dict,
@@ -16,7 +25,7 @@ class Payments(BaseAPIClient):
     ) -> Response:
         """Cria um novo pagamento."""
         return await self.post(
-            url="/payments/",
+            url=self.internal_url,
             body=payload,
             headers=headers,
         )
@@ -28,7 +37,7 @@ class Payments(BaseAPIClient):
     ) -> Response:
         """Lista pagamentos com paginação."""
         return await self.get(
-            url="/payments/",
+            url=self.internal_url,
             params=params,
             headers=headers,
         )
@@ -40,7 +49,7 @@ class Payments(BaseAPIClient):
     ) -> Response:
         """Obtém um pagamento por ID."""
         return await self.get(
-            url=f"/payments/{payment_id}",
+            url=f"{self.internal_url}/{payment_id}",
             headers=headers,
         )
 
@@ -52,7 +61,7 @@ class Payments(BaseAPIClient):
     ) -> Response:
         """Atualiza um pagamento."""
         return await self.patch(
-            url=f"/payments/{payment_id}",
+            url=f"{self.internal_url}/{payment_id}",
             body=payload,
             headers=headers,
         )
@@ -65,6 +74,6 @@ class Payments(BaseAPIClient):
         """Deleta um pagamento."""
         return await self.request(
             method="DELETE",
-            url=f"/payments/{payment_id}",
+            url=f"{self.internal_url}/{payment_id}",
             headers=headers,
         )

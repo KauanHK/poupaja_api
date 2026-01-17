@@ -1,10 +1,20 @@
-from httpx import Response
+from httpx import AsyncClient, Response
 
 from .base import BaseAPIClient
 
 
 class Users(BaseAPIClient):
     """API client for user-related endpoints."""
+
+    def __init__(
+        self,
+        client: AsyncClient,
+        headers: dict | None = None
+    ) -> None:
+        
+        super().__init__(client=client, headers=headers)
+        self.public_url = "/public/users"
+        self.internal_url = "/internal/users"
 
     async def list(
         self,
@@ -13,7 +23,7 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await self.get(
-            url="/users/",
+            url=f"{self.internal_url}/",
             headers=headers,
             params=params,
         )
@@ -24,7 +34,7 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await self.get(
-            url="/users/me",
+            url=f"{self.public_url}/me",
             headers=headers,
         )
 
@@ -35,7 +45,7 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await self.get(
-            url="/users/find",
+            url=f"{self.internal_url}/find",
             headers=headers,
             params=params,
         )
@@ -47,7 +57,7 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await self.get(
-            url=f"/users/{user_id}",
+            url=f"{self.internal_url}/{user_id}",
             headers=headers,
         )
 
@@ -59,7 +69,7 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await self.put(
-            url=f"/users/{user_id}",
+            url=f"{self.internal_url}/{user_id}",
             headers=headers,
             body=payload,
         )
@@ -71,6 +81,6 @@ class Users(BaseAPIClient):
     ) -> Response:
 
         return await super().delete(
-            url=f"/users/{user_id}",
+            url=f"{self.internal_url}/{user_id}",
             headers=headers,
         )

@@ -6,7 +6,7 @@ from typing import TypedDict
 
 from faker import Faker
 
-from app.users.schemas import (
+from app.modules.users.schemas import (
     UserRead,
     UserCreate,
 )

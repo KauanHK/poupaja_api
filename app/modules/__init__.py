@@ -1,18 +1,15 @@
-from fastapi import FastAPI
-import importlib
+from app.modules.categories.model import TransactionCategory
+from app.modules.payments.model import Payment
+from app.modules.scheduled_payments.model import ScheduledPayment
+from app.modules.transactions.model import Transaction
+from app.modules.users.model import User
+from app.modules.webhook_events.model import WebhookEvent
 
-MODULES = [
-    "auth",
-    "categories",
-    "payments",
-    "scheduled_payments",
-    "transactions",
-    "users",
-    "webhook_events",
+__all__ = [
+    "TransactionCategory",
+    "Payment",
+    "ScheduledPayment",
+    "Transaction",
+    "User",
+    "WebhookEvent",
 ]
-
-
-def register_routers(app: FastAPI):
-    for module_name in MODULES:
-        module = importlib.import_module(f"modules.{module_name}.router")
-        app.include_router(module.router)

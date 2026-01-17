@@ -1,11 +1,20 @@
-from httpx import Response
+from httpx import AsyncClient, Response
 
-from app.transactions.schemas import TransactionCreate, TransactionUpdate
+from app.modules.transactions.schemas import TransactionCreate, TransactionUpdate
 from .base import BaseAPIClient
 
 
 class Transactions(BaseAPIClient):
     """API client para transações."""
+
+    def __init__(
+        self,
+        client: AsyncClient,
+        headers: dict | None = None
+    ) -> None:
+        
+        super().__init__(client, headers)
+        self.public_url = "/public/transactions"
 
     async def create(
         self,
@@ -13,7 +22,7 @@ class Transactions(BaseAPIClient):
         headers: dict | None = None,
     ) -> Response:
         """Cria uma transação."""
-        return await self.post("/transactions/", headers=headers, body=payload)
+        return await self.post(self.public_url, headers=headers, body=payload)
 
     async def list(
         self,
@@ -21,7 +30,7 @@ class Transactions(BaseAPIClient):
         params: dict | None = None,
     ) -> Response:
         """Lista transações."""
-        return await self.get("/transactions/", headers=headers, params=params)
+        return await self.get(self.public_url, headers=headers, params=params)
 
     async def get_by_id(
         self,
@@ -29,7 +38,7 @@ class Transactions(BaseAPIClient):
         headers: dict | None = None,
     ) -> Response:
         """Busca transação por ID."""
-        return await self.get(f"/transactions/{transaction_id}", headers=headers)
+        return await self.get(f"{self.public_url}/{transaction_id}", headers=headers)
 
     async def update(
         self,
@@ -39,7 +48,7 @@ class Transactions(BaseAPIClient):
     ) -> Response:
         """Atualiza transação."""
         return await self.patch(
-            f"/transactions/{transaction_id}", headers=headers, body=payload
+            f"{self.public_url}/{transaction_id}", headers=headers, body=payload
         )
 
     async def delete(
@@ -48,4 +57,4 @@ class Transactions(BaseAPIClient):
         headers: dict | None = None,
     ) -> Response:
         """Deleta transação."""
-        return await super().delete(f"/transactions/{transaction_id}", headers=headers)
+        return await super().delete(f"{self.public_url}/{transaction_id}", headers=headers)
