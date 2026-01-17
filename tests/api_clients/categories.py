@@ -7,12 +7,8 @@ from .base import BaseAPIClient
 class Categories(BaseAPIClient):
     """API client for category-related endpoints."""
 
-    def __init__(
-        self,
-        client: AsyncClient,
-        headers: dict | None = None
-    ) -> None:
-    
+    def __init__(self, client: AsyncClient, headers: dict | None = None) -> None:
+
         super().__init__(client, headers)
         self.public_url = "/public/categories"
         self.internal_url = "/internal/categories"

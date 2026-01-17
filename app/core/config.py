@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     FIRST_ADMIN_PASSWORD: str
 
     BOT_API_SECRET: str
+    CAKTO_WEBHOOK_SECRET: str
 
     CORS_ORIGINS: list[str] = ["*"]
 

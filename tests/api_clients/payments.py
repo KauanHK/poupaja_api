@@ -9,12 +9,8 @@ from tests.api_clients.base import BaseAPIClient
 class Payments(BaseAPIClient):
     """Client para endpoints de pagamentos."""
 
-    def __init__(
-        self,
-        client: AsyncClient,
-        headers: dict | None = None
-    ) -> None:
-    
+    def __init__(self, client: AsyncClient, headers: dict | None = None) -> None:
+
         super().__init__(client, headers)
         self.internal_url = "/internal/payments"
 

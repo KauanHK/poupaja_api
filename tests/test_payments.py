@@ -328,6 +328,7 @@ async def test_list_payments_with_user_token(
 
     assert exc_info.value.response.status_code == 403
 
+
 @pytest.mark.auth_jwt
 async def test_get_payment_by_id_with_user_token(
     payments_as_user: Payments,
@@ -345,6 +346,7 @@ async def test_get_payment_by_id_with_user_token(
         await payments_as_user.get_by_id(payment_id=payment_id)
 
     assert exc_info.value.response.status_code == 403
+
 
 @pytest.mark.auth_jwt
 async def test_create_payment_with_user_token_forbidden(

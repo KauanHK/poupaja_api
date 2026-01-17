@@ -7,12 +7,8 @@ from .base import BaseAPIClient
 class Transactions(BaseAPIClient):
     """API client para transações."""
 
-    def __init__(
-        self,
-        client: AsyncClient,
-        headers: dict | None = None
-    ) -> None:
-        
+    def __init__(self, client: AsyncClient, headers: dict | None = None) -> None:
+
         super().__init__(client, headers)
         self.public_url = "/public/transactions"
 
@@ -57,4 +53,6 @@ class Transactions(BaseAPIClient):
         headers: dict | None = None,
     ) -> Response:
         """Deleta transação."""
-        return await super().delete(f"{self.public_url}/{transaction_id}", headers=headers)
+        return await super().delete(
+            f"{self.public_url}/{transaction_id}", headers=headers
+        )

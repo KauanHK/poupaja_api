@@ -165,7 +165,7 @@ async def test_user(client: AsyncClient) -> dict:
         password="SecurePass123!",
         expiration=(date.today() + timedelta(days=365)).isoformat(),
         is_premium=True,
-        is_active=True
+        is_active=True,
     )
 
     # Registra usuário

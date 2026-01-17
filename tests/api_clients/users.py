@@ -6,12 +6,8 @@ from .base import BaseAPIClient
 class Users(BaseAPIClient):
     """API client for user-related endpoints."""
 
-    def __init__(
-        self,
-        client: AsyncClient,
-        headers: dict | None = None
-    ) -> None:
-        
+    def __init__(self, client: AsyncClient, headers: dict | None = None) -> None:
+
         super().__init__(client=client, headers=headers)
         self.public_url = "/public/users"
         self.internal_url = "/internal/users"

@@ -75,6 +75,4 @@ async def get_valid_scheduled_payment(
     if is_bot(user) or user.is_admin:
         return await service.get_scheduled_payment(db=db, sp_id=sp_id)
 
-    return await service.get_user_scheduled_payment(
-        db=db, user_id=user.id, sp_id=sp_id
-    )
+    return await service.get_user_scheduled_payment(db=db, user_id=user.id, sp_id=sp_id)

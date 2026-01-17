@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from app.modules.transactions.model import Transaction
     from app.modules.scheduled_payments.model import ScheduledPayment
     from app.modules.payments.model import Payment
+    from app.modules.cakto.model import Customer, Order
 
 
 class User(Base):
@@ -132,6 +133,25 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="Payment.created_at.desc()",
+    )
+
+    # Relacionamentos Cakto
+    cakto_customer: Mapped["Customer | None"] = relationship(
+        "Customer",
+        back_populates="user",
+        lazy="select",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        uselist=False,
+    )
+
+    cakto_orders: Mapped[list["Order"]] = relationship(
+        "Order",
+        back_populates="user",
+        lazy="select",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Order.created_at.desc()",
     )
 
     def __repr__(self) -> str:
