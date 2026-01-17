@@ -6,8 +6,8 @@ import pytest
 from httpx import HTTPStatusError
 from faker import Faker
 
-from app.schemas.user import UserCreate, UserRead, UserUpdate
-from app.schemas.auth import LoginIn
+from app.users.schemas import UserCreate, UserRead, UserUpdate
+from app.auth.schemas import LoginIn
 from app.core.config import settings
 
 from tests.api_clients import Auth, Users

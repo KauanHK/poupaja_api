@@ -1,6 +1,6 @@
 from httpx import Response
 
-from app.schemas.categories import CategoryCreate
+from app.categories.schemas import CategoryCreate
 from .base import BaseAPIClient
 
 

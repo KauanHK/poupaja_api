@@ -2,8 +2,8 @@ from httpx import Response
 
 from .base import BaseAPIClient
 
-from app.schemas.user import UserCreate
-from app.schemas.auth import LoginIn
+from app.users.schemas import UserCreate
+from app.auth.schemas import LoginIn
 
 
 class Auth(BaseAPIClient):

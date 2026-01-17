@@ -6,12 +6,12 @@ import pytest
 from httpx import HTTPStatusError
 from faker import Faker
 
-from app.schemas.payments import (
+from app.payments.schemas import (
     PaymentCreate,
     PaymentRead,
     PaymentUpdate,
 )
-from app.models.cakto.payments import PaymentStatus
+from app.payments.model import PaymentStatus
 
 from tests.api_clients.payments import Payments
 

@@ -1,6 +1,6 @@
 from httpx import Response
 
-from app.schemas.transactions import TransactionCreate, TransactionUpdate
+from app.transactions.schemas import TransactionCreate, TransactionUpdate
 from .base import BaseAPIClient
 
 

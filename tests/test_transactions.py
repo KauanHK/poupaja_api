@@ -5,12 +5,12 @@ import pytest
 from httpx import HTTPStatusError
 from faker import Faker
 
-from app.schemas.transactions import (
+from app.transactions.schemas import (
     TransactionCreate,
     TransactionRead,
     TransactionUpdate,
 )
-from app.schemas.categories import CategoryCreate
+from app.categories.schemas import CategoryCreate
 from app.models.transaction_type import TransactionType
 
 from tests.api_clients.transactions import Transactions
