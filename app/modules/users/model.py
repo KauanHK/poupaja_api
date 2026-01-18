@@ -73,8 +73,8 @@ class User(Base):
 
     is_active: Mapped[bool] = mapped_column(
         Boolean,
-        default=True,
-        server_default="true",
+        default=False,
+        server_default="false",
         nullable=False,
         index=True,
         comment="Indica se a conta está ativa",
