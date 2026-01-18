@@ -5,19 +5,16 @@ import logging
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.modules.cakto.webhook_event.repository import WebhookEventRepository
-from app.modules.cakto.webhook_event.schemas import CaktoWebhookPayload
 from app.modules.cakto.order_status_history.service import OrderStatusHistoryService
 from app.modules.cakto.order_status_history.model import OrderStatusHistory
 from app.modules.cakto.webhook_event.model import WebhookEvent
+from app.modules.cakto.webhook_event.repository import WebhookEventRepository
+from app.modules.cakto.webhook_event.schemas import CaktoWebhookPayload, WebhookResponse
 from app.core.config import settings
 from app.core.exceptions import NotFound, ValidationError, ForbiddenAction
 
 from app.modules.users.service import UserService
 from app.modules.auth.service import AuthService
-from app.modules.auth.repository import AuthRepository
 from app.modules.cakto.order_status_history.service import OrderStatusHistoryService
 
 from app.integrations.cakto.pix_gerado.service import PixGeradoService
@@ -110,7 +107,7 @@ class WebhookEventService:
         webhook = await self.repo.create(webhook)
         return webhook
 
-    async def process(self, payload: CaktoWebhookPayload) -> None:
+    async def process(self, payload: CaktoWebhookPayload) -> WebhookResponse:
 
         # Validar secret do webhook
         if not self._validate_secret(payload.secret):
@@ -120,9 +117,14 @@ class WebhookEventService:
         existing_webhook = await self._get_existing_webhook(payload)
         if existing_webhook is not None and existing_webhook.processed:
             logger.info(
-                f"Webhook already processed: {existing_webhook.idempotency_key}"
+                "Webhook already processed: %s", existing_webhook.idempotency_key
             )
-            return
+            return WebhookResponse(
+                success=True,
+                message="Webhook already processed",
+                event_id=existing_webhook.id,
+                order_id=existing_webhook.external_order_id,
+            )
 
         # Processar o webhook conforme o tipo de evento
         event_processing = {
@@ -150,6 +152,13 @@ class WebhookEventService:
         await self.repo.mark_processed(webhook.id, datetime.now())
         await self.repo.db.commit()
 
+        return WebhookResponse(
+            success=True,
+            message="Webhook processed successfully",
+            event_id=webhook.id,
+            order_id=webhook.external_order_id,
+        )
+
     async def _process_pix_gerado(
         self, payload: CaktoWebhookPayload, webhook_id: int
     ) -> None:
@@ -158,7 +167,7 @@ class WebhookEventService:
 
     async def _process_purchase_approved(
         self, payload: CaktoWebhookPayload, webhook_id: int
-    ) -> dict:
+    ) -> WebhookResponse:
         data = payload.data
         order = await self.order_repo.get_by_external_id(data.id)
         if not order:

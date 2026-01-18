@@ -18,7 +18,7 @@ class WebhookEventRepository:
             result = await self.db.execute(
                 select(WebhookEvent).where(WebhookEvent.idempotency_key == key)
             )
-            result.scalars().one()
+            return result.scalars().one()
         except NoResultFound as e:
             raise NotFound(
                 "WebhookEvent with the given idempotency key not found"

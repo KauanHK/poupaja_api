@@ -30,8 +30,8 @@ class WebhookResponse(BaseModel):
 
     success: bool
     message: str
-    order_id: Optional[int] = None
-    event_id: Optional[int] = None
+    event_id: int
+    order_id: str
 
 
 class CaktoCustomerData(BaseModel):
