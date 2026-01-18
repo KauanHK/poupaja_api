@@ -115,9 +115,7 @@ class BaseRepository(BaseCreateRepository[ModelType], ABC):
         result = await self.db.execute(stmt)
         return result.scalars().all()
 
-    async def create_from_schema(
-        self, schema: BaseModel, **extra_fields: Any
-    ) -> ModelType:
+    async def create(self, schema: BaseModel, **extra_fields: Any) -> ModelType:
         """
         Cria um registro a partir de um Pydantic schema.
 

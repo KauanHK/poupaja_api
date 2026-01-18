@@ -40,7 +40,7 @@ class AuthService:
             AlreadyExists: Se usuário já existe.
         """
 
-        return await self.repo.create(data=data)
+        return await self.repo.create_from_schema(data=data)
 
     async def authenticate(
         self,
@@ -86,3 +86,6 @@ class AuthService:
         print(2)
         token = create_access_token(subject=user.id)
         return {"access_token": token, "token_type": "bearer", "user_id": user.id}
+
+    def _default_password(self, user: User) -> str:
+        return user.phone

@@ -83,26 +83,8 @@ class UserService:
         self,
         data: UserCreate,
     ) -> User:
-        """
-        Cria um novo usuário com validações.
-
-        Args:
-            data: Dados do usuário.
-
-        Returns:
-            User: Usuário criado.
-
-        Raises:
-            ValidationError: Se dados inválidos.
-            AlreadyExists: Se usuário já existe.
-        """
-
+        """Utilize o AuthService para registrar usuários."""
         raise NotImplementedError("Utilize o AuthService para registrar usuários.")
-
-        try:
-            return await self.repo.create_from_schema(data)
-        except UniqueConstraintViolation as exc:
-            raise AlreadyExists(f"Email ou phone já existe") from exc
 
     async def update(
         self,

@@ -19,7 +19,8 @@ class UserBase(BaseModel):
     name: Username
     phone: Phone
     email: Email
-    is_active: bool = False
+    doc_type: str | None = None
+    doc_number: str | None = None
 
 
 class UserCreate(UserBase):
@@ -44,6 +45,7 @@ class UserRead(UserBase):
     updated_at: UpdatedAt | None = None
     last_login: DatetimeUTC | None = None
 
+    is_active: bool = False
     is_admin: bool
     is_verified: bool
     is_premium: bool
@@ -61,6 +63,8 @@ class UserUpdate(BaseModel):
     name: Username | None = None
     phone: Phone | None = None
     email: Email | None = None
+    doc_type: str | None = None
+    doc_number: str | None = None
     password: PlainPassword | None = None
     is_active: bool | None = None
     is_premium: bool | None = None

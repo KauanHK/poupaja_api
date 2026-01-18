@@ -1,4 +1,5 @@
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.base_repository import BaseCreateRepository
 from app.modules.users.model import User
@@ -9,7 +10,14 @@ from app.core.exceptions import AlreadyExists, UniqueConstraintViolation
 
 class AuthRepository(BaseCreateRepository[User]):
 
-    async def create(
+    def __init__(
+        self,
+        db: AsyncSession,
+    ):
+
+        super().__init__(db=db, model=User)
+
+    async def create_from_schema(
         self,
         data: UserCreate,
     ) -> User:
@@ -35,7 +43,6 @@ class AuthRepository(BaseCreateRepository[User]):
             expiration=data.expiration,
             is_admin=data.is_admin,
             is_premium=data.is_premium,
-            is_active=data.is_active,
         )
 
         try:

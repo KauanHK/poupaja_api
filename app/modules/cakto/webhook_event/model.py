@@ -25,7 +25,6 @@ class WebhookEvent(Base):
         String(64), nullable=False, unique=True, index=True
     )
 
-    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
     processed: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, index=True
     )

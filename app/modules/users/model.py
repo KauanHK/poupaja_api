@@ -9,8 +9,6 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.modules.transactions.model import Transaction
     from app.modules.scheduled_payments.model import ScheduledPayment
-    from app.modules.payments.model import Payment
-    from app.modules.cakto.model import Customer, Order
 
 
 class User(Base):
@@ -42,6 +40,14 @@ class User(Base):
 
     email: Mapped[str] = mapped_column(
         String(255), unique=True, index=True, comment="Email único do usuário"
+    )
+
+    doc_type: Mapped[str | None] = mapped_column(
+        String(20), nullable=True, comment="Tipo do documento (CPF/CNPJ)"
+    )
+
+    doc_number: Mapped[str | None] = mapped_column(
+        String(50), unique=True, nullable=True, comment="Número do documento (CPF/CNPJ)"
     )
 
     # Segurança
@@ -124,34 +130,6 @@ class User(Base):
         lazy="select",
         cascade="all, delete-orphan",
         passive_deletes=True,
-    )
-
-    payments: Mapped[list["Payment"]] = relationship(
-        "Payment",
-        back_populates="user",
-        lazy="select",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        order_by="Payment.created_at.desc()",
-    )
-
-    # Relacionamentos Cakto
-    cakto_customer: Mapped["Customer | None"] = relationship(
-        "Customer",
-        back_populates="user",
-        lazy="select",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        uselist=False,
-    )
-
-    cakto_orders: Mapped[list["Order"]] = relationship(
-        "Order",
-        back_populates="user",
-        lazy="select",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        order_by="Order.created_at.desc()",
     )
 
     def __repr__(self) -> str:

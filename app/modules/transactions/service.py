@@ -86,7 +86,7 @@ class TransactionService(BaseService):
         transaction_create: TransactionCreate,
     ) -> TransactionRead:
 
-        return await self.repo.create_from_schema(schema=transaction_create)
+        return await self.repo.create(schema=transaction_create)
 
     async def update(
         self,
