@@ -61,5 +61,3 @@ class PixGeradoService:
                 new_status=data.status,
             )
         )
-
-    

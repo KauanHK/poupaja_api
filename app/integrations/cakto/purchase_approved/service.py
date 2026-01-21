@@ -52,19 +52,14 @@ class PurchaseApprovedService:
         """
 
         # Encontrar usuário
-        user = await self.user_service.find(
-            email=data.customer.email
-        )
+        user = await self.user_service.find(email=data.customer.email)
 
         # Ao aprovar a compra, ativar o usuário
-        expiration_days = self._get_product_expiration_days(
-            product=data.product
-        )
+        expiration_days = self._get_product_expiration_days(product=data.product)
 
         # Ativar usuário e definir expiração
         await self.user_service.activate(
-            user=user,
-            expiration=datetime.now() + timedelta(days=expiration_days)
+            user=user, expiration=datetime.now() + timedelta(days=expiration_days)
         )
 
         # Registrar histórico de status do pedido
@@ -94,4 +89,3 @@ class PurchaseApprovedService:
         if expiration_days is None:
             raise NotFound(f"Produto desconhecido: {product.name}")
         return expiration_days
-    

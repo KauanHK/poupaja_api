@@ -171,6 +171,12 @@ async def test_user(client: AsyncClient) -> dict:
     register_response = await auth_client.register(payload=user_data)
     user = register_response.json()
 
+    # Ativa o usuário
+    users_client = Users(
+        client=client, headers={"x-bot-secret": settings.BOT_API_SECRET}
+    )
+    await users_client.activate(user_id=user["id"])
+
     # Faz login para pegar token
     login_response = await auth_client.login(
         payload={

@@ -58,7 +58,4 @@ legacy_router.include_router(
 )
 legacy_router.include_router(login_required_router)
 
-__all__ = [
-    "router",
-    "legacy_router"
-]
+__all__ = ["router", "legacy_router"]

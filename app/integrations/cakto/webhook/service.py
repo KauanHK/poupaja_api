@@ -4,11 +4,18 @@ import hashlib
 import logging
 from datetime import datetime, timedelta
 
+from app.integrations.cakto.refund.service import RefundService
 from app.modules.cakto.order_status_history.service import OrderStatusHistoryService
 from app.modules.cakto.order_status_history.model import OrderStatusHistory
 from app.modules.cakto.webhook_event.model import WebhookEvent
 from app.modules.cakto.webhook_event.repository import WebhookEventRepository
-from app.modules.cakto.webhook_event.schemas import CaktoCustomerData, CaktoProductData, CaktoWebhookPayload, WebhookResponse, CaktoWebhookData
+from app.modules.cakto.webhook_event.schemas import (
+    CaktoCustomerData,
+    CaktoProductData,
+    CaktoWebhookPayload,
+    WebhookResponse,
+    CaktoWebhookData,
+)
 from app.core.config import settings
 from app.core.exceptions import NotFound, ValidationError, ForbiddenAction
 
@@ -34,6 +41,7 @@ class WebhookEventService:
         user_service: UserService,
         pix_gerado_service: PixGeradoService,
         purchase_approved_service: PurchaseApprovedService,
+        refund_service: RefundService,
     ) -> None:
 
         self.repo = repo
@@ -42,6 +50,7 @@ class WebhookEventService:
         self.user_service = user_service
         self.pix_gerado_service = pix_gerado_service
         self.purchase_approved_service = purchase_approved_service
+        self.refund_service = refund_service
 
     async def process(self, payload: CaktoWebhookPayload) -> WebhookResponse:
 
@@ -61,12 +70,12 @@ class WebhookEventService:
                 event_id=existing_webhook.id,
                 order_id=existing_webhook.external_order_id,
             )
-        
+
         await self._register_user_if_not_exists(
             customer=payload.data.customer,
             product=payload.data.product,
         )
-        
+
         # Registrar o webhook
         webhook = await self._create_webhook_event_from_payload(payload=payload)
 
@@ -74,6 +83,7 @@ class WebhookEventService:
         event_processing = {
             "pix_gerado": self._process_pix_gerado,
             "purchase_approved": self._process_purchase_approved,
+            "refund": self._process_refund,
         }
         event_processing_func = event_processing[payload.event]
 
@@ -144,7 +154,7 @@ class WebhookEventService:
         )
         webhook = await self.repo.create(webhook)
         return webhook
-    
+
     async def _register_user(
         self,
         customer: CaktoCustomerData,
@@ -184,7 +194,7 @@ class WebhookEventService:
                 is_premium=expiration[1],
             )
         )
-    
+
     async def _register_user_if_not_exists(
         self,
         customer: CaktoCustomerData,
@@ -216,5 +226,12 @@ class WebhookEventService:
         self,
         data: CaktoWebhookData,
     ) -> None:
-        
+
         await self.purchase_approved_service.process(data=data)
+
+    async def _process_refund(
+        self,
+        data: CaktoWebhookData,
+    ) -> None:
+
+        await self.refund_service.process(data=data)

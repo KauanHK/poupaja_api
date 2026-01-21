@@ -138,7 +138,7 @@ class CaktoWebhookData(BaseModel):
 
 class CaktoWebhookPayload(BaseModel):
     """Payload completo do webhook da Cakto."""
-    
+
     # TODO: Adicionar tratamento para eventos desconhecidos
     secret: str
     event: Literal[

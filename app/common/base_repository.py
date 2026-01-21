@@ -143,7 +143,7 @@ class BaseRepository(BaseCreateRepository[ModelType], ABC):
         data = schema.model_dump(mode="python")
         data.update(extra_fields)
         obj = self.model(**data)
-        return await self.create(obj)
+        return await super().create(obj)
 
     async def create_many(self, objs: list[ModelType]) -> list[ModelType]:
         """

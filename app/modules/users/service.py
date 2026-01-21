@@ -144,11 +144,9 @@ class UserService:
                 **search.model_dump(exclude_unset=True, exclude_none=True)
             )
         return await self.repo.find(**kwargs)
-    
+
     async def activate(
-        self,
-        user: User | int,
-        expiration: datetime | None = None
+        self, user: User | int, expiration: datetime | None = None
     ) -> User:
         """
         Ativa a conta do usuário.
@@ -165,4 +163,23 @@ class UserService:
         if expiration is not None:
             user.expiration = expiration
         user.activate()
+        return await self.repo.update(user)
+
+    async def deactivate(
+        self,
+        user: User | int,
+    ) -> User:
+        """
+        Desativa a conta do usuário.
+
+        Args:
+            user: Usuário a ser desativado.
+            expiration: Data de expiração do acesso premium.
+        Returns:
+            User: Usuário desativado.
+        """
+
+        if isinstance(user, int):
+            user = await self.repo.get_by_id(user)
+        user.deactivate()
         return await self.repo.update(user)

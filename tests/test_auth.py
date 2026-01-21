@@ -63,11 +63,16 @@ async def test_registration_without_bot_secret(
 
 async def test_login(
     auth: Auth,
+    users,
     user_create: UserCreate,
 ):
 
     user_create.is_premium = True
-    await auth.register(payload=user_create)
+    register_response = await auth.register(payload=user_create)
+    user = register_response.json()
+
+    # Ativa o usuário
+    await users.activate(user_id=user["id"])
 
     response = await auth.login(
         payload=LoginIn(
@@ -83,11 +88,16 @@ async def test_login(
 
 async def test_login_non_premium_user(
     auth: Auth,
+    users,
     user_create: UserCreate,
 ):
 
     user_create.is_premium = False
-    await auth.register(payload=user_create)
+    register_response = await auth.register(payload=user_create)
+    user = register_response.json()
+
+    # Ativa o usuário
+    await users.activate(user_id=user["id"])
 
     with pytest.raises(HTTPStatusError) as exc_info:
         await auth.login(

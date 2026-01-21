@@ -407,14 +407,19 @@ async def test_delete_user_not_found(users: Users):
 async def test_deactivate_user(auth: Auth, users: Users, user_create: UserCreate):
     """Testa desativar usuário."""
     # Arrange
-    user_create.is_active = True
     response = await auth.register(payload=user_create)
+    user = UserRead.model_validate(response.json())
+
+    # Ativa o usuário primeiro
+    await users.activate(user_id=user.id)
+
+    # Verifica que está ativo
+    response = await users.get_by_id(user_id=user.id)
     user = UserRead.model_validate(response.json())
     assert user.is_active
 
-    # Act
-    user_update = UserUpdate(is_active=False)
-    response = await users.update(user_id=user.id, payload=user_update)
+    # Act - desativa
+    response = await users.deactivate(user_id=user.id)
 
     # Assert
     user_updated = UserRead.model_validate(response.json())
@@ -423,16 +428,18 @@ async def test_deactivate_user(auth: Auth, users: Users, user_create: UserCreate
 
 async def test_reactivate_user(auth: Auth, users: Users, user_create: UserCreate):
     """Testa reativar usuário."""
-    # Arrange - cria e desativa
+    # Arrange - cria e ativa
     response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
 
-    user_update = UserUpdate(is_active=False)
-    await users.update(user_id=user.id, payload=user_update)
+    # Ativa primeiro
+    await users.activate(user_id=user.id)
+
+    # Depois desativa
+    await users.deactivate(user_id=user.id)
 
     # Act - reativa
-    user_update = UserUpdate(is_active=True)
-    response = await users.update(user_id=user.id, payload=user_update)
+    response = await users.activate(user_id=user.id)
 
     # Assert
     user_updated = UserRead.model_validate(response.json())
@@ -444,12 +451,15 @@ async def test_reactivate_user(auth: Auth, users: Users, user_create: UserCreate
 # ============================================================================
 
 
-async def test_login_success(auth: Auth, user_create: UserCreate):
+async def test_login_success(auth: Auth, users: Users, user_create: UserCreate):
     """Testa login com sucesso."""
     # Arrange
     user_create.is_premium = True
-    user_create.is_active = True
-    await auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
+    user = UserRead.model_validate(response.json())
+
+    # Ativa o usuário
+    await users.activate(user_id=user.id)
 
     # Act
     login_data = LoginIn(
@@ -465,12 +475,17 @@ async def test_login_success(auth: Auth, user_create: UserCreate):
     assert data["token_type"] == "bearer"
 
 
-async def test_login_invalid_password(auth: Auth, user_create: UserCreate):
+async def test_login_invalid_password(
+    auth: Auth, users: Users, user_create: UserCreate
+):
     """Testa login com senha incorreta."""
     # Arrange
     user_create.is_premium = True
-    user_create.is_active = True
-    await auth.register(payload=user_create)
+    response = await auth.register(payload=user_create)
+    user = UserRead.model_validate(response.json())
+
+    # Ativa o usuário
+    await users.activate(user_id=user.id)
 
     # Act
     login_data = LoginIn(
@@ -501,12 +516,15 @@ async def test_login_nonexistent_user(auth: Auth):
 
 async def test_login_inactive_user(auth: Auth, users: Users, user_create: UserCreate):
     """Testa login com usuário inativo."""
-    # Arrange - cria e desativa
+    # Arrange - cria e ativa
     response = await auth.register(payload=user_create)
     user = UserRead.model_validate(response.json())
 
-    user_update = UserUpdate(is_active=False)
-    await users.update(user_id=user.id, payload=user_update)
+    # Ativa primeiro
+    await users.activate(user_id=user.id)
+
+    # Depois desativa
+    await users.deactivate(user_id=user.id)
 
     # Act
     login_data = LoginIn(
@@ -595,16 +613,18 @@ async def test_admin_can_manage_users(
 async def test_complete_user_lifecycle(
     auth: Auth, users: Users, user_create: UserCreate
 ):
-    """Testa ciclo completo: criar → atualizar → desativar → deletar."""
+    """Testa ciclo completo: criar → ativar → atualizar → desativar → deletar."""
     # 1. Criar
-    user_create.is_active = True
     user_create.is_premium = True
     response = await auth.register(payload=user_create)
     assert response.status_code == 201
     user = UserRead.model_validate(response.json())
     user_id = user.id
 
-    # 2. Login
+    # 2. Ativar
+    await users.activate(user_id=user_id)
+
+    # 3. Login
     login_data = LoginIn(
         username=user_create.email,
         password=user_create.password,
@@ -612,24 +632,23 @@ async def test_complete_user_lifecycle(
     response = await auth.login(payload=login_data)
     assert response.status_code == 200
 
-    # 3. Buscar
+    # 4. Buscar
     response = await users.get_by_id(user_id=user_id)
     assert response.status_code == 200
 
-    # 4. Atualizar
+    # 5. Atualizar
     user_update = UserUpdate(name="Updated Name")
     response = await users.update(user_id=user_id, payload=user_update)
     assert response.status_code == 200
 
-    # 5. Desativar
-    user_update = UserUpdate(is_active=False)
-    response = await users.update(user_id=user_id, payload=user_update)
+    # 6. Desativar
+    response = await users.deactivate(user_id=user_id)
     assert response.status_code == 200
 
-    # 6. Deletar
+    # 7. Deletar
     response = await users.delete(user_id=user_id)
     assert response.status_code in [200, 204]
 
-    # 7. Verificar que não existe mais
+    # 8. Verificar que não existe mais
     with pytest.raises(HTTPStatusError):
         await users.get_by_id(user_id=user_id)

@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.db.deps import DBSession
+from app.integrations.cakto.refund.service import RefundService
 from app.integrations.cakto.webhook.service import WebhookEventService
 from app.modules.cakto.webhook_event.repository import WebhookEventRepository
 from app.modules.cakto.order_status_history.deps import OrderStatusHistoryServiceDep
@@ -44,6 +45,11 @@ def get_cakto_webhook_service(
         user_service=user_service,
         pix_gerado_service=pix_gerado_service,
         purchase_approved_service=purchase_approved_service,
+        refund_service=RefundService(
+            auth_service=auth_service,
+            user_service=user_service,
+            status_history_service=status_history_service,
+        ),
     )
 
 

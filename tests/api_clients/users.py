@@ -80,3 +80,25 @@ class Users(BaseAPIClient):
             url=f"{self.internal_url}/{user_id}",
             headers=headers,
         )
+
+    async def activate(
+        self,
+        user_id: int,
+        headers: dict | None = None,
+    ) -> Response:
+
+        return await self.post(
+            url=f"{self.internal_url}/{user_id}/activate",
+            headers=headers,
+        )
+
+    async def deactivate(
+        self,
+        user_id: int,
+        headers: dict | None = None,
+    ) -> Response:
+
+        return await self.post(
+            url=f"{self.internal_url}/{user_id}/deactivate",
+            headers=headers,
+        )
