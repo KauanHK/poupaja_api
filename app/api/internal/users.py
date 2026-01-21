@@ -74,3 +74,13 @@ async def delete(
     """Deleta um usuário pelo ID."""
 
     await service.delete_by_id(user_id=user_id)
+
+
+@router.post("/{user_id}/activate", response_model=UserRead)
+async def activate_user(
+    user_id: int,
+    service: UserServiceDep,
+):
+    """Ativa um usuário pelo ID."""
+
+    return await service.activate_user(user_id=user_id)

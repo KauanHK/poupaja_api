@@ -5,7 +5,7 @@ from app.api.public import categories
 from app.api.public import scheduled_payments
 from app.api.public import transactions
 from app.api.public import users
-from app.modules.auth.deps import LoginRequired
+from app.modules.auth.deps import LoginRequired, RequireAdminUser
 
 router = APIRouter(
     prefix="/public",
@@ -47,6 +47,18 @@ login_required_router.include_router(
 
 router.include_router(login_required_router)
 
+legacy_router = APIRouter(
+    deprecated=True,
+    dependencies=[RequireAdminUser],
+)
+legacy_router.include_router(
+    router=auth.router,
+    prefix="/auth",
+    tags=["Auth"],
+)
+legacy_router.include_router(login_required_router)
+
 __all__ = [
     "router",
+    "legacy_router"
 ]

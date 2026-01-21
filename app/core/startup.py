@@ -55,6 +55,7 @@ async def _create_admin_user(db: AsyncSession) -> None:
         + timedelta(days=settings.ADMIN_EXPIRATION_DAYS),
         is_admin=True,
         is_premium=True,
+        is_active=True,
     )
 
     db.add(admin)

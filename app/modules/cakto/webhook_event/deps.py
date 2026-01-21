@@ -9,6 +9,9 @@ from app.integrations.cakto.webhook.service import WebhookEventService
 from app.modules.cakto.webhook_event.repository import WebhookEventRepository
 from app.modules.cakto.order_status_history.deps import OrderStatusHistoryServiceDep
 from app.integrations.cakto.pix_gerado.deps import CaktoPixGeradoServiceDep
+from app.integrations.cakto.purchase_approved.deps import (
+    CaktoPurchaseApprovedServiceDep,
+)
 
 from app.modules.auth.deps import AuthServiceDep
 from app.modules.users.deps import UserServiceDep
@@ -31,6 +34,7 @@ def get_cakto_webhook_service(
     status_history_service: OrderStatusHistoryServiceDep,
     user_service: UserServiceDep,
     pix_gerado_service: CaktoPixGeradoServiceDep,
+    purchase_approved_service: CaktoPurchaseApprovedServiceDep,
 ) -> WebhookEventService:
     """Factory para criar WebhookEventService (processamento de webhooks)."""
     return WebhookEventService(
@@ -39,6 +43,7 @@ def get_cakto_webhook_service(
         status_history_service=status_history_service,
         user_service=user_service,
         pix_gerado_service=pix_gerado_service,
+        purchase_approved_service=purchase_approved_service,
     )
 
 

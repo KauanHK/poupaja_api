@@ -163,9 +163,8 @@ async def test_user(client: AsyncClient) -> dict:
         phone="11999999999",
         email=f"test_{datetime.now().timestamp()}@example.com",
         password="SecurePass123!",
-        expiration=(date.today() + timedelta(days=365)).isoformat(),
+        expiration=(datetime.today() + timedelta(days=365)),
         is_premium=True,
-        is_active=True,
     )
 
     # Registra usuário
@@ -318,7 +317,7 @@ def user_create(fake: Faker) -> UserCreate:
         phone=fake.cellphone_number()[4:],
         email=fake.email(),
         password=fake.password(length=10),
-        expiration=(date.today() + timedelta(days=365)).isoformat(),
+        expiration=(datetime.today() + timedelta(days=365)),
         is_premium=True,
     )
 

@@ -39,6 +39,8 @@ class AuthRepository(BaseCreateRepository[User]):
             name=data.name,
             phone=data.phone,
             email=data.email,
+            doc_type=data.doc_type,
+            doc_number=data.doc_number,
             password_hash=await hash_password(data.password),
             expiration=data.expiration,
             is_admin=data.is_admin,

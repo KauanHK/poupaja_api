@@ -1,6 +1,7 @@
 """Service para lógica de negócio de usuários."""
 
 import asyncio
+from datetime import datetime
 
 from app.modules.users.repository import UserRepository
 from app.modules.users.model import User
@@ -143,3 +144,25 @@ class UserService:
                 **search.model_dump(exclude_unset=True, exclude_none=True)
             )
         return await self.repo.find(**kwargs)
+    
+    async def activate(
+        self,
+        user: User | int,
+        expiration: datetime | None = None
+    ) -> User:
+        """
+        Ativa a conta do usuário.
+
+        Args:
+            user: Usuário a ser ativado.
+            expiration: Data de expiração do acesso premium.
+        Returns:
+            User: Usuário ativado.
+        """
+
+        if isinstance(user, int):
+            user = await self.repo.get_by_id(user)
+        if expiration is not None:
+            user.expiration = expiration
+        user.activate()
+        return await self.repo.update(user)

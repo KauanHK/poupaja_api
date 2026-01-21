@@ -41,7 +41,7 @@ async def test_user_registration(
     assert user_read.name == user_create.name
     assert user_read.phone == user_create.phone
     assert user_read.email == user_create.email
-    assert user_read.is_active == user_create.is_active
+    assert not user_read.is_active
     assert user_read.is_premium == user_create.is_premium
     assert user_read.expiration == user_create.expiration
     assert user_read.is_admin == user_create.is_admin
@@ -67,7 +67,6 @@ async def test_login(
 ):
 
     user_create.is_premium = True
-    user_create.is_active = True
     await auth.register(payload=user_create)
 
     response = await auth.login(

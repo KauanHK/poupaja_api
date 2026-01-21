@@ -1,11 +1,10 @@
 """Schemas Pydantic para WebhookEvent e payloads da Cakto."""
 
-from datetime import datetime
 from decimal import Decimal
-from typing import Optional, Literal
 from pydantic import BaseModel, ConfigDict, EmailStr
+from typing import Literal
 
-# ===== Schemas de persistência de eventos =====
+from app.core.types.common import DatetimeUTC
 
 
 class WebhookEventRead(BaseModel):
@@ -18,9 +17,9 @@ class WebhookEventRead(BaseModel):
     idempotency_key: str
     processed: bool
     error_count: int
-    last_error: Optional[str]
-    received_at: datetime
-    processed_at: Optional[datetime]
+    last_error: str | None = None
+    received_at: DatetimeUTC
+    processed_at: DatetimeUTC | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -39,7 +38,7 @@ class CaktoCustomerData(BaseModel):
 
     name: str
     email: EmailStr
-    birthDate: Optional[str] = None
+    birthDate: DatetimeUTC | None = None
     phone: str
     docType: str
     docNumber: str
@@ -84,9 +83,9 @@ class CaktoCommissionData(BaseModel):
 class CaktoPixData(BaseModel):
     """Dados do PIX no webhook."""
 
-    qrCode: str
+    qrCode: str | None = None
     user_journey: str | None = None
-    expirationDate: str
+    expirationDate: DatetimeUTC | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -97,49 +96,50 @@ class CaktoWebhookData(BaseModel):
     id: str
     refId: str
     customer: CaktoCustomerData
-    address: Optional[dict] = None
-    shipping: Optional[dict] = None
+    address: dict | None = None
+    shipping: dict | None = None
     affiliate: str
     offer: CaktoOfferData
     offer_type: str
     product: CaktoProductData
     checkout: int
     parent_order: str
-    subscription: Optional[str] = None
-    subscription_period: Optional[str] = None
+    subscription: str | None = None
+    subscription_period: str | None = None
     checkoutUrl: str
     status: str
     baseAmount: Decimal
-    discount: str
+    discount: str | None = None
     amount: Decimal
     commissions: list[CaktoCommissionData]
     fees: Decimal
-    couponCode: Optional[str] = None
-    reason: Optional[str] = None
-    refund_reason: Optional[str] = None
+    couponCode: str | None = None
+    reason: str | None = None
+    refund_reason: str | None = None
     paymentMethod: str
     paymentMethodName: str
     installments: int
-    utm_source: Optional[str] = None
-    utm_medium: Optional[str] = None
-    utm_campaign: Optional[str] = None
-    utm_term: Optional[str] = None
-    utm_content: Optional[str] = None
-    sck: Optional[str] = None
-    fbc: Optional[str] = None
-    fbp: Optional[str] = None
-    createdAt: str
-    due_date: Optional[str] = None
-    paidAt: Optional[str] = None
-    refundedAt: Optional[str] = None
-    chargedbackAt: Optional[str] = None
-    canceledAt: Optional[str] = None
-    pix: Optional[CaktoPixData] = None
+    utm_source: str | None = None
+    utm_medium: str | None = None
+    utm_campaign: str | None = None
+    utm_term: str | None = None
+    utm_content: str | None = None
+    sck: str | None = None
+    fbc: str | None = None
+    fbp: str | None = None
+    createdAt: DatetimeUTC
+    due_date: DatetimeUTC | None = None
+    paidAt: DatetimeUTC | None = None
+    refundedAt: DatetimeUTC | None = None
+    chargedbackAt: DatetimeUTC | None = None
+    canceledAt: DatetimeUTC | None = None
+    pix: CaktoPixData | None = None
 
 
 class CaktoWebhookPayload(BaseModel):
     """Payload completo do webhook da Cakto."""
-
+    
+    # TODO: Adicionar tratamento para eventos desconhecidos
     secret: str
     event: Literal[
         "pix_gerado",
