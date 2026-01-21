@@ -13,6 +13,7 @@ dependencies = [
     "fastapi>=0.95.0",
     "gunicorn>=23.0.0",
     "httpx>=0.24",
+    "cryptography>=42.0.5",
     "passlib[bcrypt]>=1.7",
     "psycopg2-binary>=2.9",
     "pydantic-settings>=2.12.0",

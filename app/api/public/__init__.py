@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.public import auth
 from app.api.public import categories
+from app.api.public import media
 from app.api.public import scheduled_payments
 from app.api.public import transactions
 from app.api.public import users
@@ -31,6 +32,12 @@ login_required_router.include_router(
     scheduled_payments.router,
     prefix="/scheduled-payments",
     tags=["Scheduled Payments"],
+)
+
+login_required_router.include_router(
+    media.router,
+    prefix="/media",
+    tags=["Media"],
 )
 
 login_required_router.include_router(
