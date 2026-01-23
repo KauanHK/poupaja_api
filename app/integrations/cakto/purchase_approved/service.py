@@ -82,10 +82,10 @@ class PurchaseApprovedService:
             "Poupa Já - Assistente Financeiro - Mensal - Básico": 30,
             "Poupa Já - Assistente Financeiro Anual - Básico": 365,
             "Poupa Já - Assistente Financeiro - Mensal - Premium": 30,
-            "Poupa Já -  Assistente Financeiro -  Anual - Premium": 365,
+            "Poupa Já - Assistente Financeiro - Anual - Premium": 365,
         }
 
-        expiration_days = expirations.get(product.name)
+        expiration_days = expirations.get(product.name.replace("  ", " "))
         if expiration_days is None:
             raise NotFound(f"Produto desconhecido: {product.name}")
         return expiration_days
