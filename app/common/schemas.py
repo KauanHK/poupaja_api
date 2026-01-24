@@ -1,17 +1,12 @@
-from typing import Annotated, Generic, TypeVar
+from pydantic import BaseModel, ConfigDict, computed_field
 
-from pydantic import BaseModel, ConfigDict, PositiveInt, Field, computed_field
-
-Page = Annotated[
-    PositiveInt,
-    Field(
-        description="Número da página",
-    ),
-]
-
-PageSize = Annotated[
-    PositiveInt, Field(description="Número de itens por página", le=100)
-]
+from app.common.types.response import (
+    Items,
+    Page,
+    PageSize,
+    TotalItems,
+    TotalPages,
+)
 
 
 class QueryPaginated(BaseModel):
@@ -35,29 +30,23 @@ class QueryPaginated(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-T = TypeVar("T")
-
-
-class ResponsePaginated(BaseModel, Generic[T]):
+class ResponsePaginated[T](BaseModel):
     """Schema para resposta paginada genérica."""
 
-    items: list[T] = Field(description="Lista de itens da página atual")
-    total: int = Field(description="Total de registros no banco")
-    page: Page = Field(description="Página atual")
-    page_size: PageSize = Field(description="Itens por página")
+    items: Items[T]
+    total: TotalItems
+    page: Page
+    page_size: PageSize
+
+    model_config = ConfigDict(from_attributes=True)
 
     @computed_field
     @property
-    def total_pages(self) -> int:
-        """Calcula o total de páginas."""
-        if self.page_size == 0:
-            return 0
+    def total_pages(self) -> TotalPages:
         return (self.total + self.page_size - 1) // self.page_size
 
     @computed_field
     @property
     def has_next(self) -> bool:
         """Indica se há próxima página."""
-        return self.page < self.total_pages
-
-    model_config = ConfigDict(from_attributes=True)
+        return self.total_pages > 0 and self.page < self.total_pages
