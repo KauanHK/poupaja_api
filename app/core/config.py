@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     ADMIN_EXPIRATION_DAYS: int
 
     @computed_field
+    @property
     def database_url(self) -> str:
         return str(
             MultiHostUrl.build(

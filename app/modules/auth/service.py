@@ -1,26 +1,36 @@
-from app.modules.users.schemas import UserCreate
-from app.modules.users.model import User
-from app.modules.auth.repository import AuthRepository
-from app.modules.users.service import UserService
+"""
+Serviço de autenticação.
+"""
+
+from app.common.uow import UnitOfWork
 from app.core.exceptions import (
     InvalidCredentials,
     PermissionDenied,
     NotFound,
 )
 from app.core.security import create_access_token
-from app.utils.hashing import verify_password
+from app.modules.auth.repository import AuthRepository
+from app.modules.plans.service import PlanService
+from app.modules.users.model import User
+from app.modules.users.schemas import UserCreate
+from app.modules.users.service import UserService
+from app.utils.hashing import hash_password, verify_password
 
 
 class AuthService:
 
     def __init__(
         self,
+        uow: UnitOfWork,
         auth_repository: AuthRepository,
         user_service: UserService,
+        plan_service: PlanService,
     ) -> None:
 
+        self.uow = uow
         self.repo = auth_repository
         self.user_service = user_service
+        self.plan_service = plan_service
 
     async def register(
         self,
@@ -40,7 +50,23 @@ class AuthService:
             AlreadyExists: Se usuário já existe.
         """
 
-        return await self.repo.create_from_schema(data=data)
+        expiration = self.plan_service.calculate_expiration(data.plan)
+        is_premium = self.plan_service.is_premium(data.plan)
+
+        user = User(
+            username=data.username,
+            phone=data.phone,
+            email=data.email,
+            doc_type=data.doc_type,
+            doc_number=data.doc_number,
+            password_hash=hash_password(data.password),
+            is_admin=data.is_admin,
+            is_active=data.is_active,
+            is_premium=is_premium,
+            expiration=expiration,
+        )
+        async with self.uow:
+            return await self.repo.register(user=user)
 
     async def authenticate(
         self,
@@ -81,11 +107,6 @@ class AuthService:
             password (str): Senha do usuário.
         """
 
-        print(1)
         user = await self.authenticate(email=username, password=password)
-        print(2)
         token = create_access_token(subject=user.id)
         return {"access_token": token, "token_type": "bearer", "user_id": user.id}
-
-    def _default_password(self, user: User) -> str:
-        return user.phone

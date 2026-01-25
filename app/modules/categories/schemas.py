@@ -1,14 +1,14 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.types.common import (
+from app.common.types.common import (
     Id,
     Description,
     ColorHex,
     PageSize,
     Page,
 )
-from app.core.types.transaction import TransactionType
-from app.core.types.category import NameContainsStr
+from app.common.types.transaction import TransactionType
+from app.common.types.category import NameContainsStr
 
 
 class CategoryCreate(BaseModel):

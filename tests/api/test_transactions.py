@@ -76,7 +76,6 @@ def transaction_create_income(income_category: int) -> TransactionCreate:
 # ============================================================================
 
 
-@pytest.mark.auth_bot
 async def test_create_transaction_expense_with_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -99,7 +98,6 @@ async def test_create_transaction_expense_with_bot(
     assert transaction.user_id == test_user["id"]
 
 
-@pytest.mark.auth_bot
 async def test_create_transaction_income_with_bot(
     transactions: Transactions,
     transaction_create_income: TransactionCreate,
@@ -116,7 +114,6 @@ async def test_create_transaction_income_with_bot(
     assert transaction.type == TransactionType.INCOME
 
 
-@pytest.mark.auth_bot
 async def test_bot_without_user_id(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -137,7 +134,6 @@ async def test_bot_without_user_id(
 # ============================================================================
 
 
-@pytest.mark.auth_jwt
 async def test_create_transaction_expense_with_jwt_user(
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -153,7 +149,6 @@ async def test_create_transaction_expense_with_jwt_user(
     assert transaction.user_id == test_user["id"]
 
 
-@pytest.mark.auth_jwt
 async def test_user_cannot_specify_different_user_id(
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -168,7 +163,6 @@ async def test_user_cannot_specify_different_user_id(
     assert exc_info.value.response.status_code in [403, 422]
 
 
-@pytest.mark.auth_jwt
 async def test_create_transaction_income_with_jwt_user(
     transactions_as_user: Transactions,
     transaction_create_income: TransactionCreate,
@@ -189,7 +183,6 @@ async def test_create_transaction_income_with_jwt_user(
 # ============================================================================
 
 
-@pytest.mark.auth_bot
 async def test_create_transaction_missing_amount(
     transactions: Transactions,
     expense_category: int,
@@ -208,7 +201,6 @@ async def test_create_transaction_missing_amount(
     assert exc_info.value.response.status_code == 422
 
 
-@pytest.mark.auth_bot
 async def test_create_transaction_negative_amount(
     transactions: Transactions,
     expense_category: int,
@@ -230,7 +222,6 @@ async def test_create_transaction_negative_amount(
     assert response.status_code == 422, response.content
 
 
-@pytest.mark.auth_bot
 async def test_create_transaction_invalid_category(
     transactions: Transactions,
     test_user: dict,
@@ -258,7 +249,6 @@ async def test_create_transaction_invalid_category(
 # ============================================================================
 
 
-@pytest.mark.auth_bot
 async def test_list_transactions_with_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -279,7 +269,6 @@ async def test_list_transactions_with_bot(
     assert len(data["items"]) >= 3
 
 
-@pytest.mark.auth_bot
 async def test_list_transactions_empty_bot(transactions):
     """Listagem vazia com bot secret."""
 
@@ -296,7 +285,6 @@ async def test_list_transactions_empty_bot(transactions):
 # ============================================================================
 
 
-@pytest.mark.auth_jwt
 async def test_list_transactions_with_jwt_user(
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -317,7 +305,6 @@ async def test_list_transactions_with_jwt_user(
         assert item["user_id"] == test_user["id"]
 
 
-@pytest.mark.auth_jwt
 async def test_user_only_sees_own_transactions(
     auth,
     user_create,
@@ -362,7 +349,6 @@ async def test_user_only_sees_own_transactions(
 # ============================================================================
 
 
-@pytest.mark.auth_bot
 async def test_list_transactions_with_type_filter(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -384,7 +370,6 @@ async def test_list_transactions_with_type_filter(
             assert item["type"] == "expense"
 
 
-@pytest.mark.auth_jwt
 async def test_list_transactions_with_date_range_user(
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -409,7 +394,6 @@ async def test_list_transactions_with_date_range_user(
     assert len(data["items"]) >= 1
 
 
-@pytest.mark.auth_bot
 async def test_list_transactions_pagination(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -434,7 +418,6 @@ async def test_list_transactions_pagination(
 # ============================================================================
 
 
-@pytest.mark.auth_bot
 async def test_get_transaction_by_id_with_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -454,7 +437,6 @@ async def test_get_transaction_by_id_with_bot(
     assert found.amount == transaction.amount
 
 
-@pytest.mark.auth_bot
 async def test_get_transaction_not_found_bot(transactions):
     """Bot tenta buscar transação inexistente."""
     with pytest.raises(HTTPStatusError) as exc_info:
@@ -468,7 +450,6 @@ async def test_get_transaction_not_found_bot(transactions):
 # ============================================================================
 
 
-@pytest.mark.auth_jwt
 async def test_get_transaction_by_id_with_jwt_user(
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -487,7 +468,6 @@ async def test_get_transaction_by_id_with_jwt_user(
     assert found.id == transaction.id
 
 
-@pytest.mark.auth_jwt
 async def test_user_cannot_get_other_user_transaction(
     auth,
     user_create,
@@ -531,7 +511,6 @@ async def test_user_cannot_get_other_user_transaction(
 # ============================================================================
 
 
-@pytest.mark.auth_bot
 async def test_update_transaction_with_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -557,7 +536,6 @@ async def test_update_transaction_with_bot(
     assert updated.description == "Descrição atualizada"
 
 
-@pytest.mark.auth_bot
 async def test_update_transaction_partial_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -585,7 +563,6 @@ async def test_update_transaction_partial_bot(
 # ============================================================================
 
 
-@pytest.mark.auth_jwt
 async def test_update_transaction_with_jwt_user(
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -607,7 +584,6 @@ async def test_update_transaction_with_jwt_user(
     assert updated.amount == 250.00
 
 
-@pytest.mark.auth_jwt
 async def test_user_cannot_update_other_user_transaction(
     auth,
     user_create,
@@ -644,7 +620,6 @@ async def test_user_cannot_update_other_user_transaction(
 # ============================================================================
 
 
-@pytest.mark.auth_bot
 async def test_delete_transaction_with_bot(
     transactions: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -666,7 +641,6 @@ async def test_delete_transaction_with_bot(
     assert exc_info.value.response.status_code == 404
 
 
-@pytest.mark.auth_bot
 async def test_delete_transaction_not_found_bot(transactions):
     """Bot tenta deletar transação inexistente."""
     with pytest.raises(HTTPStatusError) as exc_info:
@@ -680,7 +654,6 @@ async def test_delete_transaction_not_found_bot(transactions):
 # ============================================================================
 
 
-@pytest.mark.auth_jwt
 async def test_delete_transaction_with_jwt_user(
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -697,7 +670,6 @@ async def test_delete_transaction_with_jwt_user(
     assert response.status_code == 200
 
 
-@pytest.mark.auth_jwt
 async def test_user_cannot_delete_other_user_transaction(
     auth,
     user_create,
@@ -814,7 +786,6 @@ async def test_complete_transaction_lifecycle_bot(
 
 
 @pytest.mark.integration
-@pytest.mark.auth_jwt
 async def test_complete_transaction_lifecycle_user(
     transactions_as_user: Transactions,
     transaction_create_expense: TransactionCreate,
@@ -862,7 +833,6 @@ async def test_complete_transaction_lifecycle_user(
         (-10.00, False),
     ],
 )
-@pytest.mark.auth_bot
 async def test_create_transaction_amount_validation(
     transactions: Transactions,
     expense_category: int,
@@ -899,7 +869,6 @@ async def test_create_transaction_amount_validation(
         "Compra & Venda",
     ],
 )
-@pytest.mark.auth_bot
 async def test_create_transaction_various_descriptions(
     transactions: Transactions,
     expense_category: int,

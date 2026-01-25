@@ -38,7 +38,7 @@ async def test_user_registration(
 
     user_read = UserRead.model_validate(response.json())
 
-    assert user_read.name == user_create.name
+    assert user_read.username == user_create.username
     assert user_read.phone == user_create.phone
     assert user_read.email == user_create.email
     assert not user_read.is_active

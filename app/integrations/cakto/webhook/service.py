@@ -184,7 +184,7 @@ class WebhookEventService:
 
         return await self.auth_service.register(
             data=UserCreate(
-                name=customer.name,
+                username=customer.name,
                 phone=customer.phone,
                 email=customer.email,
                 doc_type=customer.docType,

@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict
 
-from app.core.types.common import (
+from app.common.types.common import (
     Id,
     DatetimeUTC,
     MoneyAmount,

@@ -3,12 +3,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import case, select, Select, func
 from sqlalchemy.orm import selectinload
 
-from app.common.base_repository import BaseRepository
+from app.common.session_manager import SessionManager
 from app.modules.transactions.model import Transaction
 from app.modules.transactions.schemas import QueryTransactions
 
 
-class TransactionRepository(BaseRepository[Transaction]):
+class TransactionRepository(SessionManager[Transaction]):
     """Repository para operações com transações."""
 
     def __init__(self, db: AsyncSession) -> None:

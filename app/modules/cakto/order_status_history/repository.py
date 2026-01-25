@@ -3,10 +3,10 @@ from sqlalchemy import Select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cakto.order_status_history.model import OrderStatusHistory
-from app.common.base_repository import BaseRepository
+from app.common.session_manager import SessionManager
 
 
-class OrderStatusHistoryRepository(BaseRepository[OrderStatusHistory]):
+class OrderStatusHistoryRepository(SessionManager[OrderStatusHistory]):
 
     def __init__(self, db: AsyncSession):
 

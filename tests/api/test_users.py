@@ -35,7 +35,7 @@ def users(client) -> Users:
 def user_create() -> UserCreate:
     """Dados válidos para criar usuário."""
     return UserCreate(
-        name=fake.name(),
+        username=fake.name(),
         phone=fake.cellphone_number()[4:],  # Remove +55
         email=fake.email(),
         password=fake.password(length=10),
@@ -48,7 +48,7 @@ def user_create() -> UserCreate:
 def user_create_basic() -> UserCreate:
     """Dados para usuário básico (não premium)."""
     return UserCreate(
-        name=fake.name(),
+        username=fake.name(),
         phone=fake.cellphone_number()[4:],
         email=fake.email(),
         password=fake.password(length=10),
@@ -61,7 +61,7 @@ def user_create_basic() -> UserCreate:
 def user_create_admin() -> UserCreate:
     """Dados para usuário admin."""
     return UserCreate(
-        name="Admin " + fake.name(),
+        username="Admin " + fake.name(),
         phone=fake.cellphone_number()[4:],
         email=fake.email(),
         password=fake.password(length=10),
@@ -84,7 +84,7 @@ async def test_create_user_success(auth: Auth, user_create: UserCreate):
     # Assert
     assert response.status_code == 201
     user = UserRead.model_validate(response.json())
-    assert user.name == user_create.name
+    assert user.username == user_create.username
     assert user.email == user_create.email
     assert user.phone == user_create.phone
     assert user.is_premium == user_create.is_premium
@@ -133,7 +133,7 @@ async def test_create_user_duplicate_email(auth: Auth, user_create: UserCreate):
 
     # Act - tenta criar com mesmo email
     user_create_2 = UserCreate(
-        name=fake.name(),
+        username=fake.name(),
         phone=fake.cellphone_number()[4:],
         email=user_create.email,  # Email duplicado
         password=fake.password(length=10),
@@ -154,7 +154,7 @@ async def test_create_user_duplicate_phone(auth: Auth, user_create: UserCreate):
 
     # Act
     user_create_2 = UserCreate(
-        name=fake.name(),
+        username=fake.name(),
         phone=user_create.phone,  # Telefone duplicado
         email=fake.email(),
         password=fake.password(length=10),
@@ -205,7 +205,7 @@ async def test_update_user_success(auth: Auth, users: Users, user_create: UserCr
 
     # Act - atualiza
     user_update = UserUpdate(
-        name="Updated Name",
+        username="Updated Name",
         phone="11999999999",
         email="updated@example.com",
     )
@@ -213,7 +213,7 @@ async def test_update_user_success(auth: Auth, users: Users, user_create: UserCr
 
     # Assert
     user_updated = UserRead.model_validate(response.json())
-    assert user_updated.name == user_update.name
+    assert user_updated.username == user_update.username
     assert user_updated.phone == user_update.phone
     assert user_updated.email == user_update.email
     assert user_updated.id == user.id
@@ -227,12 +227,12 @@ async def test_update_user_partial(auth: Auth, users: Users, user_create: UserCr
     original_email = user.email
 
     # Act - atualiza apenas nome
-    user_update = UserUpdate(name="Only Name Changed")
+    user_update = UserUpdate(username="Only Name Changed")
     response = await users.update(user_id=user.id, payload=user_update)
 
     # Assert
     user_updated = UserRead.model_validate(response.json())
-    assert user_updated.name == "Only Name Changed"
+    assert user_updated.username == "Only Name Changed"
     assert user_updated.email == original_email  # Não mudou
 
 
@@ -275,7 +275,7 @@ async def test_update_user_expiration(
 async def test_update_user_not_found(users: Users):
     """Testa atualização de usuário inexistente."""
     # Arrange
-    user_update = UserUpdate(name="Test")
+    user_update = UserUpdate(username="Test")
 
     # Assert
     with pytest.raises(HTTPStatusError) as exc_info:
@@ -295,7 +295,7 @@ async def test_update_user_duplicate_email(
     user1 = UserRead.model_validate(response1.json())
 
     user_create_2 = UserCreate(
-        name=fake.name(),
+        username=fake.name(),
         phone=fake.cellphone_number()[4:],
         email=fake.email(),
         password=fake.password(length=10),
@@ -350,7 +350,7 @@ async def test_list_users(auth: Auth, users: Users, user_create: UserCreate):
 
     for _ in range(3):
         new_user = UserCreate(
-            name=fake.name(),
+            username=fake.name(),
             phone=fake.cellphone_number()[4:],
             email=fake.email(),
             password=fake.password(length=10),
@@ -588,7 +588,7 @@ async def test_admin_can_manage_users(
 
     # Cria usuário comum
     user_create_common = UserCreate(
-        name=fake.name(),
+        username=fake.name(),
         phone=fake.cellphone_number()[4:],
         email=fake.email(),
         password=fake.password(length=10),
@@ -637,7 +637,7 @@ async def test_complete_user_lifecycle(
     assert response.status_code == 200
 
     # 5. Atualizar
-    user_update = UserUpdate(name="Updated Name")
+    user_update = UserUpdate(username="Updated Name")
     response = await users.update(user_id=user_id, payload=user_update)
     assert response.status_code == 200
 

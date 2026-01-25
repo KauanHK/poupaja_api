@@ -6,7 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from app.common.schemas import ResponsePaginated
-from app.core.types.common import Id
+from app.common.types.common import Id
 
 
 class OrderStatusHistoryCreate(BaseModel):

@@ -1,7 +1,7 @@
 from pydantic import BaseModel
-from app.core.types.user import EmailOrPhone, PlainPassword
-from app.core.types.common import Id
-from app.core.types.token import AccessToken, TokenType
+from app.common.types.user import EmailOrPhone, PlainPassword
+from app.common.types.common import Id
+from app.common.types.token import AccessToken, TokenType
 
 
 class Token(BaseModel):

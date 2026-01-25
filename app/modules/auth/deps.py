@@ -22,7 +22,7 @@ auth_scheme = HTTPBearer(auto_error=False)
 
 def get_auth_repository(db: DBSession) -> AuthRepository:
     """Factory para criar AuthRepository."""
-    return AuthRepository(db=db)
+    return AuthRepository(session=db)
 
 
 def get_auth_service(

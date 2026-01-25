@@ -47,7 +47,7 @@ async def _create_admin_user(db: AsyncSession) -> None:
     logger.info("Creating default admin user...")
 
     admin = User(
-        name=settings.FIRST_ADMIN_USERNAME,
+        username=settings.FIRST_ADMIN_USERNAME,
         phone=settings.FIRST_ADMIN_PHONE,
         email=settings.FIRST_ADMIN_EMAIL,
         password_hash=await hash_password(settings.FIRST_ADMIN_PASSWORD),

@@ -1,15 +1,15 @@
 from __future__ import annotations
 from typing import Any, TypeAlias
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.engine import Result
-from sqlalchemy.sql import Select
 from sqlalchemy import select, func
+from sqlalchemy.engine import Result
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Select
 
 SelectStmt: TypeAlias = Select[tuple[Any, ...]]
 
 
-class BaseRepository[T]:
+class SessionManager[T]:
     """
     Repositório base para operações comuns de banco de dados.
     """
@@ -52,6 +52,10 @@ class BaseRepository[T]:
 
     async def execute(self, stmt: SelectStmt) -> Result[Any]:
         return await self.session.execute(stmt)
+    
+    async def scalar_one(self, stmt: Select[tuple[T]]) -> T:
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
 
     async def scalar_one_or_none(self, stmt: Select[tuple[T]]) -> T | None:
         result = await self.session.execute(stmt)

@@ -15,6 +15,8 @@ class QueryPaginated(BaseModel):
     page: Page = 1
     page_size: PageSize = 20
 
+    model_config = ConfigDict(from_attributes=True)
+
     @computed_field
     @property
     def offset(self) -> int:
@@ -26,8 +28,11 @@ class QueryPaginated(BaseModel):
     def limit(self) -> int:
         """Alias para page_size."""
         return self.page_size
-
-    model_config = ConfigDict(from_attributes=True)
+    
+    def filters_only(self) -> dict:
+        own_fields = self.__class__.__annotations__.keys()
+        data = self.model_dump(exclude_unset=True)
+        return {k: v for k, v in data.items() if k in own_fields}
 
 
 class ResponsePaginated[T](BaseModel):

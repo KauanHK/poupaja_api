@@ -4,7 +4,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, EmailStr
 from typing import Literal
 
-from app.core.types.common import DatetimeUTC
+from app.common.types.common import DatetimeUTC
 
 
 class WebhookEventRead(BaseModel):

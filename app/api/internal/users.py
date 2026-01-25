@@ -21,7 +21,7 @@ async def list_users(
 ):
     """Lista todos os usuários."""
 
-    return await service.get_paginated(
+    return await service.paginate(
         filters=query,
         page=query.page,
         page_size=query.page_size,
@@ -73,7 +73,7 @@ async def delete(
 ):
     """Deleta um usuário pelo ID."""
 
-    await service.delete_by_id(user_id=user_id)
+    await service.delete(user=user_id)
 
 
 @router.post("/{user_id}/activate", response_model=UserRead)

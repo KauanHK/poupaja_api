@@ -47,10 +47,10 @@ class CategoryService:
         offset = (page - 1) * page_size
 
         total = await self.category_repo.count(filters)
-        categories = await self.category_repo.get_list(
+        categories = await self.category_repo.fetch_page(
             filters=filters,
-            limit=page_size,
-            offset=offset,
+            page_size=page_size,
+            page=offset,
         )
 
         total_pages = (total + page_size - 1) // page_size if total > 0 else 0
@@ -129,7 +129,7 @@ class CategoryService:
         Raises:
             NotFound: Se categoria não existe.
         """
-        await self.category_repo.delete_by_id(category_id)
+        await self.category_repo.delete(category_id)
 
     async def search(
         self,
@@ -147,7 +147,7 @@ class CategoryService:
             Sequence[TransactionCategory]: Categorias encontradas.
         """
         filters = QueryCategories(name_contains=search_term)
-        return await self.category_repo.get_list(
+        return await self.category_repo.fetch_page(
             filters=filters,
-            limit=limit,
+            page_size=limit,
         )

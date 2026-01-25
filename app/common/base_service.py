@@ -3,7 +3,7 @@ from typing import TypeVar, Generic
 from pydantic import BaseModel
 
 from app.db.base import Base
-from app.common.base_repository import BaseRepository
+from app.common.session_manager import SessionManager
 from app.common.schemas import QueryPaginated, ResponsePaginated
 
 _ModelType = TypeVar("_ModelType", bound=Base)
@@ -14,7 +14,7 @@ class BaseService(Generic[_ModelType, _SchemaType]):
 
     def __init__(
         self,
-        repo: BaseRepository[_ModelType],
+        repo: SessionManager[_ModelType],
         schema_model: type[_SchemaType],
         paginated_model: type[ResponsePaginated],
     ) -> None:
