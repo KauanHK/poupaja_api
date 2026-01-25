@@ -43,12 +43,3 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             raise
         finally:
             await session.close()
-
-
-async def get_session() -> AsyncSession:
-    """
-    Cria uma nova sessão para uso direto (fora de rotas).
-    Útil para scripts, startup, etc.
-    Lembre-se de fechar a sessão manualmente ou usar como context manager.
-    """
-    return SessionLocal()

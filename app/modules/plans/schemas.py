@@ -4,7 +4,9 @@ Schemas dos planos.
 
 from typing import Annotated
 
-from pydantic import AfterValidator, ValidationError
+from pydantic import AfterValidator
+
+from app.core.exceptions import ValidationError
 
 
 def plan_validator(value: str) -> str:

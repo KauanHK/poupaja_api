@@ -7,7 +7,7 @@ from sqlalchemy.exc import NoResultFound
 from app.common.session_manager import SessionManager
 from app.common.paginator import Paginator
 from app.core.exceptions import NotFound
-from app.modules.users.filters import UserFilters
+from app.modules.users.filters import PaginationFilters, UserFind
 from app.modules.users.model import User
 
 
@@ -23,7 +23,7 @@ class UserRepository:
         self,
         page: int,
         page_size: int,
-        filters: UserFilters | None = None,
+        filters: PaginationFilters | None = None,
     ) -> list[User]:
         """
         Busca uma página de usuários com base nos filtros fornecidos.
@@ -49,7 +49,7 @@ class UserRepository:
     
     async def count(
         self,
-        filters: UserFilters | None = None,
+        filters: PaginationFilters | None = None,
     ) -> int:
         """
         Conta o número de usuários com base nos filtros fornecidos.
@@ -125,6 +125,34 @@ class UserRepository:
             return await self.session_manager.scalar_one(stmt)
         except NoResultFound as exc:
             raise NotFound("Usuário não encontrado.") from exc
+    
+    async def find(
+        self,
+        filters: UserFind,
+    ) -> User:
+        """
+        Busca um usuário a partir de parâmetros de busca exclusivos.
+
+        Args:
+            filters: Parâmetros de busca (email ou phone).
+
+        Returns:
+            User: Usuário encontrado.
+
+        Raises:
+            NotFound: Se usuário não existe.
+        """
+
+        stmt = select(User)
+        if filters.email is not None:
+            stmt = stmt.where(User.email == filters.email)
+        if filters.phone is not None:
+            stmt = stmt.where(User.phone == filters.phone)
+
+        try:
+            return await self.session_manager.scalar_one(stmt)
+        except NoResultFound as exc:
+            raise NotFound("Usuário não encontrado.") from exc
 
     async def update(self, user: User) -> None:
         """
@@ -152,7 +180,7 @@ class UserRepository:
     def _apply_filters[T](
         self,
         stmt: Select[tuple[T]],
-        filters: UserFilters,
+        filters: PaginationFilters,
     ) -> Select[tuple[T]]:
         """
         Aplica filtros à query.

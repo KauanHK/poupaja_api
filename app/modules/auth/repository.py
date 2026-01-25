@@ -2,12 +2,17 @@
 Repositório para operações de autenticação.
 """
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.common.session_manager import SessionManager
 from app.core.exceptions import AlreadyExists, UniqueConstraintViolation
 from app.modules.users.model import User
 
 
-class AuthRepository(SessionManager[User]):
+class AuthRepository:
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.sessions_manager = SessionManager[User](session=session)
 
     async def register(
         self,
@@ -27,9 +32,11 @@ class AuthRepository(SessionManager[User]):
         """
 
         try:
-            self.add(user)
-            await self.flush()
-            await self.refresh(user)
+            self.sessions_manager.add(user)
+            await self.sessions_manager.flush()
+            await self.sessions_manager.refresh(user)
             return user
         except UniqueConstraintViolation as exc:
-            raise AlreadyExists("Usuário com dado email ou telefone já existe") from exc
+            raise AlreadyExists(
+                "Usuário com este email ou telefone já existe"
+            ) from exc

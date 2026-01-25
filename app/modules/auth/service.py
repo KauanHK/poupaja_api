@@ -10,10 +10,12 @@ from app.core.exceptions import (
 )
 from app.core.security import create_access_token
 from app.modules.auth.repository import AuthRepository
+from app.modules.auth.schemas import LoginIn, Token
 from app.modules.plans.service import PlanService
+from app.modules.users.filters import UserFind
 from app.modules.users.model import User
 from app.modules.users.schemas import UserCreate
-from app.modules.users.service import UserService
+from app.modules.users.repository import UserRepository
 from app.utils.hashing import hash_password, verify_password
 
 
@@ -23,13 +25,13 @@ class AuthService:
         self,
         uow: UnitOfWork,
         auth_repository: AuthRepository,
-        user_service: UserService,
+        user_repository: UserRepository,
         plan_service: PlanService,
     ) -> None:
 
         self.uow = uow
         self.repo = auth_repository
-        self.user_service = user_service
+        self.user_repo = user_repository
         self.plan_service = plan_service
 
     async def register(
@@ -59,7 +61,7 @@ class AuthService:
             email=data.email,
             doc_type=data.doc_type,
             doc_number=data.doc_number,
-            password_hash=hash_password(data.password),
+            password_hash=await hash_password(data.password),
             is_admin=data.is_admin,
             is_active=data.is_active,
             is_premium=is_premium,
@@ -70,8 +72,7 @@ class AuthService:
 
     async def authenticate(
         self,
-        email: str,
-        password: str,
+        login_in: LoginIn,
     ) -> User:
         """
         Autentica um usuário.
@@ -83,21 +84,26 @@ class AuthService:
         """
 
         try:
-            user = await self.user_service.find(email=email)
+            user = await self.user_repo.find(
+                filters=UserFind(email=login_in.username)
+            )
         except NotFound as exc:
             raise InvalidCredentials("User not found") from exc
 
-        if not user.is_premium_active:
-            raise PermissionDenied(
-                "Acesso negado. Usuário não é premium ou está inativo."
-            )
+        if not user.is_active:
+            raise PermissionDenied("Usuário inativo.")
+        if not user.is_premium:
+            raise PermissionDenied("Usuário sem plano ativo.")
 
-        if not await verify_password(password, user.password_hash):
+        if not await verify_password(login_in.password, user.password_hash):
             raise InvalidCredentials("Invalid email or password")
 
         return user
 
-    async def login(self, username: str, password: str) -> dict:
+    async def login(
+        self,
+        login_in: LoginIn,
+    ) -> Token:
         """
         Realiza o login de um usuário.
 
@@ -107,6 +113,10 @@ class AuthService:
             password (str): Senha do usuário.
         """
 
-        user = await self.authenticate(email=username, password=password)
+        user = await self.authenticate(login_in=login_in)
         token = create_access_token(subject=user.id)
-        return {"access_token": token, "token_type": "bearer", "user_id": user.id}
+        return Token(
+            access_token=token,
+            token_type="bearer",
+            user_id=user.id
+        )

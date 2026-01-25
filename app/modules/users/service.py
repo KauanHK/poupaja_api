@@ -1,7 +1,9 @@
 """Service para lógica de negócio de usuários."""
 
+from pydantic import TypeAdapter
+
 from app.modules.users.repository import UserRepository
-from app.modules.users.filters import UserFilters
+from app.modules.users.filters import PaginationFilters
 from app.modules.users.model import User
 from app.modules.users.schemas import (
     UserRead,
@@ -10,6 +12,8 @@ from app.modules.users.schemas import (
     QueryUsers,
     UserSearchParams,
 )
+
+user_read_adapter = TypeAdapter(list[UserRead])
 
 
 class UserService:
@@ -36,7 +40,7 @@ class UserService:
             UserPaginated: Resultado paginado de usuários.
         """
 
-        user_filters = UserFilters(**filters.filters_only())
+        user_filters = PaginationFilters(**filters.filters_only())
 
         total = await self.repo.count(filters=user_filters)
         users = await self.repo.fetch_page(
@@ -46,13 +50,13 @@ class UserService:
         )
 
         return UserPaginated(
-            items=[UserRead.model_validate(user) for user in users],
+            items=user_read_adapter.validate_python(users),
             total=total,
             page=page,
             page_size=page_size,
         )
 
-    async def get_by_id(self, user_id: int) -> UserRead:
+    async def get_by_id(self, user_id: int) -> User:
         """
         Obtém um usuário por ID.
 
@@ -66,10 +70,9 @@ class UserService:
             NotFound: Se usuário não existe.
         """
 
-        user = await self.repo.get_by_id(user_id)
-        return UserRead.model_validate(user)
+        return await self.repo.get_by_id(user_id)
 
-    async def find(self, search: UserSearchParams) -> UserRead:
+    async def find(self, search: UserSearchParams) -> User:
         """
         Busca um usuário a partir de parâmetros de busca exclusivos.
 
@@ -84,15 +87,12 @@ class UserService:
         """
 
         if search.email is not None:
-            user = await self.repo.get_by_email(search.email)
+            return await self.repo.get_by_email(search.email)
         elif search.phone is not None:
-            user = await self.repo.get_by_phone(search.phone)
-        else:
-            raise ValueError("É necessário informar email ou phone para busca.")
+            return await self.repo.get_by_phone(search.phone)
+        raise ValueError("É necessário informar email ou phone para busca.")
 
-        return UserRead.model_validate(user)
-
-    async def update(self, user: User, user_update: UserUpdate) -> UserRead:
+    async def update(self, user: User, user_update: UserUpdate) -> User:
         """
         Atualiza dados de um usuário.
 
@@ -101,7 +101,7 @@ class UserService:
             user_update: Dados para atualização.
 
         Returns:
-            UserRead: Usuário atualizado.
+            User: Usuário atualizado.
         """
 
         update_data = user_update.model_dump(exclude_unset=True)
@@ -109,8 +109,8 @@ class UserService:
         for field, value in update_data.items():
             setattr(user, field, value)
 
-        updated_user = await self.repo.update(user=user)
-        return UserRead.model_validate(updated_user)
+        await self.repo.update(user=user)
+        return user
 
     async def delete(self, user: User) -> None:
         """

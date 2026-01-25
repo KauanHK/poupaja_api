@@ -30,7 +30,7 @@ def get_auth_service(
     auth_repository: AuthRepository = Depends(get_auth_repository),
 ) -> AuthService:
     """Factory para criar AuthService."""
-    return AuthService(user_service=user_service, auth_repository=auth_repository)
+    return AuthService(user_repository=user_service, auth_repository=auth_repository)
 
 
 async def get_logged_user_id(

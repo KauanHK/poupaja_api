@@ -31,7 +31,6 @@ class UserCreate(UserBase):
 
     password: PlainPassword
     is_admin: bool = False
-    is_premium: bool = False
     is_active: bool = False
     plan: Plan
 
@@ -87,8 +86,7 @@ class QueryUsers(QueryPaginated):
     is_active: bool | None = None
 
 
-class UserPaginated(ResponsePaginated[UserRead]):
-    """Resposta paginada de usuários."""
+UserPaginated = ResponsePaginated[UserRead]
 
 
 class UserSearchParams(BaseModel):
