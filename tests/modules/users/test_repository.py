@@ -6,7 +6,7 @@ import pytest
 
 from app.core.exceptions import NotFound
 from app.modules.users.repository import UserRepository
-from app.modules.users.filters import UserFilters
+from app.modules.users.filters import PaginationFilters
 
 
 async def test_get_by_id_success(db_session, user_factory):
@@ -91,7 +91,7 @@ async def test_fetch_page_with_filters(db_session, user_factory):
 
     repo = UserRepository(db_session)
 
-    filters = UserFilters(is_active=True)
+    filters = PaginationFilters(is_active=True)
     result = await repo.fetch_page(page=1, page_size=10, filters=filters)
 
     assert len(result) == 2
@@ -125,7 +125,7 @@ async def test_count_with_filters(db_session, user_factory):
 
     repo = UserRepository(db_session)
 
-    filters = UserFilters(is_active=True)
+    filters = PaginationFilters(is_active=True)
     count = await repo.count(filters=filters)
 
     assert count == 2

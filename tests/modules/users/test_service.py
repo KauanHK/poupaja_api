@@ -73,11 +73,10 @@ async def test_get_by_id_success(service, user_repo_mock, user):
 
     result = await service.get_by_id(1)
 
-    assert isinstance(result, UserRead)
+    assert isinstance(result, User)
     assert result.id == user.id
 
     user_repo_mock.get_by_id.assert_awaited_once_with(1)
-
 
 
 async def test_find_by_email(service, user_repo_mock, user):
@@ -87,7 +86,7 @@ async def test_find_by_email(service, user_repo_mock, user):
 
     result = await service.find(search)
 
-    assert isinstance(result, UserRead)
+    assert isinstance(result, User)
     assert result.email == user.email
 
     user_repo_mock.get_by_email.assert_awaited_once_with("test@example.com")
@@ -126,7 +125,7 @@ async def test_update_user(service, user_repo_mock, user):
 
     result = await service.update(user=user, user_update=update_data)
 
-    assert isinstance(result, UserRead)
+    assert isinstance(result, User)
     assert result.email == "new@example.com"
 
     user_repo_mock.update.assert_awaited_once_with(user=user)
