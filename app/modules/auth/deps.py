@@ -10,12 +10,14 @@ from app.modules.users.model import User
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.service import AuthService
 from app.modules.users.service import UserService
+from app.modules.plans.deps import PlanServiceDep
 from app.core.security import decode_access_token
 from app.core.exceptions import NotFound
 
 from app.db.deps import DBSession
-from app.modules.users.deps import UserServiceDep
+from app.modules.users.deps import UserServiceDep, UserRepositoryDep
 from app.core.config import settings
+from app.common.deps import UnitOfWorkDep
 
 auth_scheme = HTTPBearer(auto_error=False)
 
@@ -26,11 +28,18 @@ def get_auth_repository(db: DBSession) -> AuthRepository:
 
 
 def get_auth_service(
-    user_service: UserServiceDep,
+    user_repository: UserRepositoryDep,
+    plan_service: PlanServiceDep,
+    uow: UnitOfWorkDep,
     auth_repository: AuthRepository = Depends(get_auth_repository),
 ) -> AuthService:
     """Factory para criar AuthService."""
-    return AuthService(user_repository=user_service, auth_repository=auth_repository)
+    return AuthService(
+        uow=uow,
+        auth_repository=auth_repository,
+        user_repository=user_repository,
+        plan_service=plan_service,
+    )
 
 
 async def get_logged_user_id(

@@ -26,7 +26,7 @@ class Paginator[T]:
         result = await self.session.execute(page_stmt)
         return list(result.scalars().all())
 
-    async def count(self, stmt: Select[tuple[T, ...]]) -> int:
+    async def count[_T](self, stmt: Select[tuple[_T, ...]]) -> int:
         count_stmt = select(func.count()).select_from(stmt.subquery())
         result = await self.session.execute(count_stmt)
         return result.scalar_one()

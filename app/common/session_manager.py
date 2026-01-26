@@ -1,10 +1,13 @@
 from __future__ import annotations
 from typing import Any, TypeAlias
 
+from app.core.exceptions import NotFound, MultipleResultsFound
+
 from sqlalchemy import select, func
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
+from sqlalchemy.exc import NoResultFound, MultipleResultsFound
 
 SelectStmt: TypeAlias = Select[tuple[Any, ...]]
 
@@ -55,7 +58,14 @@ class SessionManager[T]:
     
     async def scalar_one(self, stmt: Select[tuple[T]]) -> T:
         result = await self.session.execute(stmt)
-        return result.scalar_one()
+        try:
+            return result.scalar_one()
+        except NoResultFound as exc:
+            raise NotFound("Registro não encontrado.") from exc
+        except MultipleResultsFound as exc:
+            raise MultipleResultsFound(
+                "Múltiplos registros encontrados quando apenas um era esperado."
+            ) from exc
 
     async def scalar_one_or_none(self, stmt: Select[tuple[T]]) -> T | None:
         result = await self.session.execute(stmt)

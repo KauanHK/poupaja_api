@@ -66,11 +66,9 @@ class CategoryRepository:
         """
 
         stmt = select(func.count(TransactionCategory.id))
-
         if filters is not None:
             stmt = self._apply_filters(stmt, filters)
-
-        return await self.paginator.count(stmt)
+        return await self.paginator.count(stmt=stmt)
 
     async def get_by_id(self, category_id: int) -> TransactionCategory:
         """
@@ -91,7 +89,7 @@ class CategoryRepository:
             raise NotFound(f"Category with id {category_id} not found")
         return category
 
-    async def get_by_name(self, name: str) -> TransactionCategory | None:
+    async def get_by_name(self, name: str) -> TransactionCategory:
         """
         Busca categoria por nome.
 
@@ -105,20 +103,17 @@ class CategoryRepository:
             select(TransactionCategory)
             .where(TransactionCategory.name.ilike(name))
         )
-        result = await self.session.execute(stmt)
-        return result.scalars().first()
+        return await self.session_manager.scalar_one(stmt=stmt)
 
     async def get_by_type(
         self,
         category_type: str,
-        limit: int | None = None,
     ) -> list[TransactionCategory]:
         """
         Busca categorias por tipo.
 
         Args:
             category_type: Tipo da categoria (income/expense).
-            limit: Número máximo de registros.
 
         Returns:
             list[TransactionCategory]: Lista de categorias do tipo.
@@ -129,11 +124,7 @@ class CategoryRepository:
             .order_by(TransactionCategory.name.asc())
         )
 
-        if limit:
-            stmt = stmt.limit(limit)
-
-        result = await self.session.execute(stmt)
-        return list(result.scalars().all())
+        return await self.session_manager.scalars(stmt=stmt)
     
     async def create(
         self,
@@ -152,6 +143,7 @@ class CategoryRepository:
         category = TransactionCategory(**category_create.model_dump())
         self.session_manager.add(category)
         await self.session_manager.flush()
+        await self.session_manager.refresh(category)
         return category
 
     async def update(self, category: TransactionCategory) -> None:
@@ -166,20 +158,19 @@ class CategoryRepository:
         """
         await self.session_manager.refresh(category)
 
-    async def delete(self, category: TransactionCategory | int) -> None:
+    async def delete(self, category: TransactionCategory) -> None:
         """
         Deleta uma categoria por ID.
 
         Args:
-            category_id: ID da categoria.
+            category: Categoria a ser deletada.
 
         Raises:
             NotFound: Se categoria não existe.
         """
 
-        if isinstance(category, int):
-            category = await self.get_by_id(category)
         await self.session_manager.delete(category)
+        await self.session_manager.flush()
 
     def _apply_filters(
         self,

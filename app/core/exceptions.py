@@ -13,6 +13,10 @@ class NotFound(AppException):
     """Recurso não encontrado (404)."""
 
 
+class MultipleResultsFound(AppException):
+    """Múltiplos registros encontrados quando apenas um era esperado (500)."""
+
+
 class ForbiddenAction(AppException):
     """Acesso proibido (403)."""
 

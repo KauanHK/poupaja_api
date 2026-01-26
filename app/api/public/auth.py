@@ -17,4 +17,6 @@ async def login(
 ):
     """Realiza o login de um usuário."""
 
-    return await service.login(username=payload.username, password=payload.password)
+    return await service.login(
+        login_in=payload,
+    )

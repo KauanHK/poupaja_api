@@ -40,5 +40,6 @@ async def get_user_by_id_in_query(
     )
 
 
+UserRepositoryDep = Annotated[UserRepository, Depends(get_user_repository)]
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 UserByIDInQueryDep = Annotated[User, Depends(get_user_by_id_in_query)]

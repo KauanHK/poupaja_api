@@ -14,7 +14,7 @@ class PlanService:
             "Poupa Já - Assistente Financeiro - Mensal - Básico": (30, False),
             "Poupa Já - Assistente Financeiro Anual - Básico": (365, False),
             "Poupa Já - Assistente Financeiro - Mensal - Premium": (30, True),
-            "Poupa Já -  Assistente Financeiro -  Anual - Premium": (365, True),
+            "Poupa Já - Assistente Financeiro - Anual - Premium": (365, True),
         }
     
     def calculate_expiration(self, plan_name: str) -> datetime:
