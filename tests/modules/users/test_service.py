@@ -48,7 +48,10 @@ def user_repo_mock():
 
 @pytest.fixture
 def service(user_repo_mock):
-    return UserService(user_repo=user_repo_mock)
+    return UserService(
+        uow=AsyncMock(),
+        user_repo=user_repo_mock
+    )
 
 
 async def test_paginate_returns_paginated_users(service, user_repo_mock, user):

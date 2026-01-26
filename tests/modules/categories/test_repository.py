@@ -3,7 +3,7 @@ Testes do repositório de categorias.
 """
 
 import pytest
-from unittest.mock import AsyncMock, create_autospec
+from unittest.mock import AsyncMock, MagicMock, create_autospec
 
 from sqlalchemy import Select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -139,7 +139,7 @@ async def test_get_by_type(repository: CategoryRepository):
 async def test_create_category(repository: CategoryRepository):
     payload = CategoryCreate(name="Food", type="expense")
 
-    repository.session_manager.add = AsyncMock()
+    repository.session_manager.add = MagicMock()
     repository.session_manager.flush = AsyncMock()
     repository.session_manager.refresh = AsyncMock()
 

@@ -3,6 +3,9 @@ Unit of Work (UoW) module.
 """
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import IntegrityError
+
+from app.core.exceptions import AlreadyExists
 
 
 class UnitOfWork:
@@ -14,7 +17,13 @@ class UnitOfWork:
         return self
 
     async def __aexit__(self, exc_type, exc, tb):
+
         if exc:
             await self.session.rollback()
-        else:
+            return
+        
+        try:
             await self.session.commit()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            raise AlreadyExists("Registro já existe") from exc

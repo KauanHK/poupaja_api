@@ -1,109 +1,177 @@
-from typing import Sequence
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import case, select, Select, func
 from sqlalchemy.orm import selectinload
+from sqlalchemy.exc import NoResultFound
 
 from app.common.session_manager import SessionManager
+from app.common.paginator import Paginator
+from app.core.exceptions import NotFound
 from app.modules.transactions.model import Transaction
-from app.modules.transactions.schemas import QueryTransactions
+from app.modules.transactions.schemas import TransactionCreate, QueryTransactions
 
 
-class TransactionRepository(SessionManager[Transaction]):
+class TransactionRepository:
     """Repository para operações com transações."""
 
-    def __init__(self, db: AsyncSession) -> None:
-        super().__init__(db, Transaction)
-
-    async def get_user_summary(
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+        self.session_manager = SessionManager[Transaction](session)
+        self.paginator = Paginator[Transaction](session=session)
+    
+    async def fetch_page(
         self,
-        user_id: int,
-        start_date: str | None = None,
-        end_date: str | None = None,
-    ) -> dict:
-        """
-        Calcula resumo financeiro de um usuário.
+        page: int,
+        page_size: int,
+        filters: QueryTransactions | None = None,
+    ) -> list[Transaction]:
+        """Busca uma página de transações com base nos filtros fornecidos.
 
         Args:
-            user_id: ID do usuário.
-            start_date: Data inicial para filtro.
-            end_date: Data final para filtro.
+            page: Número da página.
+            page_size: Itens por página.
+            filters: Filtros para a busca.
 
         Returns:
-            dict: Resumo com total de receitas, despesas e saldo.
+            list[Transaction]: Página de transações encontradas.
         """
 
-        stmt = select(
-            func.sum(
-                case((Transaction.type == "income", Transaction.amount), else_=0)
-            ).label("total_income"),
-            func.sum(
-                case((Transaction.type == "expense", Transaction.amount), else_=0)
-            ).label("total_expense"),
-        ).where(Transaction.user_id == user_id)
+        stmt = select(Transaction).options(selectinload(Transaction.category))
+        if filters is not None:
+            stmt = self._apply_filters(stmt, filters)
 
-        if start_date:
-            stmt = stmt.where(Transaction.transaction_date >= start_date)
-        if end_date:
-            stmt = stmt.where(Transaction.transaction_date <= end_date)
-
-        result = await self.db.execute(stmt)
-        row = result.first()
-
-        total_income = float(row.total_income or 0)
-        total_expense = float(row.total_expense or 0)
-
-        return {
-            "total_income": total_income,
-            "total_expense": total_expense,
-            "balance": total_income - total_expense,
-        }
-
-    def get_select(
+        return await self.paginator.fetch_page(
+            stmt=stmt,
+            page=page,
+            page_size=page_size,
+        )
+    
+    async def count(
         self,
-        base_stmt: Select,
+        filters: QueryTransactions | None = None,
+    ) -> int:
+        """Conta o número de transações com base nos filtros fornecidos.
+
+        Args:
+            filters: Filtros para a contagem.
+
+        Returns:
+            int: Número de transações encontradas.
+        """
+
+        stmt = select(Transaction)
+        if filters is not None:
+            stmt = self._apply_filters(stmt, filters)
+        return await self.paginator.count(stmt=stmt)
+    
+    async def get_by_id(
+        self,
+        transaction_id: int,
+    ) -> Transaction:
+        """Busca uma transação pelo ID.
+
+        Args:
+            transaction_id: ID da transação.
+
+        Returns:
+            Transaction: Transação encontrada.
+
+        Raises:
+            NotFound: Se transação não encontrada.
+        """
+
+        stmt = (
+            select(Transaction)
+            .where(Transaction.id == transaction_id)
+            .options(selectinload(Transaction.category))
+        )
+        try:
+            return await self.session_manager.scalar_one(stmt)
+        except NoResultFound as exc:
+            raise NotFound("Transação não encontrada.") from exc
+
+    async def create(
+        self,
+        transaction_create: TransactionCreate,
+    ) -> Transaction:
+        """Cria uma nova transação.
+
+        Args:
+            transaction_create: Dados para criação da transação.
+
+        Returns:
+            Transaction: Transação criada.
+        """
+
+        transaction = Transaction(**transaction_create.model_dump())
+        self.session_manager.add(transaction)
+        await self.session_manager.flush()
+        await self.session_manager.refresh(transaction)
+        return transaction
+
+    async def update(self, transaction: Transaction) -> None:
+        """Atualiza os dados de uma transação.
+
+        Args:
+            transaction: Instância da transação a ser atualizada.
+        """
+
+        self.session_manager.add(transaction)
+        await self.session.flush()
+        await self.session_manager.refresh(transaction)
+    
+    async def delete(self, transaction: Transaction) -> None:
+        """Deleta uma transação.
+
+        Args:
+            transaction: Instância da transação a ser deletada.
+        """
+
+        await self.session_manager.delete(transaction)
+        await self.session_manager.flush()
+
+    def _apply_filters(
+        self,
+        stmt: Select,
         filters: QueryTransactions,
     ) -> Select:
-        """
-        Aplica filtros a uma declaração SELECT.
+        """Aplica filtros à query.
 
         Args:
-            base_stmt: Declaração SQL base.
-            filters: Filtros a serem aplicados.
+            stmt: Statement SQL base.
+            filters: Filtros a aplicar.
 
         Returns:
-            Select: Declaração SQL com filtros aplicados.
+            Select: Statement com filtros aplicados.
         """
 
-        base_stmt = base_stmt.options(selectinload(Transaction.category))
-
         if filters.user_id is not None:
-            base_stmt = base_stmt.where(Transaction.user_id == filters.user_id)
+            stmt = stmt.where(Transaction.user_id == filters.user_id)
 
         if filters.start_date is not None:
-            base_stmt = base_stmt.where(
+            stmt = stmt.where(
                 Transaction.transaction_date >= filters.start_date
             )
 
         if filters.end_date is not None:
-            base_stmt = base_stmt.where(
+            stmt = stmt.where(
                 Transaction.transaction_date <= filters.end_date
             )
 
         if filters.min_amount is not None:
-            base_stmt = base_stmt.where(Transaction.amount >= filters.min_amount)
+            stmt = stmt.where(Transaction.amount >= filters.min_amount)
 
         if filters.max_amount is not None:
-            base_stmt = base_stmt.where(Transaction.amount <= filters.max_amount)
+            stmt = stmt.where(Transaction.amount <= filters.max_amount)
 
         if filters.description_contains is not None:
-            base_stmt = base_stmt.where(
+            stmt = stmt.where(
                 Transaction.description.ilike(f"%{filters.description_contains}%")
             )
 
         if filters.transaction_type is not None:
-            base_stmt = base_stmt.where(Transaction.type == filters.transaction_type)
+            stmt = stmt.where(Transaction.type == filters.transaction_type)
 
         if filters.category_id is not None:
-            base_stmt = base_stmt.where(Transaction.category_id == filters.category_id)
+            stmt = stmt.where(Transaction.category_id == filters.category_id)
 
-        return base_stmt
+        return stmt

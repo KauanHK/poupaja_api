@@ -2,6 +2,7 @@
 
 from pydantic import TypeAdapter
 
+from app.common.uow import UnitOfWork
 from app.modules.categories.repository import CategoryRepository
 from app.modules.categories.schemas import (
     CategoryCreate,
@@ -21,7 +22,13 @@ category_read_adapter = TypeAdapter(list[CategoryRead])
 class CategoryService:
     """Service para operações de negócio com categorias."""
 
-    def __init__(self, category_repo: CategoryRepository):
+    def __init__(
+        self,
+        uow: UnitOfWork,
+        category_repo: CategoryRepository,
+    ) -> None:
+
+        self.uow = uow
         self.category_repo = category_repo
 
     async def paginate(
@@ -125,11 +132,8 @@ class CategoryService:
             AlreadyExists: Se categoria já existe.
         """
 
-        existing = await self.category_repo.get_by_name(data.name)
-        if existing:
-            raise AlreadyExists(f"Category with name '{data.name}' already exists")
-
-        return await self.category_repo.create(data)
+        async with self.uow:
+            return await self.category_repo.create(data)
 
     async def delete(self, category: TransactionCategory) -> None:
         """

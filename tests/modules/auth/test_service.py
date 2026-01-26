@@ -2,6 +2,7 @@
 Testes para o serviço de autenticação.
 """
 
+from datetime import timezone
 from faker import Faker
 import pytest
 from unittest.mock import AsyncMock, Mock
@@ -88,6 +89,7 @@ async def test_authenticate_success(auth_service, user_repository, faker: Faker,
         password_hash="hashed",
         is_active=True,
         is_premium=True,
+        expiration=faker.future_datetime(tzinfo=timezone.utc)
     )
 
     user_repository.find.return_value = user
@@ -129,11 +131,12 @@ async def test_authenticate_user_inactive(auth_service, user_repository):
 
 
 @pytest.mark.asyncio
-async def test_authenticate_user_not_premium(auth_service, user_repository):
+async def test_authenticate_user_not_premium(auth_service, user_repository, faker: Faker):
     user_repository.find.return_value = User(
         is_active=True,
         is_premium=False,
         password_hash="x",
+        expiration=faker.future_datetime(tzinfo=timezone.utc)
     )
 
     login = LoginIn(username="test@test.com", password="123456")
@@ -144,12 +147,13 @@ async def test_authenticate_user_not_premium(auth_service, user_repository):
 
 @pytest.mark.asyncio
 async def test_authenticate_invalid_password(
-    auth_service, user_repository, monkeypatch
+    auth_service, user_repository, monkeypatch, faker
 ):
     user_repository.find.return_value = User(
         is_active=True,
         is_premium=True,
         password_hash="hashed",
+        expiration=faker.future_datetime(tzinfo=timezone.utc)
     )
 
     monkeypatch.setattr(

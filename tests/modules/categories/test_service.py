@@ -23,7 +23,10 @@ def category_repo():
 
 @pytest.fixture
 def service(category_repo):
-    return CategoryService(category_repo=category_repo)
+    return CategoryService(
+        uow=AsyncMock(),
+        category_repo=category_repo
+    )
 
 
 @pytest.mark.asyncio
@@ -103,12 +106,10 @@ async def test_create_category_success(service, category_repo):
 
     category = TransactionCategory(id=1, name="Food", type="expense")
 
-    category_repo.get_by_name = AsyncMock(return_value=None)
     category_repo.create = AsyncMock(return_value=category)
 
     result = await service.create(data)
 
-    category_repo.get_by_name.assert_awaited_once_with("Food")
     category_repo.create.assert_awaited_once_with(data)
 
     assert result is category
@@ -121,15 +122,12 @@ async def test_create_category_already_exists(service, category_repo):
         type=TransactionType.EXPENSE,
     )
 
-    category_repo.get_by_name = AsyncMock(
-        return_value=TransactionCategory(id=1, name="Food", type="expense")
-    )
+    category_repo.create.side_effect = AlreadyExists("Registro já existe")
 
     with pytest.raises(AlreadyExists):
         await service.create(data)
 
-    category_repo.get_by_name.assert_awaited_once_with("Food")
-    category_repo.create.assert_not_called()
+    category_repo.create.assert_awaited_once_with(data)
 
 
 @pytest.mark.asyncio

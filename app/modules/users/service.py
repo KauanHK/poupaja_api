@@ -2,6 +2,8 @@
 
 from pydantic import TypeAdapter
 
+from app.common.uow import UnitOfWork
+from app.common.uow import UnitOfWork
 from app.modules.users.repository import UserRepository
 from app.modules.users.filters import PaginationFilters
 from app.modules.users.model import User
@@ -19,7 +21,13 @@ user_read_adapter = TypeAdapter(list[UserRead])
 class UserService:
     """Service para operações de negócio com usuários."""
 
-    def __init__(self, user_repo: UserRepository) -> None:
+    def __init__(
+        self,
+        uow: UnitOfWork,
+        user_repo: UserRepository,
+    ) -> None:
+        
+        self.uow = uow
         self.repo = user_repo
 
     async def paginate(
@@ -109,7 +117,8 @@ class UserService:
         for field, value in update_data.items():
             setattr(user, field, value)
 
-        await self.repo.update(user=user)
+        async with self.uow:
+            await self.repo.update(user=user)
         return user
 
     async def delete(self, user: User) -> None:
@@ -123,4 +132,37 @@ class UserService:
             NotFound: Se usuário não existe.
         """
 
-        await self.repo.delete(user)
+        async with self.uow:
+            await self.repo.delete(user)
+    
+    async def activate(self, user: User) -> User:
+        """
+        Ativa um usuário.
+
+        Args:
+            user: Usuário a ser ativado.
+
+        Returns:
+            User: Usuário ativado.
+        """
+
+        user.is_active = True
+        async with self.uow:
+            await self.repo.update(user=user)
+        return user
+    
+    async def deactivate(self, user: User) -> User:
+        """
+        Desativa um usuário.
+
+        Args:
+            user: Usuário a ser desativado.
+
+        Returns:
+            User: Usuário desativado.
+        """
+
+        user.is_active = False
+        async with self.uow:
+            await self.repo.update(user=user)
+        return user

@@ -30,7 +30,7 @@ async def list_transactions(
     Mais eficiente para grandes volumes de dados.
     """
 
-    return await service.get_paginated(
+    return await service.paginate(
         filters=query,
         page=query.page,
         page_size=query.page_size,

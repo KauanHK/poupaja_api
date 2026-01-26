@@ -2,6 +2,8 @@
 Serviço de autenticação.
 """
 
+from datetime import datetime, timezone
+
 from app.common.uow import UnitOfWork
 from app.core.exceptions import (
     InvalidCredentials,
@@ -92,6 +94,8 @@ class AuthService:
 
         if not user.is_active:
             raise PermissionDenied("Usuário inativo.")
+        if user.expiration < datetime.now(timezone.utc):
+            raise PermissionDenied("Plano expirado.")
         if not user.is_premium:
             raise PermissionDenied("Usuário sem plano ativo.")
 
