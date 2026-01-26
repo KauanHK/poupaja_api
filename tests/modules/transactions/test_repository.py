@@ -33,7 +33,9 @@ async def test_get_by_id_not_found(db_session):
 
 
 @pytest.mark.asyncio
-async def test_fetch_page_returns_paginated_transactions(db_session, transaction_factory, user_factory):
+async def test_fetch_page_returns_paginated_transactions(
+    db_session, transaction_factory, user_factory
+):
     user = await user_factory()
     db_session.add(user)
     await db_session.commit()
@@ -113,7 +115,9 @@ async def test_count_with_type_filter(db_session, transaction_factory, user_fact
 
 
 @pytest.mark.asyncio
-async def test_create_transaction(db_session, transaction_factory, user_factory, category_factory):
+async def test_create_transaction(
+    db_session, transaction_factory, user_factory, category_factory
+):
     user = await user_factory()
     category = await category_factory()
     db_session.add_all([user, category])

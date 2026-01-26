@@ -42,9 +42,7 @@ async def test_login_success(client):
         "user_id": 1,
     }
 
-    service_mock.login.assert_awaited_once_with(
-        login_in=LoginIn(**payload)
-    )
+    service_mock.login.assert_awaited_once_with(login_in=LoginIn(**payload))
 
 
 @pytest.mark.asyncio

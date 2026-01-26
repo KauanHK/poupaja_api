@@ -16,7 +16,9 @@ class ByteSequence(BaseModel):
     def normalize_source(cls, value):
         if isinstance(value, dict):
             try:
-                ordered = [value[key] for key in sorted(value, key=lambda item: int(item))]
+                ordered = [
+                    value[key] for key in sorted(value, key=lambda item: int(item))
+                ]
             except Exception as exc:  # noqa: BLE001
                 raise TypeError("Byte sequence keys must be numeric") from exc
             return {"data": ordered}

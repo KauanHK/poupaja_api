@@ -8,9 +8,7 @@ from pydantic import Field
 
 type Items[T] = Annotated[
     list[T],
-    Field(
-        description="Lista de itens da página atual"
-    ),
+    Field(description="Lista de itens da página atual"),
 ]
 
 type TotalItems = Annotated[
@@ -31,11 +29,7 @@ type Page = Annotated[
 
 type PageSize = Annotated[
     int,
-    Field(
-        description="Número de itens por página",
-        ge=1,
-        le=100
-    ),
+    Field(description="Número de itens por página", ge=1, le=100),
 ]
 
 type TotalPages = Annotated[
@@ -43,5 +37,5 @@ type TotalPages = Annotated[
     Field(
         description="Total de páginas disponíveis",
         ge=0,
-    )
+    ),
 ]

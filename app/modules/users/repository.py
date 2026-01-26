@@ -18,7 +18,7 @@ class UserRepository:
         self.session = session
         self.session_manager = SessionManager[User](session)
         self.paginator = Paginator[User](session=session)
-    
+
     async def fetch_page(
         self,
         page: int,
@@ -39,14 +39,14 @@ class UserRepository:
 
         stmt = select(User)
         if filters is not None:
-           stmt = self._apply_filters(stmt, filters)
+            stmt = self._apply_filters(stmt, filters)
 
         return await self.paginator.fetch_page(
             stmt=stmt,
             page=page,
             page_size=page_size,
         )
-    
+
     async def count(
         self,
         filters: PaginationFilters | None = None,
@@ -63,9 +63,9 @@ class UserRepository:
 
         stmt = select(User)
         if filters is not None:
-           stmt = self._apply_filters(stmt, filters)
+            stmt = self._apply_filters(stmt, filters)
         return await self.paginator.count(stmt=stmt)
-    
+
     async def get_by_id(
         self,
         user_id: int,
@@ -105,7 +105,7 @@ class UserRepository:
             return await self.session_manager.scalar_one(stmt)
         except NoResultFound as exc:
             raise NotFound("Usuário não encontrado.") from exc
-        
+
     async def get_by_phone(
         self,
         phone: str,
@@ -125,7 +125,7 @@ class UserRepository:
             return await self.session_manager.scalar_one(stmt)
         except NoResultFound as exc:
             raise NotFound("Usuário não encontrado.") from exc
-    
+
     async def find(
         self,
         filters: UserFind,
@@ -165,7 +165,7 @@ class UserRepository:
         self.session_manager.add(user)
         await self.session.flush()
         await self.session_manager.refresh(user)
-    
+
     async def delete(self, user: User) -> None:
         """
         Deleta um usuário.

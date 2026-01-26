@@ -17,7 +17,7 @@ class CategoryRepository:
         self,
         session: AsyncSession,
     ) -> None:
-        
+
         self.session = session
         self.session_manager = SessionManager[TransactionCategory](session=session)
         self.paginator = Paginator[TransactionCategory](session=session)
@@ -44,7 +44,7 @@ class CategoryRepository:
 
         if filters is not None:
             stmt = self._apply_filters(stmt, filters)
-        
+
         return await self.paginator.fetch_page(
             stmt=stmt,
             page=page,
@@ -99,10 +99,7 @@ class CategoryRepository:
         Returns:
             TransactionCategory | None: Categoria ou None se não existir.
         """
-        stmt = (
-            select(TransactionCategory)
-            .where(TransactionCategory.name.ilike(name))
-        )
+        stmt = select(TransactionCategory).where(TransactionCategory.name.ilike(name))
         return await self.session_manager.scalar_one(stmt=stmt)
 
     async def get_by_type(
@@ -125,7 +122,7 @@ class CategoryRepository:
         )
 
         return await self.session_manager.scalars(stmt=stmt)
-    
+
     async def create(
         self,
         category_create: CategoryCreate,

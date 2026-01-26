@@ -16,14 +16,14 @@ from app.utils.hashing import hash_password
 @pytest.fixture
 async def transaction_factory(db_session, user_factory, category_factory):
     """Factory para criar transações de teste."""
-    
+
     async def _create_transaction(
         user_id: int | None = None,
         category_id: int | None = None,
         amount: float = 100.0,
         type: str = "expense",
         description: str = "Test transaction",
-        **kwargs
+        **kwargs,
     ):
         # Criar usuário de teste se não fornecido
         if user_id is None:
@@ -31,25 +31,27 @@ async def transaction_factory(db_session, user_factory, category_factory):
             db_session.add(user)
             await db_session.flush()
             user_id = user.id
-        
+
         # Criar categoria de teste se não fornecida
         if category_id is None:
             category = await category_factory(type=type)
             db_session.add(category)
             await db_session.flush()
             category_id = category.id
-        
+
         transaction = Transaction(
             user_id=user_id,
             category_id=category_id,
             amount=amount,
             type=type,
             description=description,
-            transaction_date=kwargs.get("transaction_date", datetime.now(timezone.utc).date()),
-            **{k: v for k, v in kwargs.items() if k != "transaction_date"}
+            transaction_date=kwargs.get(
+                "transaction_date", datetime.now(timezone.utc).date()
+            ),
+            **{k: v for k, v in kwargs.items() if k != "transaction_date"},
         )
         return transaction
-    
+
     return _create_transaction
 
 
@@ -57,7 +59,7 @@ async def transaction_factory(db_session, user_factory, category_factory):
 async def user_factory(db_session):
     """Factory para criar usuários de teste."""
     counter = 0
-    
+
     async def _create_user(
         username: str | None = None,
         email: str | None = None,
@@ -69,11 +71,11 @@ async def user_factory(db_session):
         is_verified: bool = True,
         is_admin: bool = False,
         is_premium: bool = False,
-        **kwargs
+        **kwargs,
     ):
         nonlocal counter
         counter += 1
-        
+
         now = datetime.now(timezone.utc)
         password_hash = await hash_password(password)
         user = User(
@@ -88,10 +90,10 @@ async def user_factory(db_session):
             is_admin=is_admin,
             is_premium=is_premium,
             expiration=now + timedelta(days=30),
-            **kwargs
+            **kwargs,
         )
         return user
-    
+
     return _create_user
 
 
@@ -99,20 +101,16 @@ async def user_factory(db_session):
 async def category_factory(db_session):
     """Factory para criar categorias de teste."""
     counter = 0
-    
+
     async def _create_category(
-        name: str | None = None,
-        type: str = "expense",
-        **kwargs
+        name: str | None = None, type: str = "expense", **kwargs
     ):
         nonlocal counter
         counter += 1
-        
+
         category = TransactionCategory(
-            name=name or f"Test Category {uuid.uuid4().hex[:8]}",
-            type=type,
-            **kwargs
+            name=name or f"Test Category {uuid.uuid4().hex[:8]}", type=type, **kwargs
         )
         return category
-    
+
     return _create_category

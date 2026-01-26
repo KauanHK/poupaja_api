@@ -21,7 +21,7 @@ class UnitOfWork:
         if exc:
             await self.session.rollback()
             return
-        
+
         try:
             await self.session.commit()
         except IntegrityError as exc:

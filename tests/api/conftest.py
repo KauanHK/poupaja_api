@@ -94,9 +94,7 @@ async def admin_user(client: AsyncClient) -> dict:
     """
     auth_client = Auth(
         client=client,
-        headers={
-            "x-bot-secret": settings.BOT_API_SECRET
-        },
+        headers={"x-bot-secret": settings.BOT_API_SECRET},
     )
 
     # Faz login como admin
@@ -120,7 +118,9 @@ async def admin_user(client: AsyncClient) -> dict:
 @pytest.fixture
 def user_headers(test_user_premium: dict) -> dict:
     """Headers com token JWT de usuário comum."""
-    return {"Authorization": f"{test_user_premium['token_type']} {test_user_premium['token']}"}
+    return {
+        "Authorization": f"{test_user_premium['token_type']} {test_user_premium['token']}"
+    }
 
 
 @pytest.fixture

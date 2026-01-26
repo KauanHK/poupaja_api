@@ -38,7 +38,7 @@ async def income_category(categories):
 async def test_list_transactions_empty(transactions_as_user):
     """Deve retornar lista vazia quando usuário não tem transações."""
     response = await transactions_as_user.paginate()
-    
+
     assert response.status_code == 200
     data = response.json()
     assert data["total"] == 0
@@ -57,9 +57,9 @@ async def test_create_transaction_success(transactions_as_user, expense_category
         "description": "Compra de alimentos",
         "transaction_date": "2026-01-26",
     }
-    
+
     response = await transactions_as_user.create(payload=payload)
-    
+
     assert response.status_code == 201
     data = response.json()
     assert data["id"] is not None
@@ -69,7 +69,9 @@ async def test_create_transaction_success(transactions_as_user, expense_category
 
 
 @pytest.mark.asyncio
-async def test_list_transactions_with_created_transaction(transactions_as_user, expense_category):
+async def test_list_transactions_with_created_transaction(
+    transactions_as_user, expense_category
+):
     """Deve listar transações criadas pelo usuário."""
     # Criar uma transação
     payload = {
@@ -80,10 +82,10 @@ async def test_list_transactions_with_created_transaction(transactions_as_user, 
         "transaction_date": "2026-01-26",
     }
     await transactions_as_user.create(payload=payload)
-    
+
     # Listar transações
     response = await transactions_as_user.paginate()
-    
+
     assert response.status_code == 200
     data = response.json()
     assert data["total"] == 1
@@ -104,10 +106,10 @@ async def test_get_transaction_success(transactions_as_user, expense_category):
     }
     create_response = await transactions_as_user.create(payload=create_payload)
     transaction_id = create_response.json()["id"]
-    
+
     # Obter transação
     response = await transactions_as_user.get_by_id(transaction_id=transaction_id)
-    
+
     assert response.status_code == 200
     data = response.json()
     assert data["id"] == transaction_id
@@ -120,7 +122,7 @@ async def test_get_transaction_not_found(transactions_as_user):
 
     with pytest.raises(HTTPStatusError) as exc_info:
         await transactions_as_user.get_by_id(transaction_id=9999)
-    
+
     assert exc_info.value.response.status_code == 404
 
 
@@ -137,17 +139,16 @@ async def test_update_transaction_success(transactions_as_user, expense_category
     }
     create_response = await transactions_as_user.create(payload=create_payload)
     transaction_id = create_response.json()["id"]
-    
+
     # Atualizar transação
     update_payload = {
         "amount": 150.0,
         "description": "Atualizado",
     }
     response = await transactions_as_user.update(
-        transaction_id=transaction_id,
-        payload=update_payload
+        transaction_id=transaction_id, payload=update_payload
     )
-    
+
     assert response.status_code == 200
     data = response.json()
     assert data["id"] == transaction_id
@@ -168,12 +169,12 @@ async def test_delete_transaction_success(transactions_as_user, expense_category
     }
     create_response = await transactions_as_user.create(payload=create_payload)
     transaction_id = create_response.json()["id"]
-    
+
     # Deletar transação
     response = await transactions_as_user.delete(transaction_id=transaction_id)
-    
+
     assert response.status_code == 200
-    
+
     # Verificar que foi deletada
     with pytest.raises(HTTPStatusError) as exc_info:
         await transactions_as_user.get_by_id(transaction_id=transaction_id)
@@ -181,7 +182,9 @@ async def test_delete_transaction_success(transactions_as_user, expense_category
 
 
 @pytest.mark.asyncio
-async def test_create_transaction_invalid_amount(transactions_as_user, expense_category):
+async def test_create_transaction_invalid_amount(
+    transactions_as_user, expense_category
+):
     """Deve rejeitar transação com amount inválido."""
     payload = {
         "category_id": expense_category,
@@ -192,8 +195,8 @@ async def test_create_transaction_invalid_amount(transactions_as_user, expense_c
     }
 
     with pytest.raises(HTTPStatusError) as exc_info:
-        await transactions_as_user.create(payload=payload)    
-    
+        await transactions_as_user.create(payload=payload)
+
     assert exc_info.value.response.status_code == 422  # Validation error
 
 
@@ -207,15 +210,17 @@ async def test_create_transaction_missing_required_field(transactions_as_user):
         "description": "Teste",
         "transaction_date": "2026-01-26",
     }
-    
+
     with pytest.raises(HTTPStatusError) as exc_info:
         await transactions_as_user.create(payload=payload)
-    
+
     assert exc_info.value.response.status_code == 422  # Validation error
 
 
 @pytest.mark.asyncio
-async def test_list_transactions_with_pagination(transactions_as_user, expense_category):
+async def test_list_transactions_with_pagination(
+    transactions_as_user, expense_category
+):
     """Deve listar transações com paginação."""
     # Criar 5 transações
     for i in range(5):
@@ -227,7 +232,7 @@ async def test_list_transactions_with_pagination(transactions_as_user, expense_c
             "transaction_date": "2026-01-26",
         }
         await transactions_as_user.create(payload=payload)
-    
+
     # Listar primeira página com 2 itens
     response = await transactions_as_user.paginate(
         params=dict(
@@ -235,14 +240,14 @@ async def test_list_transactions_with_pagination(transactions_as_user, expense_c
             page_size=2,
         )
     )
-    
+
     assert response.status_code == 200
     data = response.json()
     assert data["total"] == 5
     assert len(data["items"]) == 2
     assert data["page"] == 1
     assert data["page_size"] == 2
-    
+
     # Listar segunda página
     response = await transactions_as_user.paginate(
         params=dict(
@@ -256,7 +261,9 @@ async def test_list_transactions_with_pagination(transactions_as_user, expense_c
 
 
 @pytest.mark.asyncio
-async def test_user_can_only_see_own_transactions(transactions_as_user, expense_category, user_create):
+async def test_user_can_only_see_own_transactions(
+    transactions_as_user, expense_category, user_create
+):
     """Um usuário deve ver apenas suas próprias transações."""
     # Usuário 1 cria uma transação
     payload = {
@@ -267,7 +274,7 @@ async def test_user_can_only_see_own_transactions(transactions_as_user, expense_
         "transaction_date": "2026-01-26",
     }
     await transactions_as_user.create(payload=payload)
-    
+
     # Verificar que usuário 1 vê 1 transação
     response = await transactions_as_user.paginate()
     assert response.json()["total"] == 1
@@ -283,9 +290,9 @@ async def test_create_income_transaction(transactions_as_user, income_category):
         "description": "Salário",
         "transaction_date": "2026-01-26",
     }
-    
+
     response = await transactions_as_user.create(payload=payload)
-    
+
     assert response.status_code == 201
     data = response.json()
     assert data["type"] == "income"

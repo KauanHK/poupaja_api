@@ -26,7 +26,7 @@ class UserService:
         uow: UnitOfWork,
         user_repo: UserRepository,
     ) -> None:
-        
+
         self.uow = uow
         self.repo = user_repo
 
@@ -134,7 +134,7 @@ class UserService:
 
         async with self.uow:
             await self.repo.delete(user)
-    
+
     async def activate(self, user: User) -> User:
         """
         Ativa um usuário.
@@ -150,7 +150,7 @@ class UserService:
         async with self.uow:
             await self.repo.update(user=user)
         return user
-    
+
     async def deactivate(self, user: User) -> User:
         """
         Desativa um usuário.

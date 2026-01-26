@@ -37,6 +37,4 @@ class AuthRepository:
             await self.sessions_manager.refresh(user)
             return user
         except UniqueConstraintViolation as exc:
-            raise AlreadyExists(
-                "Usuário com este email ou telefone já existe"
-            ) from exc
+            raise AlreadyExists("Usuário com este email ou telefone já existe") from exc

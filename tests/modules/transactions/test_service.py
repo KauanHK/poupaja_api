@@ -68,7 +68,9 @@ def service(transaction_repo_mock):
 
 
 @pytest.mark.asyncio
-async def test_paginate_returns_paginated_transactions(service, transaction_repo_mock, transaction):
+async def test_paginate_returns_paginated_transactions(
+    service, transaction_repo_mock, transaction
+):
     transaction_repo_mock.count.return_value = 1
     transaction_repo_mock.fetch_page.return_value = [transaction]
 

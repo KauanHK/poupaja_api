@@ -23,10 +23,7 @@ def category_repo():
 
 @pytest.fixture
 def service(category_repo):
-    return CategoryService(
-        uow=AsyncMock(),
-        category_repo=category_repo
-    )
+    return CategoryService(uow=AsyncMock(), category_repo=category_repo)
 
 
 @pytest.mark.asyncio

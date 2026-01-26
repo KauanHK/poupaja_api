@@ -89,7 +89,9 @@ async def test_count_with_filters(repository: CategoryRepository):
 
 
 @pytest.mark.asyncio
-async def test_get_by_id_success(repository: CategoryRepository, session_mock: AsyncSession):
+async def test_get_by_id_success(
+    repository: CategoryRepository, session_mock: AsyncSession
+):
     category = TransactionCategory(id=1, name="Food")
 
     session_mock.get = AsyncMock(return_value=category)
@@ -101,7 +103,9 @@ async def test_get_by_id_success(repository: CategoryRepository, session_mock: A
 
 
 @pytest.mark.asyncio
-async def test_get_by_id_not_found(repository: CategoryRepository, session_mock: AsyncSession):
+async def test_get_by_id_not_found(
+    repository: CategoryRepository, session_mock: AsyncSession
+):
     session_mock.get = AsyncMock(return_value=None)
 
     with pytest.raises(NotFound):

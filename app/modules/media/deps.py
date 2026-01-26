@@ -9,4 +9,6 @@ def get_whatsapp_media_service() -> WhatsAppMediaService:
     return WhatsAppMediaService()
 
 
-WhatsAppMediaServiceDep = Annotated[WhatsAppMediaService, Depends(get_whatsapp_media_service)]
+WhatsAppMediaServiceDep = Annotated[
+    WhatsAppMediaService, Depends(get_whatsapp_media_service)
+]

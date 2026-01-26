@@ -103,6 +103,8 @@ class UserSearchParams(BaseModel):
         if not provided_params:
             raise InvalidSearchCriteria("Você deve fornecer phone ou email.")
         if len(provided_params) > 1:
-            raise InvalidSearchCriteria("Você deve fornecer apenas um dos parâmetros: phone ou email.")
+            raise InvalidSearchCriteria(
+                "Você deve fornecer apenas um dos parâmetros: phone ou email."
+            )
 
         return self

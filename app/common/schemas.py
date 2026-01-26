@@ -28,7 +28,7 @@ class QueryPaginated(BaseModel):
     def limit(self) -> int:
         """Alias para page_size."""
         return self.page_size
-    
+
     def filters_only(self) -> dict:
         own_fields = self.__class__.__annotations__.keys()
         data = self.model_dump(exclude_unset=True)

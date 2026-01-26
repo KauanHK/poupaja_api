@@ -17,7 +17,7 @@ class TransactionRepository:
         self.session = session
         self.session_manager = SessionManager[Transaction](session)
         self.paginator = Paginator[Transaction](session=session)
-    
+
     async def fetch_page(
         self,
         page: int,
@@ -44,7 +44,7 @@ class TransactionRepository:
             page=page,
             page_size=page_size,
         )
-    
+
     async def count(
         self,
         filters: QueryTransactions | None = None,
@@ -62,7 +62,7 @@ class TransactionRepository:
         if filters is not None:
             stmt = self._apply_filters(stmt, filters)
         return await self.paginator.count(stmt=stmt)
-    
+
     async def get_by_id(
         self,
         transaction_id: int,
@@ -118,7 +118,7 @@ class TransactionRepository:
         self.session_manager.add(transaction)
         await self.session.flush()
         await self.session_manager.refresh(transaction)
-    
+
     async def delete(self, transaction: Transaction) -> None:
         """Deleta uma transação.
 
@@ -148,14 +148,10 @@ class TransactionRepository:
             stmt = stmt.where(Transaction.user_id == filters.user_id)
 
         if filters.start_date is not None:
-            stmt = stmt.where(
-                Transaction.transaction_date >= filters.start_date
-            )
+            stmt = stmt.where(Transaction.transaction_date >= filters.start_date)
 
         if filters.end_date is not None:
-            stmt = stmt.where(
-                Transaction.transaction_date <= filters.end_date
-            )
+            stmt = stmt.where(Transaction.transaction_date <= filters.end_date)
 
         if filters.min_amount is not None:
             stmt = stmt.where(Transaction.amount >= filters.min_amount)

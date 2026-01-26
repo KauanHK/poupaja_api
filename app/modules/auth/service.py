@@ -86,9 +86,7 @@ class AuthService:
         """
 
         try:
-            user = await self.user_repo.find(
-                filters=UserFind(email=login_in.username)
-            )
+            user = await self.user_repo.find(filters=UserFind(email=login_in.username))
         except NotFound as exc:
             raise InvalidCredentials("User not found") from exc
 
@@ -119,8 +117,4 @@ class AuthService:
 
         user = await self.authenticate(login_in=login_in)
         token = create_access_token(subject=user.id)
-        return Token(
-            access_token=token,
-            token_type="bearer",
-            user_id=user.id
-        )
+        return Token(access_token=token, token_type="bearer", user_id=user.id)

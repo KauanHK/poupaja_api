@@ -38,7 +38,7 @@ class Paginator[T]:
         page: int,
         page_size: int,
     ) -> tuple[list[T], int]:
-        
+
         items = await self.fetch_page(stmt, page=page, page_size=page_size)
         total = await self.count(stmt)
 

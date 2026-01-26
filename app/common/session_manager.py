@@ -55,7 +55,7 @@ class SessionManager[T]:
 
     async def execute(self, stmt: SelectStmt) -> Result[Any]:
         return await self.session.execute(stmt)
-    
+
     async def scalar_one(self, stmt: Select[tuple[T]]) -> T:
         result = await self.session.execute(stmt)
         try:

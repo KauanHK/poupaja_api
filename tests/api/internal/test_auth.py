@@ -57,9 +57,7 @@ async def test_register_success(client: AsyncClient):
 
     assert response.status_code == 201
 
-    service_mock.register.assert_awaited_once_with(
-        data=UserCreate(**payload)
-    )
+    service_mock.register.assert_awaited_once_with(data=UserCreate(**payload))
 
 
 @pytest.mark.asyncio

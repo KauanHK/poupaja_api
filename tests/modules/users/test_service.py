@@ -48,10 +48,7 @@ def user_repo_mock():
 
 @pytest.fixture
 def service(user_repo_mock):
-    return UserService(
-        uow=AsyncMock(),
-        user_repo=user_repo_mock
-    )
+    return UserService(uow=AsyncMock(), user_repo=user_repo_mock)
 
 
 async def test_paginate_returns_paginated_users(service, user_repo_mock, user):
@@ -109,16 +106,13 @@ async def test_find_by_phone(service, user_repo_mock, user):
 async def test_find_without_params_raises_error(service):
 
     with pytest.raises(InvalidSearchCriteria):
-        UserSearchParams() 
+        UserSearchParams()
 
 
 def test_find_with_both_params_raises_error(service):
 
     with pytest.raises(InvalidSearchCriteria):
-        UserSearchParams(
-            email="test@example.com",
-            phone="11999999999"
-        )
+        UserSearchParams(email="test@example.com", phone="11999999999")
 
 
 async def test_update_user(service, user_repo_mock, user):

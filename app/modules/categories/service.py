@@ -78,7 +78,7 @@ class CategoryService:
         """
 
         return await self.category_repo.get_by_id(category_id)
-    
+
     async def get_by_name(
         self,
         name: str,
