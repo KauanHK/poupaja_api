@@ -11,6 +11,11 @@ from app.modules.transactions.model import Transaction
 from app.modules.users.model import User
 from app.modules.categories.model import TransactionCategory
 from app.utils.hashing import hash_password
+from app.modules.scheduled_payments.model import ScheduledPayment
+from app.modules.scheduled_payments.repository import ScheduledPaymentRepository
+from app.modules.scheduled_payments.service import ScheduledPaymentService
+from app.common.session_manager import SessionManager
+from app.common.paginator import Paginator
 
 
 @pytest.fixture
@@ -114,3 +119,54 @@ async def category_factory(db_session):
         return category
 
     return _create_category
+
+
+@pytest.fixture
+async def scheduled_payment_factory(db_session, user_factory):
+    """Factory para criar pagamentos agendados de teste."""
+    counter = 0
+
+    async def _create_scheduled_payment(
+        user_id: int | None = None,
+        amount: float = 100.0,
+        description: str = "Test scheduled payment",
+        due_date=None,
+        **kwargs,
+    ):
+        nonlocal counter
+        counter += 1
+
+        # Criar usuário de teste se não fornecido
+        if user_id is None:
+            user = await user_factory()
+            db_session.add(user)
+            await db_session.flush()
+            user_id = user.id
+
+        if due_date is None:
+            due_date = datetime.now(timezone.utc) + timedelta(days=30)
+
+        scheduled_payment = ScheduledPayment(
+            user_id=user_id,
+            amount=amount,
+            description=description,
+            due_date=due_date,
+            **kwargs,
+        )
+        return scheduled_payment
+
+    return _create_scheduled_payment
+
+
+@pytest.fixture
+async def scheduled_payment_repo(db_session):
+    """Repository para testes de ScheduledPayment."""
+    session_manager = SessionManager(ScheduledPayment, db_session)
+    paginator = Paginator(ScheduledPayment, db_session)
+    return ScheduledPaymentRepository(session_manager, paginator)
+
+
+@pytest.fixture
+async def scheduled_payment_service(scheduled_payment_repo):
+    """Service para testes de ScheduledPayment."""
+    return ScheduledPaymentService(scheduled_payment_repo)

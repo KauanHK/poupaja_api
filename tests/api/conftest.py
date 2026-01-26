@@ -21,6 +21,17 @@ from tests.api_clients import (
     Categories,
     Transactions,
     Payments,
+    ScheduledPayments,
+)
+from tests.api_clients import ScheduledPayments
+
+__all__ = [
+    "Auth",
+    "Users",
+    "Categories",
+    "Transactions",
+    "Payments",
+    "ScheduledPayments",
 )
 
 
@@ -158,6 +169,14 @@ def transactions(client: AsyncClient) -> Transactions:
     """Client de transações com bot secret."""
     return Transactions(
         client=client, headers={"x-bot-secret": settings.BOT_API_SECRET}
+
+
+    @pytest.fixture
+    def scheduled_payments(client: AsyncClient) -> ScheduledPayments:
+        """Client de pagamentos agendados com bot secret."""
+        return ScheduledPayments(
+            client=client, headers={"x-bot-secret": settings.BOT_API_SECRET}
+        )
     )
 
 
@@ -186,6 +205,14 @@ def transactions_as_user(client: AsyncClient, user_headers: dict) -> Transaction
 
 
 @pytest.fixture
+def scheduled_payments_as_user(
+    client: AsyncClient, user_headers: dict
+) -> ScheduledPayments:
+    """Client de pagamentos agendados com token de usuário."""
+    return ScheduledPayments(client=client, headers=user_headers)
+
+
+@pytest.fixture
 def users_as_admin(client: AsyncClient, admin_headers: dict) -> Users:
     """Client de usuários com token de admin."""
     return Users(client=client, headers=admin_headers)
@@ -195,6 +222,30 @@ def users_as_admin(client: AsyncClient, admin_headers: dict) -> Users:
 def categories_as_admin(client: AsyncClient, admin_headers: dict) -> Categories:
     """Client de categorias com token de admin."""
     return Categories(client=client, headers=admin_headers)
+
+
+@pytest.fixture
+def scheduled_payments(client: AsyncClient) -> ScheduledPayments:
+    """Client de pagamentos agendados com bot secret."""
+    return ScheduledPayments(
+        client=client, headers={"x-bot-secret": settings.BOT_API_SECRET}
+    )
+
+
+@pytest.fixture
+def scheduled_payments_as_user(
+    client: AsyncClient, user_headers: dict
+) -> ScheduledPayments:
+    """Client de pagamentos agendados com token de usuário."""
+    return ScheduledPayments(client=client, headers=user_headers)
+
+
+@pytest.fixture
+def scheduled_payments_as_admin(
+    client: AsyncClient, admin_headers: dict
+) -> ScheduledPayments:
+    """Client de pagamentos agendados com token de admin."""
+    return ScheduledPayments(client=client, headers=admin_headers)
 
 
 @pytest.fixture(scope="session")
