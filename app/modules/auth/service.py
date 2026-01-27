@@ -4,7 +4,7 @@ Serviço de autenticação.
 
 from datetime import datetime, timezone
 
-from app.common.uow import UnitOfWork
+from app.db.uow import UnitOfWork
 from app.core.exceptions import (
     InvalidCredentials,
     PermissionDenied,

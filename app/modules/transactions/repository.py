@@ -3,7 +3,7 @@ from sqlalchemy import case, select, Select, func
 from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import NoResultFound
 
-from app.common.session_manager import SessionManager
+from app.db.session_manager import SessionManager
 from app.common.paginator import Paginator
 from app.core.exceptions import NotFound
 from app.modules.transactions.model import Transaction

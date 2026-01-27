@@ -5,8 +5,10 @@ Fixtures para testes do módulo de transactions.
 from datetime import datetime, timezone, timedelta
 import uuid
 
+from faker import Faker
 import pytest
 
+from app.modules.auth.repository import AuthRepository
 from app.modules.transactions.model import Transaction
 from app.modules.users.model import User
 from app.modules.categories.model import TransactionCategory
@@ -14,8 +16,7 @@ from app.utils.hashing import hash_password
 from app.modules.scheduled_payments.model import ScheduledPayment
 from app.modules.scheduled_payments.repository import ScheduledPaymentRepository
 from app.modules.scheduled_payments.service import ScheduledPaymentService
-from app.common.session_manager import SessionManager
-from app.common.paginator import Paginator
+from app.db.uow import UnitOfWork
 
 
 @pytest.fixture
@@ -60,46 +61,37 @@ async def transaction_factory(db_session, user_factory, category_factory):
     return _create_transaction
 
 
+@pytest.fixture(scope="module")
+async def default_password_hash():
+    return await hash_password("securepassword")
+
+
 @pytest.fixture
-async def user_factory(db_session):
-    """Factory para criar usuários de teste."""
-    counter = 0
+def user_factory(default_password_hash):
+    async def factory(**kwargs):
+        faker = Faker("pt_BR")
 
-    async def _create_user(
-        username: str | None = None,
-        email: str | None = None,
-        phone: str | None = None,
-        password: str = "SecurePass123!",
-        doc_type: str = "cpf",
-        doc_number: str = "12345678900",
-        is_active: bool = True,
-        is_verified: bool = True,
-        is_admin: bool = False,
-        is_premium: bool = False,
-        **kwargs,
-    ):
-        nonlocal counter
-        counter += 1
+        password = kwargs.pop("password", None)
+        if password is not None:
+            password_hash = await hash_password(password)
+        else:
+            password_hash = default_password_hash
 
-        now = datetime.now(timezone.utc)
-        password_hash = await hash_password(password)
         user = User(
-            username=username or f"testuser{counter}",
-            email=email or f"test{counter}@example.com",
-            phone=phone or f"1199999{counter:04d}",
+            username=faker.name(),
+            phone=faker.phone_number(),
+            email=faker.email(),
+            doc_type="cpf",
+            doc_number=faker.cpf(),
             password_hash=password_hash,
-            doc_type=doc_type,
-            doc_number=doc_number,
-            is_active=is_active,
-            is_verified=is_verified,
-            is_admin=is_admin,
-            is_premium=is_premium,
-            expiration=now + timedelta(days=30),
-            **kwargs,
+            expiration=datetime.now(timezone.utc) + timedelta(days=30),
         )
+        for key, value in kwargs.items():
+            setattr(user, key, value)
+
         return user
 
-    return _create_user
+    return factory
 
 
 @pytest.fixture
@@ -159,14 +151,28 @@ async def scheduled_payment_factory(db_session, user_factory):
 
 
 @pytest.fixture
-async def scheduled_payment_repo(db_session):
-    """Repository para testes de ScheduledPayment."""
-    session_manager = SessionManager(ScheduledPayment, db_session)
-    paginator = Paginator(ScheduledPayment, db_session)
-    return ScheduledPaymentRepository(session_manager, paginator)
+def uow(db_session) -> UnitOfWork:
+    """UnitOfWork para testes."""
+    return UnitOfWork(session=db_session)
 
 
 @pytest.fixture
-async def scheduled_payment_service(scheduled_payment_repo):
+async def scheduled_payment_repo(db_session):
+    """Repository para testes de ScheduledPayment."""
+    
+    return ScheduledPaymentRepository(session=db_session)
+
+
+@pytest.fixture
+async def scheduled_payment_service(uow, scheduled_payment_repo):
     """Service para testes de ScheduledPayment."""
-    return ScheduledPaymentService(scheduled_payment_repo)
+    return ScheduledPaymentService(
+        uow=uow,
+        repository=scheduled_payment_repo
+    )
+
+
+@pytest.fixture
+async def auth_repo(db_session):
+    """Repository para testes de Auth."""
+    return AuthRepository(session=db_session)

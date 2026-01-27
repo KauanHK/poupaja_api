@@ -10,6 +10,7 @@ from app.core.exceptions import (
     NotFound,
     UniqueConstraintViolation,
     CaktoError,
+    ValidationError,
 )
 
 
@@ -33,6 +34,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         (PermissionDenied, status.HTTP_403_FORBIDDEN),
         (UniqueConstraintViolation, status.HTTP_409_CONFLICT),
         (CaktoError, status.HTTP_400_BAD_REQUEST),
+        (ValidationError, status.HTTP_422_UNPROCESSABLE_CONTENT),
     ]
 
     for exception_class, status_code in exception_mappings:

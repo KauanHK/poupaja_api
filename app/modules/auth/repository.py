@@ -4,7 +4,7 @@ Repositório para operações de autenticação.
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.session_manager import SessionManager
+from app.db.session_manager import SessionManager
 from app.core.exceptions import AlreadyExists, UniqueConstraintViolation
 from app.modules.users.model import User
 

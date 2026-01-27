@@ -12,7 +12,7 @@ from app.modules.auth.deps import BotOrAdminUserDep, BotOrUserDep
 from app.utils.bot import is_bot
 from app.modules.transactions.repository import TransactionRepository
 from app.modules.transactions.service import TransactionService
-from app.db.deps import DBSession
+from app.db.deps import DBSession, UnitOfWorkDep
 from app.modules.categories.deps import CategoryServiceDep
 
 
@@ -22,11 +22,14 @@ def get_transaction_repository(db: DBSession) -> TransactionRepository:
 
 
 def get_transaction_service(
+    uow: UnitOfWorkDep,
     transaction_repo: TransactionRepository = Depends(get_transaction_repository),
 ) -> TransactionService:
     """Factory para criar TransactionService."""
-    return TransactionService(transaction_repo)
-
+    return TransactionService(
+        uow=uow,
+        transaction_repo=transaction_repo
+    )
 
 def get_logged_user_transaction_service(
     _: BotOrUserDep,

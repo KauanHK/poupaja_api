@@ -3,7 +3,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, Select, func
 
-from app.common.session_manager import SessionManager
+from app.db.session_manager import SessionManager
 from app.core.exceptions import NotFound
 from app.common.paginator import Paginator
 from app.modules.categories.model import TransactionCategory

@@ -32,7 +32,7 @@ __all__ = [
     "Transactions",
     "Payments",
     "ScheduledPayments",
-)
+]
 
 
 @pytest.fixture
@@ -169,14 +169,6 @@ def transactions(client: AsyncClient) -> Transactions:
     """Client de transações com bot secret."""
     return Transactions(
         client=client, headers={"x-bot-secret": settings.BOT_API_SECRET}
-
-
-    @pytest.fixture
-    def scheduled_payments(client: AsyncClient) -> ScheduledPayments:
-        """Client de pagamentos agendados com bot secret."""
-        return ScheduledPayments(
-            client=client, headers={"x-bot-secret": settings.BOT_API_SECRET}
-        )
     )
 
 
@@ -202,14 +194,6 @@ def categories_as_user(client: AsyncClient, user_headers: dict) -> Categories:
 def transactions_as_user(client: AsyncClient, user_headers: dict) -> Transactions:
     """Client de transações com token de usuário."""
     return Transactions(client=client, headers=user_headers)
-
-
-@pytest.fixture
-def scheduled_payments_as_user(
-    client: AsyncClient, user_headers: dict
-) -> ScheduledPayments:
-    """Client de pagamentos agendados com token de usuário."""
-    return ScheduledPayments(client=client, headers=user_headers)
 
 
 @pytest.fixture

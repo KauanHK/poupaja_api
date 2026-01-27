@@ -1,118 +1,72 @@
 """Service para ScheduledPayment."""
 
-from decimal import Decimal
+from pydantic import TypeAdapter
 
-from app.common.paginator import PaginatedResponse
-from app.modules.scheduled_payments.model import ScheduledPayment
-from app.modules.scheduled_payments.repository import ScheduledPaymentRepository
+from app.db.uow import UnitOfWork
 from app.modules.scheduled_payments.schemas import (
+    ScheduledPaymentRead,
+    ScheduledPaymentsPaginated,
     ScheduledPaymentCreate,
     QueryScheduledPayments,
 )
+from app.modules.scheduled_payments.model import ScheduledPayment
+from app.modules.scheduled_payments.repository import ScheduledPaymentRepository
+from app.modules.users.model import User
+from app.utils.bot import is_bot
+
+scheduled_payment_read_adapter = TypeAdapter(list[ScheduledPaymentRead])
 
 
 class ScheduledPaymentService:
     """Service para lógica de negócio de pagamentos agendados."""
 
-    def __init__(self, scheduled_payment_repo: ScheduledPaymentRepository):
-        self.scheduled_payment_repo = scheduled_payment_repo
+    def __init__(self, uow: UnitOfWork, repository: ScheduledPaymentRepository) -> None:
+        self.uow = uow
+        self.repo = repository
 
     async def paginate(
         self,
-        skip: int = 0,
-        limit: int = 10,
+        page: int,
+        page_size: int,
         filters: QueryScheduledPayments | None = None,
-    ) -> PaginatedResponse:
-        """
-        Obtém uma página de pagamentos agendados.
+    ) -> ScheduledPaymentsPaginated:
+        """Obtém uma página de pagamentos agendados."""
 
-        Args:
-            skip: Número de registros a pular.
-            limit: Número máximo de registros a retornar.
-            filters: Filtros a aplicar.
+        items = await self.repo.fetch_page(
+            page=page,
+            page_size=page_size,
+            filters=filters,
+        )
+        total = await self.repo.count(filters=filters)
 
-        Returns:
-            PaginatedResponse com pagamentos agendados.
-        """
-        return await self.scheduled_payment_repo.fetch_page(
-            skip=skip, limit=limit, filters=filters
+        return ScheduledPaymentsPaginated(
+            items=scheduled_payment_read_adapter.validate_python(items),
+            total=total,
+            page=page,
+            page_size=page_size,
         )
 
     async def get(self, sp_id: int) -> ScheduledPayment:
-        """
-        Obtém um pagamento agendado pelo ID.
+        """Obtém um pagamento agendado pelo ID."""
 
-        Args:
-            sp_id: ID do pagamento agendado.
+        return await self.repo.get_by_id(sp_id)
 
-        Returns:
-            ScheduledPayment encontrado.
-        """
-        return await self.scheduled_payment_repo.get_by_id(sp_id)
+    async def get_for_user(self, sp_id: int, user: User) -> ScheduledPayment:
+        """Obtém pagamento garantindo propriedade, exceto para bots/admins."""
 
-    async def get_user(
-        self, user_id: int, sp_id: int
-    ) -> ScheduledPayment:
-        """
-        Obtém um pagamento agendado do usuário.
+        if is_bot(user) or user.is_admin:
+            return await self.get(sp_id)
 
-        Args:
-            user_id: ID do usuário.
-            sp_id: ID do pagamento agendado.
-
-        Returns:
-            ScheduledPayment encontrado.
-        """
-        return await self.scheduled_payment_repo.get_by_user_and_id(user_id, sp_id)
+        return await self.repo.get_by_user_and_id(user_id=user.id, sp_id=sp_id)
 
     async def create(self, sp_in: ScheduledPaymentCreate) -> ScheduledPayment:
-        """
-        Cria um novo pagamento agendado.
+        """Cria um novo pagamento agendado e realiza commit."""
 
-        Args:
-            sp_in: Dados do pagamento agendado.
-
-        Returns:
-            ScheduledPayment criado.
-        """
-        return await self.scheduled_payment_repo.create(
-            user_id=sp_in.user_id,
-            amount=sp_in.amount,
-            description=sp_in.description,
-            due_date=sp_in.due_date,
-        )
-
-    async def update(
-        self,
-        sp: ScheduledPayment,
-        amount: Decimal | None = None,
-        description: str | None = None,
-        due_date=None,
-    ) -> ScheduledPayment:
-        """
-        Atualiza um pagamento agendado.
-
-        Args:
-            sp: ScheduledPayment a atualizar.
-            amount: Novo valor (opcional).
-            description: Nova descrição (opcional).
-            due_date: Nova data de vencimento (opcional).
-
-        Returns:
-            ScheduledPayment atualizado.
-        """
-        return await self.scheduled_payment_repo.update(
-            sp=sp,
-            amount=amount,
-            description=description,
-            due_date=due_date,
-        )
+        async with self.uow:
+            return await self.repo.create(sp_in)
 
     async def delete(self, sp: ScheduledPayment) -> None:
-        """
-        Deleta um pagamento agendado.
+        """Remove um pagamento agendado e realiza commit."""
 
-        Args:
-            sp: ScheduledPayment a deletar.
-        """
-        await self.scheduled_payment_repo.delete(sp)
+        async with self.uow:
+            await self.repo.delete(sp)

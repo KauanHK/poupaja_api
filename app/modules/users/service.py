@@ -2,8 +2,8 @@
 
 from pydantic import TypeAdapter
 
-from app.common.uow import UnitOfWork
-from app.common.uow import UnitOfWork
+from app.db.uow import UnitOfWork
+from app.db.uow import UnitOfWork
 from app.modules.users.repository import UserRepository
 from app.modules.users.filters import PaginationFilters
 from app.modules.users.model import User

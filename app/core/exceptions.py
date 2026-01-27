@@ -63,3 +63,7 @@ class UniqueConstraintViolation(BusinessRuleError):
 
 class CaktoError(AppException):
     """Erro genérico relacionado ao Cakto."""
+
+
+class IntegrityError(AppException):
+    """Erro de integridade do banco de dados."""

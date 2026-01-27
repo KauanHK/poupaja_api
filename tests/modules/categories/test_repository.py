@@ -12,7 +12,7 @@ from app.core.exceptions import NotFound
 from app.modules.categories.model import TransactionCategory
 from app.modules.categories.repository import CategoryRepository
 from app.modules.categories.schemas import CategoryCreate, QueryCategories
-from app.common.session_manager import SessionManager
+from app.db.session_manager import SessionManager
 from app.common.paginator import Paginator
 
 

@@ -9,8 +9,7 @@ from app.modules.transactions.schemas import (
     PaginatedTransactions,
 )
 from app.modules.transactions.deps import (
-    BotOrAdminUserDep,
-    BotOrUserTransactionServiceDep,
+    TransactionsServiceDep,
     TransactionCreateDep,
     QueryTransactionsDep,
 )
@@ -21,7 +20,7 @@ router = APIRouter()
 
 @router.get("/", response_model=PaginatedTransactions)
 async def list_transactions(
-    service: BotOrUserTransactionServiceDep,
+    service: TransactionsServiceDep,
     query: QueryTransactionsDep,
 ):
     """
@@ -40,7 +39,7 @@ async def list_transactions(
 @router.post("/", response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
 async def create_transaction(
     data: TransactionCreateDep,
-    service: BotOrUserTransactionServiceDep,
+    service: TransactionsServiceDep,
 ):
     """
     Cria uma nova transação.
@@ -66,7 +65,7 @@ async def create_transaction(
 async def get_transaction(
     transaction_id: int,
     current_user: BotOrUserDep,
-    service: BotOrUserTransactionServiceDep,
+    service: TransactionsServiceDep,
 ):
     """
     Obtém uma transação específica do usuário.
@@ -97,7 +96,7 @@ async def update_transaction(
     transaction_id: int,
     data: TransactionUpdate,
     current_user: BotOrUserDep,
-    service: BotOrUserTransactionServiceDep,
+    service: TransactionsServiceDep,
 ):
     """
     Atualiza uma transação existente.
@@ -131,7 +130,7 @@ async def update_transaction(
 async def delete_transaction(
     transaction_id: int,
     current_user: BotOrUserDep,
-    service: BotOrUserTransactionServiceDep,
+    service: TransactionsServiceDep,
 ):
     """
     Remove uma transação específica.

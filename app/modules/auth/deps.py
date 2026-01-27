@@ -17,7 +17,7 @@ from app.core.exceptions import NotFound
 from app.db.deps import DBSession
 from app.modules.users.deps import UserServiceDep, UserRepositoryDep
 from app.core.config import settings
-from app.common.deps import UnitOfWorkDep
+from app.db.deps import UnitOfWorkDep
 
 auth_scheme = HTTPBearer(auto_error=False)
 

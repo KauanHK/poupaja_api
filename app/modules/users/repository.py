@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, Select, func
 from sqlalchemy.exc import NoResultFound
 
-from app.common.session_manager import SessionManager
+from app.db.session_manager import SessionManager
 from app.common.paginator import Paginator
 from app.core.exceptions import NotFound
 from app.modules.users.filters import PaginationFilters, UserFind
@@ -15,7 +15,7 @@ class UserRepository:
     """Repository para operações com usuários."""
 
     def __init__(self, session: AsyncSession) -> None:
-        self.session = session
+        
         self.session_manager = SessionManager[User](session)
         self.paginator = Paginator[User](session=session)
 
@@ -163,7 +163,7 @@ class UserRepository:
         """
 
         self.session_manager.add(user)
-        await self.session.flush()
+        await self.session_manager.flush()
         await self.session_manager.refresh(user)
 
     async def delete(self, user: User) -> None:
@@ -175,7 +175,7 @@ class UserRepository:
         """
 
         await self.session_manager.delete(user)
-        await self.session.flush()
+        await self.session_manager.flush()
 
     def _apply_filters[T](
         self,

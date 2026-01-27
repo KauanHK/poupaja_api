@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from app.common.deps import UnitOfWorkDep
+from app.db.deps import UnitOfWorkDep
 from app.db.deps import DBSession
 from app.modules.categories.repository import CategoryRepository
 from app.modules.categories.service import CategoryService

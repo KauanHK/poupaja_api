@@ -2,6 +2,7 @@
 
 from pydantic import TypeAdapter
 
+from app.db.uow import UnitOfWork
 from app.modules.transactions.repository import TransactionRepository
 from app.modules.transactions.schemas import (
     TransactionCreate,
@@ -21,7 +22,13 @@ transaction_read_adapter = TypeAdapter(list[TransactionRead])
 class TransactionService:
     """Service para operações de negócio com transações."""
 
-    def __init__(self, transaction_repo: TransactionRepository) -> None:
+    def __init__(
+        self,
+        uow: UnitOfWork,
+        transaction_repo: TransactionRepository,
+    ) -> None:
+        
+        self.uow = uow
         self.repo = transaction_repo
 
     async def paginate(
@@ -96,7 +103,8 @@ class TransactionService:
             Transaction: Transação criada.
         """
 
-        return await self.repo.create(transaction_create)
+        async with self.uow:
+            return await self.repo.create(transaction_create)
 
     async def update(
         self,

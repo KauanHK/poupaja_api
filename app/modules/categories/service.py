@@ -2,7 +2,7 @@
 
 from pydantic import TypeAdapter
 
-from app.common.uow import UnitOfWork
+from app.db.uow import UnitOfWork
 from app.modules.categories.repository import CategoryRepository
 from app.modules.categories.schemas import (
     CategoryCreate,
