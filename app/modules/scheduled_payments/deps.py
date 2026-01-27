@@ -46,7 +46,7 @@ def query_scheduled_payments(
         user (User, optional): Usuário válido. Padrão é Depends(get_valid_user).
     """
 
-    if not is_bot(user) and not user.is_admin:
+    if not is_bot(user):
         if query.user_id is not None:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
