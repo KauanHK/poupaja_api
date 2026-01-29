@@ -78,7 +78,7 @@ def user_factory(default_password_hash):
             password_hash = default_password_hash
 
         user = User(
-            username=faker.name(),
+            name=faker.name(),
             phone=faker.phone_number(),
             email=faker.email(),
             doc_type="cpf",
@@ -159,17 +159,14 @@ def uow(db_session) -> UnitOfWork:
 @pytest.fixture
 async def scheduled_payment_repo(db_session):
     """Repository para testes de ScheduledPayment."""
-    
+
     return ScheduledPaymentRepository(session=db_session)
 
 
 @pytest.fixture
 async def scheduled_payment_service(uow, scheduled_payment_repo):
     """Service para testes de ScheduledPayment."""
-    return ScheduledPaymentService(
-        uow=uow,
-        repository=scheduled_payment_repo
-    )
+    return ScheduledPaymentService(uow=uow, repository=scheduled_payment_repo)
 
 
 @pytest.fixture

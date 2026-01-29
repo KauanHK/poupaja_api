@@ -11,6 +11,7 @@ from app.core.exceptions import (
     UniqueConstraintViolation,
     CaktoError,
     ValidationError,
+    ForbiddenAction,
 )
 
 
@@ -32,6 +33,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         (InvalidSearchCriteria, status.HTTP_400_BAD_REQUEST),
         (InvalidCredentials, status.HTTP_401_UNAUTHORIZED),
         (PermissionDenied, status.HTTP_403_FORBIDDEN),
+        (ForbiddenAction, status.HTTP_403_FORBIDDEN),
         (UniqueConstraintViolation, status.HTTP_409_CONFLICT),
         (CaktoError, status.HTTP_400_BAD_REQUEST),
         (ValidationError, status.HTTP_422_UNPROCESSABLE_CONTENT),

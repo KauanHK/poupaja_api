@@ -40,7 +40,7 @@ def user():
     now = datetime.now(timezone.utc)
     return User(
         id=1,
-        username="testuser",
+        name="testuser",
         phone="11999999999",
         email="test@example.com",
         doc_type="cpf",
@@ -63,8 +63,8 @@ def transaction_repo_mock():
 
 
 @pytest.fixture
-def service(transaction_repo_mock):
-    return TransactionService(transaction_repo=transaction_repo_mock)
+def service(uow, transaction_repo_mock):
+    return TransactionService(uow=uow, transaction_repo=transaction_repo_mock)
 
 
 @pytest.mark.asyncio

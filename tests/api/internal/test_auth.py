@@ -23,7 +23,7 @@ async def test_register_success(client: AsyncClient):
 
     service_mock.register.return_value = UserRead(
         id=1,
-        username="test",
+        name="test",
         email="test@test.com",
         phone="999999999",
         is_active=True,
@@ -38,7 +38,7 @@ async def test_register_success(client: AsyncClient):
     app.dependency_overrides[get_auth_service] = lambda: service_mock
 
     payload = {
-        "username": "test",
+        "name": "test",
         "email": "test@test.com",
         "phone": "999999999",
         "password": "123456",
@@ -68,7 +68,7 @@ async def test_register_user_already_exists(client: AsyncClient):
     app.dependency_overrides[get_auth_service] = lambda: service_mock
 
     user_data = {
-        "username": "test",
+        "name": "test",
         "email": "test@test.com",
         "phone": "999999999",
         "password": "123456",

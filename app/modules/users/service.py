@@ -80,6 +80,38 @@ class UserService:
 
         return await self.repo.get_by_id(user_id)
 
+    async def get_by_email(self, email: str) -> User:
+        """
+        Obtém um usuário por email.
+
+        Args:
+            email: Email do usuário.
+
+        Returns:
+            UserRead: Usuário encontrado.
+
+        Raises:
+            NotFound: Se usuário não existe.
+        """
+
+        return await self.repo.get_by_email(email)
+
+    async def get_by_phone(self, phone: str) -> User:
+        """
+        Obtém um usuário por telefone.
+
+        Args:
+            phone: Telefone do usuário.
+
+        Returns:
+            UserRead: Usuário encontrado.
+
+        Raises:
+            NotFound: Se usuário não existe.
+        """
+
+        return await self.repo.get_by_phone(phone)
+
     async def find(self, search: UserSearchParams) -> User:
         """
         Busca um usuário a partir de parâmetros de busca exclusivos.

@@ -27,7 +27,7 @@ class TransactionService:
         uow: UnitOfWork,
         transaction_repo: TransactionRepository,
     ) -> None:
-        
+
         self.uow = uow
         self.repo = transaction_repo
 
@@ -155,4 +155,5 @@ class TransactionService:
         """
 
         transaction = await self.get(transaction_id, user)
-        await self.repo.delete(transaction)
+        async with self.uow:
+            await self.repo.delete(transaction)

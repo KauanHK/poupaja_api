@@ -29,9 +29,7 @@ class User(Base):
     )
 
     # Informações pessoais
-    username: Mapped[str] = mapped_column(
-        String(255), comment="Nome completo do usuário"
-    )
+    name: Mapped[str] = mapped_column(String(255), comment="Nome completo do usuário")
 
     phone: Mapped[str] = mapped_column(
         String(20),

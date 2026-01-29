@@ -32,10 +32,7 @@ def get_scheduled_payment_service(
     repository: ScheduledPaymentRepositoryDep,
 ) -> ScheduledPaymentService:
 
-    return ScheduledPaymentService(
-        uow=uow,
-        repository=repository
-    )
+    return ScheduledPaymentService(uow=uow, repository=repository)
 
 
 ScheduledPaymentServiceDep = Annotated[

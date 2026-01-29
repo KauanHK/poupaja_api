@@ -58,7 +58,7 @@ class AuthService:
         is_premium = self.plan_service.is_premium(data.plan)
 
         user = User(
-            username=data.username,
+            name=data.name,
             phone=data.phone,
             email=data.email,
             doc_type=data.doc_type,

@@ -39,15 +39,9 @@ router = APIRouter(
     prefix="/internal",
     dependencies=[RequireAdminUser],
 )
-legacy_router = APIRouter(
-    dependencies=[RequireAdminUser],
-    deprecated=True,
-)
 
 include_routers(router)
-include_routers(legacy_router)
 
 __all__ = [
     "router",
-    "legacy_router",
 ]

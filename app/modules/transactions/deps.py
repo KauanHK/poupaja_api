@@ -26,10 +26,8 @@ def get_transaction_service(
     transaction_repo: TransactionRepository = Depends(get_transaction_repository),
 ) -> TransactionService:
     """Factory para criar TransactionService."""
-    return TransactionService(
-        uow=uow,
-        transaction_repo=transaction_repo
-    )
+    return TransactionService(uow=uow, transaction_repo=transaction_repo)
+
 
 def get_logged_user_transaction_service(
     _: BotOrUserDep,

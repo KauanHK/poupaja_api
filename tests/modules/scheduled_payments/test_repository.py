@@ -6,7 +6,10 @@ from datetime import datetime, timezone, timedelta
 
 from app.core.exceptions import NotFound
 from app.modules.scheduled_payments.repository import ScheduledPaymentRepository
-from app.modules.scheduled_payments.schemas import QueryScheduledPayments, ScheduledPaymentCreate
+from app.modules.scheduled_payments.schemas import (
+    QueryScheduledPayments,
+    ScheduledPaymentCreate,
+)
 
 
 @pytest.mark.asyncio
@@ -33,7 +36,9 @@ async def test_create_scheduled_payment(
 
 
 @pytest.mark.asyncio
-async def test_get_by_id(scheduled_payment_repo: ScheduledPaymentRepository, user_factory):
+async def test_get_by_id(
+    scheduled_payment_repo: ScheduledPaymentRepository, user_factory
+):
     """Test obter pagamento agendado pelo ID."""
     user = await user_factory(id=1)
     due_date = datetime.now(timezone.utc) + timedelta(days=30)
@@ -204,7 +209,7 @@ async def test_count(scheduled_payment_repo: ScheduledPaymentRepository, user_fa
                 due_date=due_date + timedelta(days=i),
             ),
         )
-    
+
     await scheduled_payment_repo.create(
         sp_in=ScheduledPaymentCreate(
             user_id=user.id,
@@ -231,7 +236,7 @@ async def test_fetch_page_with_user_filter(
 
     await auth_repo.register(user1)
     await auth_repo.register(user2)
-    
+
     due_date = datetime.now(timezone.utc) + timedelta(days=30)
 
     for i in range(3):
@@ -264,7 +269,9 @@ async def test_fetch_page_with_user_filter(
     )
 
     filters = QueryScheduledPayments(user_id=user1.id)
-    result = await scheduled_payment_repo.fetch_page(page=1, page_size=10, filters=filters)
+    result = await scheduled_payment_repo.fetch_page(
+        page=1, page_size=10, filters=filters
+    )
 
     assert len(result) == 4
     assert all(item.user_id == user1.id for item in result)

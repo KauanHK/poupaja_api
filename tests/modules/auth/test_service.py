@@ -64,7 +64,7 @@ async def test_register_success(auth_service, auth_repository, faker: Faker):
     auth_repository.register.return_value = User(id=1)
 
     data = UserCreate(
-        username=faker.user_name(),
+        name=faker.user_name(),
         email=faker.email(),
         phone=faker.phone_number(),
         password=faker.password(),

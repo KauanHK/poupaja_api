@@ -15,7 +15,7 @@ class UserRepository:
     """Repository para operações com usuários."""
 
     def __init__(self, session: AsyncSession) -> None:
-        
+
         self.session_manager = SessionManager[User](session)
         self.paginator = Paginator[User](session=session)
 

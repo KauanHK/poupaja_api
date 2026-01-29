@@ -9,9 +9,7 @@ from app.modules.scheduled_payments.schemas import ScheduledPaymentCreate
 
 
 @pytest.mark.asyncio
-async def test_list_scheduled_payments_empty(
-    client: AsyncClient, user_headers: dict
-):
+async def test_list_scheduled_payments_empty(client: AsyncClient, user_headers: dict):
     """Test listar pagamentos agendados vazio."""
     response = await client.get(
         "/public/scheduled-payments/",
@@ -25,11 +23,9 @@ async def test_list_scheduled_payments_empty(
 
 
 @pytest.mark.asyncio
-async def test_create_scheduled_payment(
-    client: AsyncClient, user_headers: dict
-):
+async def test_create_scheduled_payment(client: AsyncClient, user_headers: dict):
     """Test criar um pagamento agendado."""
-    due_date = (datetime.now(timezone.utc) + timedelta(days=30))
+    due_date = datetime.now(timezone.utc) + timedelta(days=30)
 
     payload = ScheduledPaymentCreate(
         amount=Decimal("150.00"),
@@ -73,7 +69,7 @@ async def test_list_scheduled_payments_with_data(
     client: AsyncClient, user_headers: dict
 ):
     """Test listar pagamentos agendados com dados."""
-    due_date = (datetime.now(timezone.utc) + timedelta(days=30))
+    due_date = datetime.now(timezone.utc) + timedelta(days=30)
 
     # Criar alguns pagamentos agendados
     for i in range(3):
@@ -100,11 +96,9 @@ async def test_list_scheduled_payments_with_data(
 
 
 @pytest.mark.asyncio
-async def test_get_scheduled_payment(
-    client: AsyncClient, user_headers: dict
-):
+async def test_get_scheduled_payment(client: AsyncClient, user_headers: dict):
     """Test obter um pagamento agendado."""
-    due_date = (datetime.now(timezone.utc) + timedelta(days=30))
+    due_date = datetime.now(timezone.utc) + timedelta(days=30)
 
     # Criar um pagamento agendado
     create_payload = ScheduledPaymentCreate(
@@ -135,9 +129,7 @@ async def test_get_scheduled_payment(
 
 
 @pytest.mark.asyncio
-async def test_get_scheduled_payment_not_found(
-    client: AsyncClient, user_headers: dict
-):
+async def test_get_scheduled_payment_not_found(client: AsyncClient, user_headers: dict):
     """Test obter pagamento agendado inexistente."""
     response = await client.get(
         "/public/scheduled-payments/99999",
@@ -148,11 +140,9 @@ async def test_get_scheduled_payment_not_found(
 
 
 @pytest.mark.asyncio
-async def test_delete_scheduled_payment(
-    client: AsyncClient, user_headers: dict
-):
+async def test_delete_scheduled_payment(client: AsyncClient, user_headers: dict):
     """Test deletar um pagamento agendado."""
-    due_date = (datetime.now(timezone.utc) + timedelta(days=30))
+    due_date = datetime.now(timezone.utc) + timedelta(days=30)
 
     # Criar um pagamento agendado
     create_payload = ScheduledPaymentCreate(
@@ -191,7 +181,7 @@ async def test_list_scheduled_payments_pagination(
     client: AsyncClient, user_headers: dict
 ):
     """Test listar pagamentos agendados com paginação."""
-    due_date = (datetime.now(timezone.utc) + timedelta(days=30))
+    due_date = datetime.now(timezone.utc) + timedelta(days=30)
 
     # Criar 15 pagamentos agendados
     for i in range(15):
@@ -234,7 +224,7 @@ async def test_scheduled_payment_isolation(
     client: AsyncClient, test_user_premium: dict
 ):
     """Test isolamento de pagamentos agendados entre usuários."""
-    due_date = (datetime.now(timezone.utc) + timedelta(days=30))
+    due_date = datetime.now(timezone.utc) + timedelta(days=30)
 
     # Criar segundo usuário
     from app.modules.auth.schemas import LoginIn
@@ -246,9 +236,7 @@ async def test_scheduled_payment_isolation(
     )
 
     # Assumindo que há um usuário premium criado
-    user1_headers = {
-        "Authorization": f"bearer {test_user_premium['token']}"
-    }
+    user1_headers = {"Authorization": f"bearer {test_user_premium['token']}"}
 
     # Criar pagamento com primeiro usuário
     payload = ScheduledPaymentCreate(

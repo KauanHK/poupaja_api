@@ -18,10 +18,7 @@ def mock_repo():
 @pytest.fixture
 def service(mock_repo):
     """Service com mock de repository."""
-    return ScheduledPaymentService(
-        uow=AsyncMock(),
-        repository=mock_repo
-    )
+    return ScheduledPaymentService(uow=AsyncMock(), repository=mock_repo)
 
 
 @pytest.mark.asyncio

@@ -17,7 +17,7 @@ class UserBase(BaseModel):
     Campos compartilhados entre Criação, Leitura e Atualização.
     """
 
-    username: Username
+    name: Username
     phone: Phone
     email: Email
     doc_type: str | None = None
@@ -63,7 +63,7 @@ class UserUpdate(BaseModel):
     Todos os campos devem ser opcionais.
     """
 
-    username: Username | None = None
+    name: Username | None = None
     phone: Phone | None = None
     email: Email | None = None
     doc_type: str | None = None

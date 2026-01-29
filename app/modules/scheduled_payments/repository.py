@@ -122,9 +122,7 @@ class ScheduledPaymentRepository:
 
         if filters.description_contains is not None:
             conditions.append(
-                ScheduledPayment.description.ilike(
-                    f"%{filters.description_contains}%"
-                )
+                ScheduledPayment.description.ilike(f"%{filters.description_contains}%")
             )
 
         if not conditions:

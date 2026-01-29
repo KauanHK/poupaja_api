@@ -2,11 +2,9 @@
 
 import hashlib
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from app.integrations.cakto.refund.service import RefundService
-from app.modules.cakto.order_status_history.service import OrderStatusHistoryService
-from app.modules.cakto.order_status_history.model import OrderStatusHistory
 from app.modules.cakto.webhook_event.model import WebhookEvent
 from app.modules.cakto.webhook_event.repository import WebhookEventRepository
 from app.modules.cakto.webhook_event.schemas import (
@@ -17,13 +15,12 @@ from app.modules.cakto.webhook_event.schemas import (
     CaktoWebhookData,
 )
 from app.core.config import settings
-from app.core.exceptions import NotFound, ValidationError, ForbiddenAction
+from app.core.exceptions import NotFound, ForbiddenAction
 
 from app.modules.users.model import User
 from app.modules.users.schemas import UserCreate
 from app.modules.users.service import UserService
 from app.modules.auth.service import AuthService
-from app.modules.cakto.order_status_history.service import OrderStatusHistoryService
 
 from app.integrations.cakto.pix_gerado.service import PixGeradoService
 from app.integrations.cakto.purchase_approved.service import PurchaseApprovedService
@@ -37,7 +34,6 @@ class WebhookEventService:
         self,
         repo: WebhookEventRepository,
         auth_service: AuthService,
-        status_history_service: OrderStatusHistoryService,
         user_service: UserService,
         pix_gerado_service: PixGeradoService,
         purchase_approved_service: PurchaseApprovedService,
@@ -46,7 +42,6 @@ class WebhookEventService:
 
         self.repo = repo
         self.auth_service = auth_service
-        self.status_history_service = status_history_service
         self.user_service = user_service
         self.pix_gerado_service = pix_gerado_service
         self.purchase_approved_service = purchase_approved_service
@@ -170,28 +165,15 @@ class WebhookEventService:
                 Dados do produto associado ao pedido.
         """
 
-        # Tratamento temporário para a definição da expiração
-        expirations = {
-            "Poupa Já - Assistente Financeiro - Mensal - Básico": (30, False),
-            "Poupa Já - Assistente Financeiro Anual - Básico": (365, False),
-            "Poupa Já - Assistente Financeiro - Mensal - Premium": (30, True),
-            "Poupa Já -  Assistente Financeiro -  Anual - Premium": (365, True),
-        }
-
-        expiration = expirations.get(product.name)
-        if expiration is None:
-            raise NotFound(f"Produto não mapeado para expiração: {product.name}")
-
         return await self.auth_service.register(
             data=UserCreate(
-                username=customer.name,
+                name=customer.name,
                 phone=customer.phone,
                 email=customer.email,
                 doc_type=customer.docType,
                 doc_number=customer.docNumber,
                 password=customer.docNumber or customer.phone,
-                expiration=datetime.now() + timedelta(days=expiration[0]),
-                is_premium=expiration[1],
+                plan=product.name,
             )
         )
 
@@ -211,7 +193,12 @@ class WebhookEventService:
         """
 
         try:
-            return await self.user_service.find(email=customer.email)
+            return await self.user_service.get_by_email(email=customer.email)
+        except NotFound:
+            pass
+
+        try:
+            return await self.user_service.get_by_phone(phone=customer.phone)
         except NotFound:
             return await self._register_user(customer=customer, product=product)
 

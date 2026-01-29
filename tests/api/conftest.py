@@ -66,7 +66,7 @@ async def test_user_premium(client: AsyncClient) -> dict:
     auth_client = Auth(client=client, headers={"x-bot-secret": settings.BOT_API_SECRET})
 
     user_data = UserCreate(
-        username="Test User",
+        name="Test User",
         phone="11999999999",
         email=f"test_{datetime.now().timestamp()}@example.com",
         password="SecurePass123!",
@@ -246,7 +246,7 @@ def fake() -> Faker:
 def user_create(fake: Faker) -> UserCreate:
     """Dados válidos para criar usuário."""
     return UserCreate(
-        username=fake.name(),
+        name=fake.name(),
         phone=fake.cellphone_number()[4:],
         email=fake.email(),
         password=fake.password(length=10),

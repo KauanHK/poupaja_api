@@ -24,7 +24,7 @@ def user():
     now = datetime.now(timezone.utc)
     return User(
         id=2,
-        username="testuser",
+        name="testuser",
         phone="11999999999",
         email="test@example.com",
         doc_type="cpf",
