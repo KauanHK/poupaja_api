@@ -1,7 +1,8 @@
-from pydantic import BaseModel
-from app.core.types.user import EmailOrPhone, PlainPassword
-from app.core.types.common import Id
-from app.core.types.token import AccessToken, TokenType
+from pydantic import BaseModel, EmailStr
+
+from app.common.types.user import EmailOrPhone, PlainPassword
+from app.common.types.common import Id
+from app.common.types.token import AccessToken, TokenType
 
 
 class Token(BaseModel):
@@ -15,5 +16,5 @@ class Token(BaseModel):
 class LoginIn(BaseModel):
     """Representa os dados de entrada para login."""
 
-    username: EmailOrPhone
+    username: EmailStr
     password: PlainPassword

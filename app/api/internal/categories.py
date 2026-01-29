@@ -29,5 +29,5 @@ async def delete_category(
     """Deleta uma categoria de transação."""
 
     return await service.delete(
-        category_id=cat_id,
+        category=cat_id,
     )

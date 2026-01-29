@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.modules.categories.schemas import CategoryRead
 from app.common.schemas import ResponsePaginated, QueryPaginated
-from app.core.types.common import (
+from app.common.types.common import (
     Id,
     Description,
     DatetimeUTC,

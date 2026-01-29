@@ -19,7 +19,7 @@ async def list_categories(
 ):
     """Lista todas as categorias de transação."""
 
-    return await service.get_categories_paginated(
+    return await service.paginate(
         filters=query,
         page_size=query.page_size,
         page=query.page,

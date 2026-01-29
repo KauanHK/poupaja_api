@@ -2,13 +2,14 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.core.exceptions import InvalidSearchCriteria
 from app.common.schemas import QueryPaginated, ResponsePaginated
-from app.core.types.user import Username, Email, Phone, PlainPassword, ExpirationDate
-from app.core.types.common import (
+from app.common.types.user import Username, Email, Phone, PlainPassword, ExpirationDate
+from app.common.types.common import (
     Id,
     CreatedAt,
     DatetimeUTC,
     UpdatedAt,
 )
+from app.modules.plans.schemas import Plan
 
 
 class UserBase(BaseModel):
@@ -29,9 +30,11 @@ class UserCreate(UserBase):
     """
 
     password: PlainPassword
-    expiration: ExpirationDate
     is_admin: bool = False
-    is_premium: bool = False
+    is_active: bool = False
+    plan: Plan
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
 
 
 class UserRead(UserBase):
@@ -45,13 +48,13 @@ class UserRead(UserBase):
     updated_at: UpdatedAt | None = None
     last_login: DatetimeUTC | None = None
 
-    is_active: bool = False
+    is_active: bool
     is_admin: bool
     is_verified: bool
     is_premium: bool
-    expiration: ExpirationDate | None = None
+    expiration: ExpirationDate
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
 
 
 class UserUpdate(BaseModel):
@@ -83,8 +86,7 @@ class QueryUsers(QueryPaginated):
     is_active: bool | None = None
 
 
-class UserPaginated(ResponsePaginated[UserRead]):
-    """Resposta paginada de usuários."""
+UserPaginated = ResponsePaginated[UserRead]
 
 
 class UserSearchParams(BaseModel):
@@ -100,5 +102,9 @@ class UserSearchParams(BaseModel):
         )
         if not provided_params:
             raise InvalidSearchCriteria("Você deve fornecer phone ou email.")
+        if len(provided_params) > 1:
+            raise InvalidSearchCriteria(
+                "Você deve fornecer apenas um dos parâmetros: phone ou email."
+            )
 
         return self

@@ -1,31 +1,36 @@
 """Service para lógica de negócio de usuários."""
 
-import asyncio
-from datetime import datetime
+from pydantic import TypeAdapter
 
+from app.db.uow import UnitOfWork
+from app.db.uow import UnitOfWork
 from app.modules.users.repository import UserRepository
+from app.modules.users.filters import PaginationFilters
 from app.modules.users.model import User
 from app.modules.users.schemas import (
-    UserCreate,
     UserRead,
     UserUpdate,
     UserPaginated,
     QueryUsers,
     UserSearchParams,
 )
-from app.core.exceptions import (
-    AlreadyExists,
-    UniqueConstraintViolation,
-)
+
+user_read_adapter = TypeAdapter(list[UserRead])
 
 
 class UserService:
     """Service para operações de negócio com usuários."""
 
-    def __init__(self, user_repo: UserRepository) -> None:
+    def __init__(
+        self,
+        uow: UnitOfWork,
+        user_repo: UserRepository,
+    ) -> None:
+
+        self.uow = uow
         self.repo = user_repo
 
-    async def get_paginated(
+    async def paginate(
         self,
         filters: QueryUsers,
         page: int = 1,
@@ -40,25 +45,20 @@ class UserService:
             page_size: Itens por página.
 
         Returns:
-            dict: {items, total, page, page_size, total_pages}
+            UserPaginated: Resultado paginado de usuários.
         """
 
-        page = max(page, 1)
-        page_size = min(max(page_size, 1), 100)
+        user_filters = PaginationFilters(**filters.filters_only())
 
-        total, users = await asyncio.gather(
-            self.repo.count(filters),
-            self.repo.get_all(
-                filters=filters,
-                page_size=page_size,
-                page=page,
-            ),
+        total = await self.repo.count(filters=user_filters)
+        users = await self.repo.fetch_page(
+            filters=user_filters,
+            page=page,
+            page_size=page_size,
         )
 
-        items = [UserRead.model_validate(item) for item in users]
-
         return UserPaginated(
-            items=items,
+            items=user_read_adapter.validate_python(users),
             total=total,
             page=page,
             page_size=page_size,
@@ -72,7 +72,7 @@ class UserService:
             user_id: ID do usuário.
 
         Returns:
-            User: Usuário encontrado.
+            UserRead: Usuário encontrado.
 
         Raises:
             NotFound: Se usuário não existe.
@@ -80,20 +80,61 @@ class UserService:
 
         return await self.repo.get_by_id(user_id)
 
-    async def create(
-        self,
-        data: UserCreate,
-    ) -> User:
-        """Utilize o AuthService para registrar usuários."""
-        raise NotImplementedError("Utilize o AuthService para registrar usuários.")
-
-    async def update(
-        self,
-        user: User,
-        user_update: UserUpdate,
-    ) -> User:
+    async def get_by_email(self, email: str) -> User:
         """
-        Atualiza um usuário.
+        Obtém um usuário por email.
+
+        Args:
+            email: Email do usuário.
+
+        Returns:
+            UserRead: Usuário encontrado.
+
+        Raises:
+            NotFound: Se usuário não existe.
+        """
+
+        return await self.repo.get_by_email(email)
+
+    async def get_by_phone(self, phone: str) -> User:
+        """
+        Obtém um usuário por telefone.
+
+        Args:
+            phone: Telefone do usuário.
+
+        Returns:
+            UserRead: Usuário encontrado.
+
+        Raises:
+            NotFound: Se usuário não existe.
+        """
+
+        return await self.repo.get_by_phone(phone)
+
+    async def find(self, search: UserSearchParams) -> User:
+        """
+        Busca um usuário a partir de parâmetros de busca exclusivos.
+
+        Args:
+            search: Parâmetros de busca (email ou phone).
+
+        Returns:
+            UserRead: Usuário encontrado.
+
+        Raises:
+            ValueError: Se os parâmetros forem inválidos.
+        """
+
+        if search.email is not None:
+            return await self.repo.get_by_email(search.email)
+        elif search.phone is not None:
+            return await self.repo.get_by_phone(search.phone)
+        raise ValueError("É necessário informar email ou phone para busca.")
+
+    async def update(self, user: User, user_update: UserUpdate) -> User:
+        """
+        Atualiza dados de um usuário.
 
         Args:
             user: Usuário a ser atualizado.
@@ -103,83 +144,57 @@ class UserService:
             User: Usuário atualizado.
         """
 
-        return await self.repo.update_from_schema(
-            obj=user,
-            schema=user_update,
-        )
+        update_data = user_update.model_dump(exclude_unset=True)
 
-    async def delete_by_id(self, user_id: int) -> None:
+        for field, value in update_data.items():
+            setattr(user, field, value)
+
+        async with self.uow:
+            await self.repo.update(user=user)
+        return user
+
+    async def delete(self, user: User) -> None:
         """
-        Deleta um usuário.
+        Remove um usuário.
 
         Args:
-            user_id: ID do usuário.
+            user: Usuário a ser removido.
 
         Raises:
             NotFound: Se usuário não existe.
         """
-        await self.repo.delete_by_id(user_id)
 
-    async def find(
-        self,
-        search: UserSearchParams | None = None,
-        **kwargs,
-    ) -> User:
+        async with self.uow:
+            await self.repo.delete(user)
+
+    async def activate(self, user: User) -> User:
         """
-        Busca usuários por termo no nome.
-
-        Args:
-            search_term: Termo a buscar.
-            limit: Máximo de resultados.
-
-        Returns:
-            Sequence[User]: Usuários encontrados.
-        """
-
-        if search is not None and kwargs:
-            raise ValueError("Use apenas um dos parâmetros: search ou kwargs.")
-
-        if search is not None:
-            return await self.repo.find(
-                **search.model_dump(exclude_unset=True, exclude_none=True)
-            )
-        return await self.repo.find(**kwargs)
-
-    async def activate(
-        self, user: User | int, expiration: datetime | None = None
-    ) -> User:
-        """
-        Ativa a conta do usuário.
+        Ativa um usuário.
 
         Args:
             user: Usuário a ser ativado.
-            expiration: Data de expiração do acesso premium.
+
         Returns:
             User: Usuário ativado.
         """
 
-        if isinstance(user, int):
-            user = await self.repo.get_by_id(user)
-        if expiration is not None:
-            user.expiration = expiration
-        user.activate()
-        return await self.repo.update(user)
+        user.is_active = True
+        async with self.uow:
+            await self.repo.update(user=user)
+        return user
 
-    async def deactivate(
-        self,
-        user: User | int,
-    ) -> User:
+    async def deactivate(self, user: User) -> User:
         """
-        Desativa a conta do usuário.
+        Desativa um usuário.
 
         Args:
             user: Usuário a ser desativado.
-            expiration: Data de expiração do acesso premium.
+
         Returns:
             User: Usuário desativado.
         """
 
-        if isinstance(user, int):
-            user = await self.repo.get_by_id(user)
-        user.deactivate()
-        return await self.repo.update(user)
+        user.is_active = False
+        async with self.uow:
+            await self.repo.update(user=user)
+        return user

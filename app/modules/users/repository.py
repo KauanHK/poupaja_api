@@ -3,70 +3,190 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, Select, func
 from sqlalchemy.exc import NoResultFound
-from typing import Sequence
 
-from app.common.base_repository import BaseRepository
-from app.modules.users.model import User
-from app.modules.users.schemas import UserCreate, QueryUsers
+from app.db.session_manager import SessionManager
+from app.common.paginator import Paginator
 from app.core.exceptions import NotFound
+from app.modules.users.filters import PaginationFilters, UserFind
+from app.modules.users.model import User
 
 
-class UserRepository(BaseRepository[User]):
+class UserRepository:
     """Repository para operações com usuários."""
 
-    def __init__(self, db: AsyncSession) -> None:
-        super().__init__(db, User)
+    def __init__(self, session: AsyncSession) -> None:
 
-    async def find(
+        self.session_manager = SessionManager[User](session)
+        self.paginator = Paginator[User](session=session)
+
+    async def fetch_page(
         self,
-        **search,
+        page: int,
+        page_size: int,
+        filters: PaginationFilters | None = None,
+    ) -> list[User]:
+        """
+        Busca uma página de usuários com base nos filtros fornecidos.
+
+        Args:
+            page: Número da página.
+            page_size: Itens por página.
+            filters: Filtros para a busca.
+
+        Returns:
+            list[User]: Página de usuários encontrados.
+        """
+
+        stmt = select(User)
+        if filters is not None:
+            stmt = self._apply_filters(stmt, filters)
+
+        return await self.paginator.fetch_page(
+            stmt=stmt,
+            page=page,
+            page_size=page_size,
+        )
+
+    async def count(
+        self,
+        filters: PaginationFilters | None = None,
+    ) -> int:
+        """
+        Conta o número de usuários com base nos filtros fornecidos.
+
+        Args:
+            filters: Filtros para a contagem.
+
+        Returns:
+            int: Número de usuários encontrados.
+        """
+
+        stmt = select(User)
+        if filters is not None:
+            stmt = self._apply_filters(stmt, filters)
+        return await self.paginator.count(stmt=stmt)
+
+    async def get_by_id(
+        self,
+        user_id: int,
+    ) -> User:
+        """
+        Busca um usuário pelo ID.
+
+        Args:
+            user_id: ID do usuário.
+
+        Returns:
+            User: Usuário encontrado.
+        """
+
+        stmt = select(User).where(User.id == user_id)
+        try:
+            return await self.session_manager.scalar_one(stmt)
+        except NoResultFound as exc:
+            raise NotFound("Usuário não encontrado.") from exc
+
+    async def get_by_email(
+        self,
+        email: str,
     ) -> User:
         """
         Busca usuários por nome contendo o termo de busca.
 
         Args:
-            search_term: Termo a ser buscado no nome.
-            limit: Número máximo de resultados.
+            email: Email do usuário.
 
         Returns:
-            Sequence[User]: Usuários encontrados.
+            User: Usuário encontrado.
+        """
+
+        stmt = select(User).where(User.email == email)
+        try:
+            return await self.session_manager.scalar_one(stmt)
+        except NoResultFound as exc:
+            raise NotFound("Usuário não encontrado.") from exc
+
+    async def get_by_phone(
+        self,
+        phone: str,
+    ) -> User:
+        """
+        Busca usuários por telefone.
+
+        Args:
+            phone: Telefone do usuário.
+
+        Returns:
+            User: Usuário encontrado.
+        """
+
+        stmt = select(User).where(User.phone == phone)
+        try:
+            return await self.session_manager.scalar_one(stmt)
+        except NoResultFound as exc:
+            raise NotFound("Usuário não encontrado.") from exc
+
+    async def find(
+        self,
+        filters: UserFind,
+    ) -> User:
+        """
+        Busca um usuário a partir de parâmetros de busca exclusivos.
+
+        Args:
+            filters: Parâmetros de busca (email ou phone).
+
+        Returns:
+            User: Usuário encontrado.
+
+        Raises:
+            NotFound: Se usuário não existe.
         """
 
         stmt = select(User)
-        for k, v in search.items():
-            stmt = stmt.where(getattr(User, k) == v)
-
-        result = await self.db.execute(stmt)
+        if filters.email is not None:
+            stmt = stmt.where(User.email == filters.email)
+        if filters.phone is not None:
+            stmt = stmt.where(User.phone == filters.phone)
 
         try:
-            return result.scalars().one()
-        except NoResultFound:
-            raise NotFound("Usuário não encontrado.")
+            return await self.session_manager.scalar_one(stmt)
+        except NoResultFound as exc:
+            raise NotFound("Usuário não encontrado.") from exc
 
-    async def get_by_name(self, name: str) -> User | None:
+    async def update(self, user: User) -> None:
         """
-        Busca usuário por nome.
+        Atualiza os dados de um usuário.
 
         Args:
-            name: Nome do usuário.
-
-        Returns:
-            User | None: Usuário ou None se não existir.
+            user: Instância do usuário a ser atualizada.
         """
-        stmt = select(User).where(User.name.ilike(name))
-        result = await self.db.execute(stmt)
-        return result.scalars().first()
 
-    def get_select(
+        self.session_manager.add(user)
+        await self.session_manager.flush()
+        await self.session_manager.refresh(user)
+
+    async def delete(self, user: User) -> None:
+        """
+        Deleta um usuário.
+
+        Args:
+            user: Instância do usuário a ser deletada.
+        """
+
+        await self.session_manager.delete(user)
+        await self.session_manager.flush()
+
+    def _apply_filters[T](
         self,
-        stmt: Select,
-        filters: QueryUsers,
-    ) -> Select:
+        stmt: Select[tuple[T]],
+        filters: PaginationFilters,
+    ) -> Select[tuple[T]]:
         """
         Aplica filtros à query.
 
         Args:
-            base_stmt: Statement SQL base.
+            stmt: Statement SQL base.
             filters: Filtros a aplicar.
 
         Returns:
@@ -74,9 +194,9 @@ class UserRepository(BaseRepository[User]):
         """
 
         if filters.phone is not None:
-            stmt = stmt.where(User.phone == filters.phone)
+            stmt = stmt.where(User.phone.like(f"%{filters.phone}%"))
         if filters.email is not None:
-            stmt = stmt.where(User.email == filters.email)
+            stmt = stmt.where(User.email.ilike(f"%{filters.email}%"))
         if filters.is_admin is not None:
             stmt = stmt.where(User.is_admin == filters.is_admin)
         if filters.is_verified is not None:

@@ -1,6 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
-from app.core.types.common import (
+from app.common.schemas import ResponsePaginated, QueryPaginated
+from app.common.types.common import (
     Id,
     DatetimeUTC,
     MoneyAmount,
@@ -17,12 +18,6 @@ class ScheduledPaymentCreate(BaseModel):
     due_date: DatetimeUTC
 
 
-class BotScheduledPaymentCreate(ScheduledPaymentCreate):
-    """Pagamento agendado criado via bot."""
-
-    user_id: Id
-
-
 class ScheduledPaymentRead(BaseModel):
     """Representa os dados de um pagamento agendado."""
 
@@ -36,8 +31,8 @@ class ScheduledPaymentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class QueryScheduledPayments(BaseModel):
-    """Queries para consulta de transações."""
+class QueryScheduledPayments(QueryPaginated):
+    """Filtros e paginação para pagamentos agendados."""
 
     user_id: Id | None = None
     start_date: DatetimeUTC | None = None
@@ -45,3 +40,6 @@ class QueryScheduledPayments(BaseModel):
     min_amount: MoneyAmount | None = None
     max_amount: MoneyAmount | None = None
     description_contains: Description | None = None
+
+
+ScheduledPaymentsPaginated = ResponsePaginated[ScheduledPaymentRead]

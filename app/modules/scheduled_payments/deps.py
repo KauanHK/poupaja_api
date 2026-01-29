@@ -1,20 +1,49 @@
-from fastapi import Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Annotated
 
-from app.db.session import get_db
+from fastapi import Depends, HTTPException, status
+
+from app.modules.scheduled_payments.service import ScheduledPaymentService
+from app.modules.scheduled_payments.repository import ScheduledPaymentRepository
 from app.modules.scheduled_payments.model import ScheduledPayment
-from app.modules.scheduled_payments import service
 from app.modules.scheduled_payments.schemas import (
     ScheduledPaymentCreate,
     QueryScheduledPayments,
 )
-from app.modules.users.model import User
-from app.modules.auth.deps import get_bot_or_logged_user
 from app.utils.bot import is_bot
+from app.db.deps import DBSession, UnitOfWorkDep
+from app.modules.auth.deps import BotOrUserDep
+
+
+def get_scheduled_payment_repository(
+    session: DBSession,
+) -> ScheduledPaymentRepository:
+
+    return ScheduledPaymentRepository(session=session)
+
+
+ScheduledPaymentRepositoryDep = Annotated[
+    ScheduledPaymentRepository,
+    Depends(get_scheduled_payment_repository),
+]
+
+
+def get_scheduled_payment_service(
+    uow: UnitOfWorkDep,
+    repository: ScheduledPaymentRepositoryDep,
+) -> ScheduledPaymentService:
+
+    return ScheduledPaymentService(uow=uow, repository=repository)
+
+
+ScheduledPaymentServiceDep = Annotated[
+    ScheduledPaymentService,
+    Depends(get_scheduled_payment_service),
+]
 
 
 def scheduled_payments_create_valid_user_id(
-    sp_in: ScheduledPaymentCreate, user: User = Depends(get_bot_or_logged_user)
+    sp_in: ScheduledPaymentCreate,
+    user: BotOrUserDep,
 ) -> ScheduledPaymentCreate:
     """
     Valida se o user_id na criação da transação é válido.
@@ -24,7 +53,7 @@ def scheduled_payments_create_valid_user_id(
         user (User, optional): Usuário válido. Padrão é Depends(get_valid_user).
     """
 
-    if not is_bot(user) and not user.is_admin:
+    if not is_bot(user):
         if sp_in.user_id is not None:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -35,15 +64,21 @@ def scheduled_payments_create_valid_user_id(
     return sp_in
 
 
+ScheduledPaymentCreateDep = Annotated[
+    ScheduledPaymentCreate,
+    Depends(scheduled_payments_create_valid_user_id),
+]
+
+
 def query_scheduled_payments(
-    user: User = Depends(get_bot_or_logged_user),
+    user: BotOrUserDep,
     query: QueryScheduledPayments = Depends(),
 ) -> QueryScheduledPayments:
     """
     Cria um objeto QueryScheduledPayments com o user_id do usuário atual.
 
     Args:
-        user (User, optional): Usuário válido. Padrão é Depends(get_valid_user).
+        user (BotOrUserDep, optional): Usuário válido. Padrão é Depends(get_valid_user).
     """
 
     if not is_bot(user):
@@ -58,21 +93,30 @@ def query_scheduled_payments(
     return query
 
 
+ScheduledPaymentQueryDep = Annotated[
+    QueryScheduledPayments,
+    Depends(query_scheduled_payments),
+]
+
+
 async def get_valid_scheduled_payment(
     sp_id: int,
-    user: User = Depends(get_bot_or_logged_user),
-    db: AsyncSession = Depends(get_db),
+    user: BotOrUserDep,
+    service: ScheduledPaymentServiceDep,
 ) -> ScheduledPayment:
     """
     Obtém uma transação específica de um usuário.
 
     Args:
         sp_id (int): ID da transação a ser obtida.
-        user (User, optional): Usuário válido. Padrão é Depends(get_valid_user).
+        user: BotOrUserDep,
         db (AsyncSession, optional): Sessão do banco de dados. Padrão é Depends(get_db).
     """
 
-    if is_bot(user) or user.is_admin:
-        return await service.get_scheduled_payment(db=db, sp_id=sp_id)
+    return await service.get_for_user(sp_id=sp_id, user=user)
 
-    return await service.get_user_scheduled_payment(db=db, user_id=user.id, sp_id=sp_id)
+
+ScheduledPaymentDep = Annotated[
+    ScheduledPayment,
+    Depends(get_valid_scheduled_payment),
+]

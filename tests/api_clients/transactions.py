@@ -20,7 +20,7 @@ class Transactions(BaseAPIClient):
         """Cria uma transação."""
         return await self.post(self.public_url, headers=headers, body=payload)
 
-    async def list(
+    async def paginate(
         self,
         headers: dict | None = None,
         params: dict | None = None,

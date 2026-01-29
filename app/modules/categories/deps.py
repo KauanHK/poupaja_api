@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends
 
+from app.db.deps import UnitOfWorkDep
 from app.db.deps import DBSession
 from app.modules.categories.repository import CategoryRepository
 from app.modules.categories.service import CategoryService
@@ -17,10 +18,14 @@ def get_category_repository(db: DBSession) -> CategoryRepository:
 
 
 def get_category_service(
+    uow: UnitOfWorkDep,
     category_repo: CategoryRepository = Depends(get_category_repository),
 ) -> CategoryService:
     """Factory para criar CategoryService."""
-    return CategoryService(category_repo)
+    return CategoryService(
+        uow=uow,
+        category_repo=category_repo,
+    )
 
 
 def get_logged_user_category_service(

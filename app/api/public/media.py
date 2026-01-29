@@ -22,7 +22,9 @@ async def decrypt_whatsapp_audio(
         content=result.content,
         media_type=result.mimetype,
     )
-    response.headers["Content-Disposition"] = f"attachment; filename=\"{result.filename}\""
+    response.headers["Content-Disposition"] = (
+        f'attachment; filename="{result.filename}"'
+    )
     response.headers["X-Audio-Size"] = str(result.size)
     if result.seconds is not None:
         response.headers["X-Audio-Seconds"] = str(result.seconds)

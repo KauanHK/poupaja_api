@@ -1,53 +1,40 @@
-from sqlalchemy.exc import IntegrityError
+"""
+Repositório para operações de autenticação.
+"""
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.base_repository import BaseCreateRepository
-from app.modules.users.model import User
-from app.modules.users.schemas import UserCreate
-from app.utils.hashing import hash_password
+from app.db.session_manager import SessionManager
 from app.core.exceptions import AlreadyExists, UniqueConstraintViolation
+from app.modules.users.model import User
 
 
-class AuthRepository(BaseCreateRepository[User]):
+class AuthRepository:
 
-    def __init__(
+    def __init__(self, session: AsyncSession) -> None:
+        self.sessions_manager = SessionManager[User](session=session)
+
+    async def register(
         self,
-        db: AsyncSession,
-    ):
-
-        super().__init__(db=db, model=User)
-
-    async def create_from_schema(
-        self,
-        data: UserCreate,
+        user: User,
     ) -> User:
         """
         Cria um novo usuário.
 
         Args:
-            data: Dados do usuário.
+            user: Usuário a ser criado.
 
         Returns:
             User: Usuário criado.
 
         Raises:
-            ValidationError: Se dados inválidos.
             AlreadyExists: Se usuário já existe.
         """
 
-        user = User(
-            name=data.name,
-            phone=data.phone,
-            email=data.email,
-            doc_type=data.doc_type,
-            doc_number=data.doc_number,
-            password_hash=await hash_password(data.password),
-            expiration=data.expiration,
-            is_admin=data.is_admin,
-            is_premium=data.is_premium,
-        )
-
         try:
-            return await super().create(user)
+            self.sessions_manager.add(user)
+            await self.sessions_manager.flush()
+            await self.sessions_manager.refresh(user)
+            return user
         except UniqueConstraintViolation as exc:
-            raise AlreadyExists("Usuário com dado email ou telefone já existe") from exc
+            raise AlreadyExists("Usuário com este email ou telefone já existe") from exc
