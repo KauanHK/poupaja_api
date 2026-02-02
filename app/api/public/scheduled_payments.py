@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, status
 
 from app.modules.scheduled_payments.model import ScheduledPayment
+from app.modules.auth.deps import BotOrUserDep
 from app.modules.scheduled_payments.schemas import (
     ScheduledPaymentCreate,
     ScheduledPaymentRead,
