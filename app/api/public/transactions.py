@@ -85,9 +85,9 @@ async def get_transaction(
         PermissionDenied: Se transação não pertence ao usuário.
     """
 
-    return await service.get(
+    return await service.get_user_transaction(
         transaction_id=transaction_id,
-        user=current_user,
+        user_id=current_user.id,
     )
 
 
@@ -105,7 +105,7 @@ async def update_transaction(
     O service valida propriedade automaticamente.
 
     Args:
-        tx_id: ID da transação.
+        transaction_id: ID da transação.
         data: Dados para atualização.
         current_user: Usuário autenticado.
         service: Service de transações.
@@ -147,9 +147,9 @@ async def delete_transaction(
         PermissionDenied: Se transação não pertence ao usuário.
     """
 
-    await service.delete(
+    await service.delete_user_transaction(
         transaction_id=transaction_id,
-        user=current_user,
+        user_id=current_user.id,
     )
 
     return {"detail": "Transaction deleted successfully."}

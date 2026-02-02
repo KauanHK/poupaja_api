@@ -65,18 +65,16 @@ async def get_transaction_create(
                 detail="Bots devem fornecer um user_id ao criar uma transação.",
             )
 
-    elif not user.is_admin:
-        if tx_in.user_id is not None:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Você não tem permissão para criar "
-                "uma transação para outro usuário.",
-            )
+    elif tx_in.user_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para criar "
+            "uma transação para outro usuário.",
+        )
+    else:
         tx_in.user_id = user.id
 
-    if tx_in.category_id is not None:
-        await category_service.get_by_id(tx_in.category_id)
-
+    await category_service.get_by_id(tx_in.category_id)
     return tx_in
 
 
@@ -91,15 +89,22 @@ def get_query_transactions(
         user (User, optional): Usuário válido. Padrão é Depends(get_valid_user).
     """
 
-    if not is_bot(user):
-        if query.user_id is not None:
+    if is_bot(user):
+        if query.user_id is None:
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Você não tem permissão para consultar "
-                "transações de outro usuário.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Bots devem fornecer um user_id ao consultar transações.",
             )
-        query.user_id = user.id
 
+    elif query.user_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para consultar "
+            "transações de outro usuário.",
+        )
+    else:
+        query.user_id = user.id
+    
     return query
 
 

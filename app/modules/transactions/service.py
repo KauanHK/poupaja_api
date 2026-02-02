@@ -65,31 +65,49 @@ class TransactionService:
     async def get(
         self,
         transaction_id: int,
-        user: User,
     ) -> Transaction:
         """
         Obtém uma transação específica do usuário.
 
         Args:
             transaction_id: ID da transação.
-            user: Usuário que está buscando.
 
         Returns:
             Transaction: Transação encontrada.
 
         Raises:
             NotFound: Se transação não existe.
-            PermissionDenied: Se transação não pertence ao usuário.
+        """
+
+        return await self.repo.get_by_id(transaction_id)
+    
+    async def get_user_transaction(
+        self,
+        user_id: int,
+        transaction_id: int,
+    ) -> Transaction:
+        """
+        Obtém uma transação específica de um usuário pelo ID do usuário.
+
+        Args:
+            transaction_id: ID da transação.
+            user_id: ID do usuário dono da transação.
+
+        Returns:
+            Transaction: Transação encontrada.
+
+        Raises:
+            NotFound: Se transação não existe ou não pertence ao usuário.
         """
 
         transaction = await self.repo.get_by_id(transaction_id)
 
-        if not is_bot(user) and transaction.user_id != user.id:
+        if transaction.user_id != user_id:
             # 404, não 403, para não vazar existência da transação
             raise NotFound("Transação não encontrada.")
 
         return transaction
-
+    
     async def create(
         self,
         transaction_create: TransactionCreate,
@@ -128,14 +146,18 @@ class TransactionService:
             ValidationError: Se dados inválidos.
         """
 
-        transaction = await self.get(transaction_id, user)
-
+        print(1)
+        transaction = await self.get_user_transaction(
+            transaction_id=transaction_id,
+            user_id=user.id,
+        )
+        print(2)
         update_data = data.model_dump(exclude_unset=True)
-
         for field, value in update_data.items():
             setattr(transaction, field, value)
 
-        await self.repo.update(transaction=transaction)
+        async with self.uow:
+            await self.repo.update(transaction=transaction)
         return transaction
 
     async def delete(
@@ -154,6 +176,28 @@ class TransactionService:
             PermissionDenied: Se transação não pertence ao usuário.
         """
 
-        transaction = await self.get(transaction_id, user)
+        transaction = await self.get_user_transaction(transaction_id, user.id)
+        async with self.uow:
+            await self.repo.delete(transaction)
+    
+    async def delete_user_transaction(
+        self,
+        transaction_id: int,
+        user_id: int,
+    ) -> None:
+        """Deleta uma transação de um usuário pelo ID do usuário.
+
+        Args:
+            transaction_id: ID da transação.
+            user_id: ID do usuário dono da transação.
+
+        Raises:
+            NotFound: Se transação não existe ou não pertence ao usuário.
+        """
+
+        transaction = await self.get_user_transaction(
+            transaction_id=transaction_id,
+            user_id=user_id,
+        )
         async with self.uow:
             await self.repo.delete(transaction)
