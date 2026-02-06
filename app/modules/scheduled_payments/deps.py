@@ -88,20 +88,13 @@ def query_scheduled_payments(
         user (BotOrUserDep, optional): Usuário válido. Padrão é Depends(get_valid_user).
     """
 
-    if is_bot(user):
-        if query.user_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Bots devem fornecer um user_id ao consultar pagamentos agendados.",
-            )
-    elif query.user_id is not None:
+    if not is_bot(user) and query.user_id is not None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Você não tem permissão para consultar pagamentos agendados de outro usuário.",
         )
-    else:
-        query.user_id = user.id
 
+    query.user_id = user.id
     return query
 
 
