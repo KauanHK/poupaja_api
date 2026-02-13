@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     BOT_API_SECRET: str
     CAKTO_WEBHOOK_SECRET: str
 
+    CAKTO_BASE_URL: str
+    CAKTO_CLIENT_ID: str
+    CAKTO_CLIENT_SECRET: str
+
     CORS_ORIGINS: list[str] = ["*"]
 
     ADMIN_EXPIRATION_DAYS: int
