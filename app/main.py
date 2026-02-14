@@ -4,6 +4,7 @@ from app.core.config import settings
 from app.core.middleware import setup_middleware
 from app.core.startup import lifespan
 from app.core.exception_handlers import register_exception_handlers
+from app.core.logging import setup_logging
 from app.api import router
 
 
@@ -17,6 +18,7 @@ def create_app() -> FastAPI:
     )
 
     setup_middleware(app)
+    setup_logging()
     app.include_router(router)
     register_exception_handlers(app)
 
