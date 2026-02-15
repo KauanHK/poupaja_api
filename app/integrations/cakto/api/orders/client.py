@@ -8,6 +8,7 @@ from typing import Any
 from httpx import AsyncClient, HTTPStatusError
 
 from app.integrations.cakto.api.auth import CaktoAuthClient
+from app.modules.cakto.orders.schemas import ListOrdersQueryParams
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,7 +20,7 @@ class CaktoOrdersClient:
 
     async def list_orders(
         self,
-        page: int = 1,
+        filters: ListOrdersQueryParams,
     ) -> dict[str, Any]:
         """List orders from Cakto."""
 
@@ -27,9 +28,7 @@ class CaktoOrdersClient:
 
         response = await self.client.get(
             f"{self.auth_client.base_url}/public_api/orders/",
-            params={
-                "page": page
-            },
+            params=filters.model_dump(mode="json", exclude_unset=True),
             headers={
                 "Authorization": f"Bearer {access_token}"
             },
