@@ -87,7 +87,7 @@ async def get_transaction(
 
     return await service.get_user_transaction(
         transaction_id=transaction_id,
-        user_id=current_user.id,
+        user=current_user,
     )
 
 
@@ -147,9 +147,9 @@ async def delete_transaction(
         PermissionDenied: Se transação não pertence ao usuário.
     """
 
-    await service.delete_user_transaction(
+    await service.delete(
+        user=current_user,
         transaction_id=transaction_id,
-        user_id=current_user.id,
     )
 
     return {"detail": "Transaction deleted successfully."}

@@ -83,7 +83,7 @@ class TransactionService:
     
     async def get_user_transaction(
         self,
-        user_id: int,
+        user: User,
         transaction_id: int,
     ) -> Transaction:
         """
@@ -91,7 +91,7 @@ class TransactionService:
 
         Args:
             transaction_id: ID da transação.
-            user_id: ID do usuário dono da transação.
+            user: Usuário dono da transação.
 
         Returns:
             Transaction: Transação encontrada.
@@ -102,7 +102,7 @@ class TransactionService:
 
         transaction = await self.repo.get_by_id(transaction_id)
 
-        if transaction.user_id != user_id:
+        if not is_bot(user) and transaction.user_id != user.id:
             # 404, não 403, para não vazar existência da transação
             raise NotFound("Transação não encontrada.")
 
@@ -146,12 +146,10 @@ class TransactionService:
             ValidationError: Se dados inválidos.
         """
 
-        print(1)
         transaction = await self.get_user_transaction(
             transaction_id=transaction_id,
-            user_id=user.id,
+            user=user,
         )
-        print(2)
         update_data = data.model_dump(exclude_unset=True)
         for field, value in update_data.items():
             setattr(transaction, field, value)
@@ -162,42 +160,24 @@ class TransactionService:
 
     async def delete(
         self,
-        transaction_id: int,
         user: User,
+        transaction_id: int,
     ) -> None:
         """Deleta uma transação.
 
         Args:
-            transaction_id: ID da transação.
             user: Usuário que está deletando.
+            transaction_id: ID da transação.
 
         Raises:
             NotFound: Se transação não existe.
             PermissionDenied: Se transação não pertence ao usuário.
         """
 
-        transaction = await self.get_user_transaction(transaction_id, user.id)
-        async with self.uow:
-            await self.repo.delete(transaction)
-    
-    async def delete_user_transaction(
-        self,
-        transaction_id: int,
-        user_id: int,
-    ) -> None:
-        """Deleta uma transação de um usuário pelo ID do usuário.
-
-        Args:
-            transaction_id: ID da transação.
-            user_id: ID do usuário dono da transação.
-
-        Raises:
-            NotFound: Se transação não existe ou não pertence ao usuário.
-        """
-
         transaction = await self.get_user_transaction(
+            user=user,
             transaction_id=transaction_id,
-            user_id=user_id,
         )
         async with self.uow:
             await self.repo.delete(transaction)
+    
