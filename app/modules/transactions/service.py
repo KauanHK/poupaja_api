@@ -1,5 +1,7 @@
 """Service para lógica de negócio de transações."""
 
+import logging
+
 from pydantic import TypeAdapter
 
 from app.db.uow import UnitOfWork
@@ -15,6 +17,8 @@ from app.modules.transactions.model import Transaction
 from app.modules.users.model import User
 from app.core.exceptions import NotFound
 from app.utils.bot import is_bot
+
+logger = logging.getLogger(__name__)
 
 transaction_read_adapter = TypeAdapter(list[TransactionRead])
 
@@ -122,7 +126,13 @@ class TransactionService:
         """
 
         async with self.uow:
-            return await self.repo.create(transaction_create)
+            transaction = await self.repo.create(transaction_create)
+        
+        logger.info("Criada transação %s para o usuário %s",
+            transaction.id,
+            transaction.user_id,
+        )
+        return transaction
 
     async def update(
         self,

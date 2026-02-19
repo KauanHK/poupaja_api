@@ -11,7 +11,7 @@ from app.modules.users.model import User
 from app.utils.hashing import hash_password
 from app.db.session import SessionLocal
 
-logger = logging.getLogger("uvicorn")
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -20,7 +20,6 @@ async def lifespan(app: FastAPI):
 
     async with SessionLocal() as session:
         await initialize_admin_user(session)
-
     yield
 
 
@@ -29,22 +28,20 @@ async def initialize_admin_user(db: AsyncSession) -> None:
 
     try:
         await _create_admin_user(db)
-        logger.info("Admin user created successfully!")
+        logger.info("Usuário admin criado")
 
     except IntegrityError:
-        logger.info("Admin user already exists. Skipping creation.")
+        logger.debug("Usuário admin já existe")
         await db.rollback()
 
     except Exception as e:
-        logger.error("Error creating admin user: %s", e)
+        logger.critical("Error creating admin user: %s", e)
         await db.rollback()
         raise
 
 
 async def _create_admin_user(db: AsyncSession) -> None:
     """Cria o usuário admin no banco de dados."""
-
-    logger.info("Creating default admin user...")
 
     admin = User(
         name=settings.FIRST_ADMIN_USERNAME,

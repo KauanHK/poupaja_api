@@ -51,6 +51,7 @@ class WebhookEventService:
 
         # Validar secret do webhook
         if not self._validate_secret(payload.secret):
+            logger.warning("Webhook recebido com secret inválido")
             raise ForbiddenAction("Invalid webhook secret")
 
         # Verificar se o webhook já foi processado
@@ -148,6 +149,8 @@ class WebhookEventService:
             error_count=0,
         )
         webhook = await self.repo.create(webhook)
+        logger.info("Webhook registrado (id=%s)", webhook.id)
+        
         return webhook
 
     async def _register_user(

@@ -22,6 +22,9 @@ def setup_logging() -> None:
     )
     file_handler.setLevel(logging.DEBUG)
     file_handler.setFormatter(formatter)
+
+    uvicorn_logger = logging.getLogger("uvicorn")
+    uvicorn_logger.handlers.clear()
     
     root = logging.getLogger()
     root.setLevel(logging.DEBUG)

@@ -3,9 +3,11 @@ Serviço de autenticação.
 """
 
 from datetime import datetime, timezone
+import logging
 
 from app.db.uow import UnitOfWork
 from app.core.exceptions import (
+    AppException,
     InvalidCredentials,
     PermissionDenied,
     NotFound,
@@ -19,6 +21,8 @@ from app.modules.users.model import User
 from app.modules.users.schemas import UserCreate
 from app.modules.users.repository import UserRepository
 from app.utils.hashing import hash_password, verify_password
+
+logger = logging.getLogger(__name__)
 
 
 class AuthService:
@@ -69,8 +73,12 @@ class AuthService:
             is_premium=is_premium,
             expiration=expiration,
         )
+
+        logger.info("Registrando o usuário: %s, %s", user.email, user.phone)
         async with self.uow:
-            return await self.repo.register(user=user)
+            user = await self.repo.register(user=user)
+        logger.info("Usuário registrado com sucesso: id=%s", user.id)
+        return user
 
     async def authenticate(
         self,
@@ -115,6 +123,19 @@ class AuthService:
             password (str): Senha do usuário.
         """
 
-        user = await self.authenticate(login_in=login_in)
+        try:
+            user = await self.authenticate(login_in=login_in)
+        except AppException as exc:
+            logger.info(
+                "Falha na autenticação do usuário %s: %s",
+                login_in.username, exc
+            )
+            raise
+
+        user.last_login = datetime.now(timezone.utc)
+        async with self.uow:
+            await self.user_repo.update(user)
+        
+        logger.info("Usuário autenticado com sucesso (id=%s)", user.id)
         token = create_access_token(subject=user.id)
         return Token(access_token=token, token_type="bearer", user_id=user.id)

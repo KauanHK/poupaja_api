@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
@@ -13,6 +15,8 @@ from app.core.exceptions import (
     ValidationError,
     ForbiddenAction,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def create_error_response(status_code: int, message: str) -> JSONResponse:
@@ -39,6 +43,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         (ValidationError, status.HTTP_422_UNPROCESSABLE_CONTENT),
     ]
 
+    logger.debug("Registrando %s exceptions handlers ", len(exception_mappings))
     for exception_class, status_code in exception_mappings:
         register_handler(app, exception_class, status_code)
 
