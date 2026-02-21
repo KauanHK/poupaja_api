@@ -1,0 +1,15 @@
+name: Deploy on Push to Main
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Easypanel Deploy
+        run: |
+          curl -X GET "${{ secrets.DEPLOY_URL }}"
+        continue-on-error: true
