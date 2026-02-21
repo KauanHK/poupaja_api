@@ -51,7 +51,7 @@ async def test_register_success(client: AsyncClient):
 
     response = await client.post(
         "/internal/auth/register",
-        headers={"x-bot-secret": settings.BOT_API_SECRET},
+        headers={"Authorization": f"Bearer {settings.BOT_API_SECRET}"},
         json=payload,
     )
 
@@ -81,7 +81,7 @@ async def test_register_user_already_exists(client: AsyncClient):
 
     response = await client.post(
         "/internal/auth/register",
-        headers={"x-bot-secret": settings.BOT_API_SECRET},
+        headers={"Authorization": f"Bearer {settings.BOT_API_SECRET}"},
         json=user_data,
     )
 

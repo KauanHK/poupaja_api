@@ -232,7 +232,7 @@ async def test_scheduled_payment_isolation(
 
     auth_client = Auth(
         client=client,
-        headers={"x-bot-secret": "test-bot-secret"},
+        headers={"Authorization": "Bearer test-bot-secret"},
     )
 
     # Assumindo que há um usuário premium criado

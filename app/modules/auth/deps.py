@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status, Header
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose.exceptions import JWTError
 
@@ -133,27 +133,18 @@ async def get_logged_user_required(
 
 
 async def get_bot_user(
-    service: UserServiceDep,
-    x_bot_secret: str = Header(None),
+    db: DBSession,
+    token: HTTPAuthorizationCredentials | None = Depends(auth_scheme),
 ) -> User | None:
-    """Obtém o usuário bot autorizado, se o segredo estiver correto."""
+    """Obtém o usuário bot autorizado via header Authorization."""
 
-    if x_bot_secret is None or x_bot_secret != settings.BOT_API_SECRET:
+    if token is None or not token.credentials:
         return None
-    return await service.get_by_id(user_id=1)
 
+    if token.scheme.lower() != "bearer" or token.credentials != settings.BOT_API_SECRET:
+        return None
 
-async def get_bot_user_required(
-    bot_user: User | None = Depends(get_bot_user),
-) -> User:
-    """Verifica se a requisição vem do Bot autorizado."""
-
-    if bot_user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Unauthorized bot",
-        )
-    return bot_user
+    return await db.get(User, 1)
 
 
 async def get_bot_or_logged_user(
@@ -219,15 +210,6 @@ def get_bot_or_admin_user_service(
     """Factory para criar UserService com verificação de admin."""
     return service
 
-
-async def get_bot_user(
-    db: DBSession,
-    x_bot_secret: str = Header(None),
-) -> User | None:
-
-    if x_bot_secret is None or x_bot_secret != settings.BOT_API_SECRET:
-        return None
-    return await db.get(User, 1)
 
 
 async def get_bot_user_required(

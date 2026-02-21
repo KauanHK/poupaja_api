@@ -62,8 +62,11 @@ async def test_user_premium(client: AsyncClient) -> dict:
     """
     Cria um usuário de teste e retorna seus dados com token.
     """
-    # Cria usuário usando bot secret
-    auth_client = Auth(client=client, headers={"x-bot-secret": settings.BOT_API_SECRET})
+    # Cria usuário usando segredo do bot no Authorization
+    auth_client = Auth(
+        client=client,
+        headers={"Authorization": f"Bearer {settings.BOT_API_SECRET}"},
+    )
 
     user_data = UserCreate(
         name="Test User",
@@ -105,7 +108,7 @@ async def admin_user(client: AsyncClient) -> dict:
     """
     auth_client = Auth(
         client=client,
-        headers={"x-bot-secret": settings.BOT_API_SECRET},
+        headers={"Authorization": f"Bearer {settings.BOT_API_SECRET}"},
     )
 
     # Faz login como admin
@@ -142,33 +145,42 @@ def admin_headers(admin_user: dict) -> dict:
 
 @pytest.fixture
 def bot_headers() -> dict:
-    """Headers com bot secret para testes."""
-    return {"x-bot-secret": settings.BOT_API_SECRET}
+    """Headers com segredo do bot no Authorization para testes."""
+    return {"Authorization": f"Bearer {settings.BOT_API_SECRET}"}
 
 
 @pytest.fixture
 def auth(client: AsyncClient) -> Auth:
-    """Client de autenticação com bot secret."""
-    return Auth(client=client, headers={"x-bot-secret": settings.BOT_API_SECRET})
+    """Client de autenticação com segredo do bot no Authorization."""
+    return Auth(
+        client=client,
+        headers={"Authorization": f"Bearer {settings.BOT_API_SECRET}"},
+    )
 
 
 @pytest.fixture
 def users(client: AsyncClient) -> Users:
-    """Client de usuários com bot secret."""
-    return Users(client=client, headers={"x-bot-secret": settings.BOT_API_SECRET})
+    """Client de usuários com segredo do bot no Authorization."""
+    return Users(
+        client=client,
+        headers={"Authorization": f"Bearer {settings.BOT_API_SECRET}"},
+    )
 
 
 @pytest.fixture
 def categories(client: AsyncClient) -> Categories:
-    """Client de categorias com bot secret."""
-    return Categories(client=client, headers={"x-bot-secret": settings.BOT_API_SECRET})
+    """Client de categorias com segredo do bot no Authorization."""
+    return Categories(
+        client=client,
+        headers={"Authorization": f"Bearer {settings.BOT_API_SECRET}"},
+    )
 
 
 @pytest.fixture
 def transactions(client: AsyncClient) -> Transactions:
-    """Client de transações com bot secret."""
+    """Client de transações com segredo do bot no Authorization."""
     return Transactions(
-        client=client, headers={"x-bot-secret": settings.BOT_API_SECRET}
+        client=client, headers={"Authorization": f"Bearer {settings.BOT_API_SECRET}"}
     )
 
 
@@ -210,9 +222,9 @@ def categories_as_admin(client: AsyncClient, admin_headers: dict) -> Categories:
 
 @pytest.fixture
 def scheduled_payments(client: AsyncClient) -> ScheduledPayments:
-    """Client de pagamentos agendados com bot secret."""
+    """Client de pagamentos agendados com segredo do bot no Authorization."""
     return ScheduledPayments(
-        client=client, headers={"x-bot-secret": settings.BOT_API_SECRET}
+        client=client, headers={"Authorization": f"Bearer {settings.BOT_API_SECRET}"}
     )
 
 
