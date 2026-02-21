@@ -127,15 +127,14 @@ class AuthService:
             user = await self.authenticate(login_in=login_in)
         except AppException as exc:
             logger.info(
-                "Falha na autenticação do usuário %s: %s",
-                login_in.username, exc
+                "Falha na autenticação do usuário %s: %s", login_in.username, exc
             )
             raise
 
         user.last_login = datetime.now(timezone.utc)
         async with self.uow:
             await self.user_repo.update(user)
-        
+
         logger.info("Usuário autenticado com sucesso (id=%s)", user.id)
         token = create_access_token(subject=user.id)
         return Token(access_token=token, token_type="bearer", user_id=user.id)

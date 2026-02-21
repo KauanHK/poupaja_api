@@ -22,7 +22,4 @@ def get_cakto_orders_client(
     )
 
 
-CaktoOrdersClientDep = Annotated[
-    CaktoOrdersClient,
-    Depends(get_cakto_orders_client)
-]
+CaktoOrdersClientDep = Annotated[CaktoOrdersClient, Depends(get_cakto_orders_client)]

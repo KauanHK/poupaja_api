@@ -84,7 +84,7 @@ class TransactionService:
         """
 
         return await self.repo.get_by_id(transaction_id)
-    
+
     async def get_user_transaction(
         self,
         user: User,
@@ -111,7 +111,7 @@ class TransactionService:
             raise NotFound("Transação não encontrada.")
 
         return transaction
-    
+
     async def create(
         self,
         transaction_create: TransactionCreate,
@@ -127,8 +127,9 @@ class TransactionService:
 
         async with self.uow:
             transaction = await self.repo.create(transaction_create)
-        
-        logger.info("Criada transação %s para o usuário %s",
+
+        logger.info(
+            "Criada transação %s para o usuário %s",
             transaction.id,
             transaction.user_id,
         )
@@ -190,4 +191,3 @@ class TransactionService:
         )
         async with self.uow:
             await self.repo.delete(transaction)
-    

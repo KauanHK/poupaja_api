@@ -104,7 +104,7 @@ def get_query_transactions(
         )
     else:
         query.user_id = user.id
-    
+
     return query
 
 

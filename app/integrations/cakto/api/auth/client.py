@@ -57,9 +57,11 @@ class CaktoAuthClient:
             raise ValueError("Failed to obtain access token from Cakto.")
 
         _access_token = login_response.access_token
-        _expires_at = datetime.now(timezone.utc) + timedelta(seconds=login_response.expires_in)
+        _expires_at = datetime.now(timezone.utc) + timedelta(
+            seconds=login_response.expires_in
+        )
         return _access_token
-    
+
     def _update_cached_access_token(self) -> None:
         """Get the cached access token if it is still valid."""
         global _access_token, _expires_at

@@ -24,7 +24,7 @@ def get_cakto_api_container(
     client: AsyncClient,
 ) -> CaktoAPIContainer:
     """Factory function to create the CaktoAPIContainer."""
-    
+
     return CaktoAPIContainer(
         auth_client=CaktoAuthClient(client),
         orders_client=CaktoOrdersClient(client),

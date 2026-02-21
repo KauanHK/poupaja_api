@@ -14,7 +14,7 @@ def setup_logging() -> None:
     stream_handler = logging.StreamHandler()
     stream_handler.setLevel(logging.DEBUG)
     stream_handler.setFormatter(formatter)
-    
+
     file_handler = logging.FileHandler(
         filename="app.log",
         mode="a",
@@ -25,7 +25,10 @@ def setup_logging() -> None:
 
     uvicorn_logger = logging.getLogger("uvicorn")
     uvicorn_logger.handlers.clear()
-    
+
+    httpcore_logger = logging.getLogger("httpcore")
+    httpcore_logger.setLevel(logging.WARNING)
+
     root = logging.getLogger()
     root.setLevel(logging.DEBUG)
 

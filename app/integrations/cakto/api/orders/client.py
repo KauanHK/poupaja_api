@@ -29,9 +29,7 @@ class CaktoOrdersClient:
         response = await self.client.get(
             f"{self.auth_client.base_url}/public_api/orders/",
             params=filters.model_dump(mode="json", exclude_unset=True),
-            headers={
-                "Authorization": f"Bearer {access_token}"
-            },
+            headers={"Authorization": f"Bearer {access_token}"},
         )
 
         try:

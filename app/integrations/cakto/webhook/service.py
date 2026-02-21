@@ -150,7 +150,7 @@ class WebhookEventService:
         )
         webhook = await self.repo.create(webhook)
         logger.info("Webhook registrado (id=%s)", webhook.id)
-        
+
         return webhook
 
     async def _register_user(
