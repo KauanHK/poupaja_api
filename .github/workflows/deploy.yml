@@ -55,8 +55,12 @@ jobs:
           FIRST_ADMIN_PHONE: "000000000000"
           FIRST_ADMIN_EMAIL: test@test.com
           FIRST_ADMIN_PASSWORD: test_password
+          ADMIN_EXPIRATION_DAYS: 36500
           BOT_API_SECRET: test_bot_secret
           CAKTO_WEBHOOK_SECRET: test_cakto_secret
+          CAKTO_BASE_URL: https://api.cakto.com
+          CAKTO_CLIENT_ID: test_cakto_client_id
+          CAKTO_CLIENT_SECRET: test_cakto_client_secret
           PROJECT_NAME: "Poupa Já"
           VERSION: "0.2.1"
         run: uv run pytest -v
