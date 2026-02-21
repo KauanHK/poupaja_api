@@ -1,10 +1,8 @@
 """Repository para ScheduledPayment."""
 
-from sqlite3 import IntegrityError
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import IntegrityError
 from app.common.paginator import Paginator
 from app.db.session_manager import SessionManager
 from app.modules.scheduled_payments.model import ScheduledPayment
@@ -68,10 +66,7 @@ class ScheduledPaymentRepository:
         scheduled_payment = ScheduledPayment(**sp_in.model_dump())
 
         self.session_manager.add(scheduled_payment)
-        try:
-            await self.session_manager.flush()
-        except IntegrityError:
-            raise
+        await self.session_manager.flush()
 
         return scheduled_payment
 
@@ -83,10 +78,7 @@ class ScheduledPaymentRepository:
                 setattr(sp, field, value)
 
         self.session_manager.add(sp)
-        try:
-            await self.session_manager.flush()
-        except Exception:
-            raise
+        await self.session_manager.flush()
         await self.session_manager.refresh(sp)
         return sp
 
